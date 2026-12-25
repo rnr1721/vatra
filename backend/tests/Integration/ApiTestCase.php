@@ -23,8 +23,10 @@ abstract class ApiTestCase extends TestCase
         $this->kernel = new Kernel('test', false);
         $this->kernel->boot();
         $connection = $this->service(Connection::class);
-        $connection->executeStatement('DELETE FROM credential');
-        $connection->executeStatement('DELETE FROM actor');
+        // Children first, foreign keys are on.
+        foreach (['project_member', 'project_role', 'project', 'workspace_member', 'workspace', 'credential', 'actor'] as $table) {
+            $connection->executeStatement('DELETE FROM '.$table);
+        }
     }
 
     protected function tearDown(): void
@@ -60,14 +62,30 @@ abstract class ApiTestCase extends TestCase
         $em->clear();
     }
 
-    protected function request(string $method, string $path, ?string $token = null): Response
+    /** @param array<string, mixed>|null $body */
+    protected function request(string $method, string $path, ?string $token = null, ?array $body = null): Response
     {
-        $request = Request::create($path, $method);
+        $request = Request::create($path, $method, content: null === $body ? null : json_encode((object) $body, \JSON_THROW_ON_ERROR));
         if (null !== $token) {
             $request->headers->set('Authorization', 'Bearer '.$token);
         }
 
         return $this->kernel->handle($request);
+    }
+
+    /**
+     * Sends a request, checks the status and returns the body.
+     *
+     * @param array<string, mixed>|null $body
+     *
+     * @return array<string, mixed>
+     */
+    protected function call(int $status, string $method, string $path, string $token, ?array $body = null): array
+    {
+        $response = $this->request($method, '/api/v1'.$path, $token, $body);
+        self::assertSame($status, $response->getStatusCode(), $method.' '.$path.': '.$response->getContent());
+
+        return 204 === $status ? [] : self::json($response);
     }
 
     /** @return array<string, mixed> */

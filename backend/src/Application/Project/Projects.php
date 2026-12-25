@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Project;
+
+use App\Application\Shared\Clock;
+use App\Application\Shared\Transaction;
+use App\Domain\Project\Membership;
+use App\Domain\Project\Permission;
+use App\Domain\Project\PermissionSet;
+use App\Domain\Project\Project;
+use App\Domain\Project\ProjectRepository;
+use App\Domain\Project\ProjectTeam;
+use App\Domain\Project\Role;
+use App\Domain\Shared\DomainError;
+use App\Domain\Shared\Uuid;
+use App\Domain\Workspace\WorkspaceRepository;
+
+final readonly class Projects
+{
+    /** A new project is ready to use. After that the roles belong to the project. */
+    private const array STANDARD_ROLES = [
+        'Owner' => [PermissionSet::ALL],
+        'Contributor' => [],
+    ];
+
+    public function __construct(
+        private ProjectRepository $projects,
+        private WorkspaceRepository $workspaces,
+        private Transaction $transaction,
+        private Clock $clock,
+    ) {
+    }
+
+    public function create(Uuid $by, Uuid $workspace, string $key, string $name, ?string $description, ?string $responsible): Project
+    {
+        return $this->transaction->run(function () use ($by, $workspace, $key, $name, $description, $responsible): Project {
+            $this->workspaces->lock($workspace);
+            $this->workspaces->team($workspace)->requireManager($by);
+
+            $now = $this->clock->now();
+            $project = new Project(Uuid::generate($now), $workspace, $key, $name, $description, $responsible, $now);
+            if ($this->projects->keyExists($workspace, $key)) {
+                throw DomainError::conflict('project_key_taken', \sprintf('The workspace already has a project with the key %s.', $key));
+            }
+            $this->projects->add($project);
+
+            $roles = [];
+            foreach (self::STANDARD_ROLES as $role => $permissions) {
+                $roles[$role] = new Role(Uuid::generate($now), $project->id(), $role, PermissionSet::of($permissions));
+                $this->projects->addRole($roles[$role]);
+            }
+            $this->projects->addMember(new Membership($project->id(), $by, [$roles['Owner']->id()], $now));
+
+            return $project;
+        });
+    }
+
+    /** @return list<Project> only the projects the actor belongs to */
+    public function list(Uuid $by, Uuid $workspace): array
+    {
+        $this->workspaces->team($workspace)->requireMember($by);
+
+        return $this->projects->ofActor($workspace, $by);
+    }
+
+    public function get(Uuid $by, Uuid $id): Project
+    {
+        $this->projects->team($id)->permissionsOf($by);
+
+        return $this->projects->find($id) ?? throw DomainError::notFound('Project');
+    }
+
+    /** @param callable(Project): void $change */
+    public function change(Uuid $by, Uuid $id, callable $change): Project
+    {
+        return $this->transaction->run(function () use ($by, $id, $change): Project {
+            $this->lockedTeam($id)->require($by, Permission::ManageProject);
+            $project = $this->projects->find($id) ?? throw DomainError::notFound('Project');
+            $change($project);
+
+            return $project;
+        });
+    }
+
+    public function team(Uuid $by, Uuid $id): ProjectTeam
+    {
+        $team = $this->projects->team($id);
+        $team->permissionsOf($by);
+
+        return $team;
+    }
+
+    /** @param list<string> $permissions */
+    public function addRole(Uuid $by, Uuid $id, string $name, array $permissions): Role
+    {
+        return $this->transaction->run(function () use ($by, $id, $name, $permissions): Role {
+            $role = $this->lockedTeam($id)->addRole($by, Uuid::generate($this->clock->now()), $name, PermissionSet::of($permissions));
+            $this->projects->addRole($role);
+
+            return $role;
+        });
+    }
+
+    /** @param list<string>|null $permissions null keeps the current value */
+    public function changeRole(Uuid $by, Uuid $id, Uuid $role, ?string $name, ?array $permissions): Role
+    {
+        return $this->transaction->run(fn (): Role => $this->lockedTeam($id)
+            ->changeRole($by, $role, $name, null === $permissions ? null : PermissionSet::of($permissions)));
+    }
+
+    public function removeRole(Uuid $by, Uuid $id, Uuid $role): void
+    {
+        $this->transaction->run(function () use ($by, $id, $role): void {
+            $this->projects->removeRole($this->lockedTeam($id)->removeRole($by, $role));
+        });
+    }
+
+    /** @param list<Uuid> $roles */
+    public function assign(Uuid $by, Uuid $id, Uuid $target, array $roles): Membership
+    {
+        $workspace = $this->get($by, $id)->workspaceId();
+
+        return $this->transaction->run(function () use ($by, $id, $target, $roles, $workspace): Membership {
+            // The workspace first, like everywhere: the target must not leave it meanwhile.
+            $this->workspaces->lock($workspace);
+            $team = $this->lockedTeam($id);
+            $isNew = null === $team->find($target);
+            $member = $team->assign($by, $target, $roles, $this->clock->now());
+            $this->workspaces->team($workspace)->find($target);
+            if ($isNew) {
+                $this->projects->addMember($member);
+            }
+
+            return $member;
+        });
+    }
+
+    public function removeMember(Uuid $by, Uuid $id, Uuid $target): void
+    {
+        $this->transaction->run(function () use ($by, $id, $target): void {
+            $this->projects->removeMember($this->lockedTeam($id)->remove($by, $target));
+        });
+    }
+
+    private function lockedTeam(Uuid $id): ProjectTeam
+    {
+        $this->projects->lock($id);
+
+        return $this->projects->team($id);
+    }
+}

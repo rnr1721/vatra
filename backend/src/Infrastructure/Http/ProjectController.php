@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Infrastructure\Http;
+
+use App\Application\Project\Projects;
+use App\Domain\Actor\Actor;
+use App\Domain\Project\Permission;
+use App\Domain\Project\PermissionSet;
+use App\Domain\Project\Project;
+use App\Domain\Shared\Uuid;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Routing\Attribute\Route;
+
+#[Route('/api/v1')]
+final readonly class ProjectController
+{
+    public function __construct(private Projects $projects)
+    {
+    }
+
+    /** Everything the core can check, so a client does not have to guess. */
+    #[Route('/permissions', methods: ['GET'])]
+    public function permissions(): ApiResponse
+    {
+        return new ApiResponse(View::items([
+            ['name' => PermissionSet::ALL, 'description' => 'Every permission, including those added in later versions.'],
+            ...array_map(
+                static fn (Permission $p): array => ['name' => $p->value, 'description' => $p->description()],
+                Permission::cases(),
+            ),
+        ]));
+    }
+
+    #[Route('/workspaces/{workspace}/projects', methods: ['GET'])]
+    public function list(Uuid $workspace, Actor $actor): ApiResponse
+    {
+        return new ApiResponse(View::items(array_map(View::project(...), $this->projects->list($actor->id(), $workspace))));
+    }
+
+    #[Route('/workspaces/{workspace}/projects', methods: ['POST'])]
+    public function create(Uuid $workspace, Request $request, Actor $actor): ApiResponse
+    {
+        $input = Input::of($request, ['key', 'name', 'description', 'responsible']);
+        $project = $this->projects->create(
+            $actor->id(),
+            $workspace,
+            $input->string('key'),
+            $input->string('name'),
+            $input->optionalString('description'),
+            $input->optionalString('responsible'),
+        );
+
+        return new ApiResponse(View::project($project), 201);
+    }
+
+    /** Also tells the caller what they may do here. */
+    #[Route('/projects/{project}', methods: ['GET'])]
+    public function get(Uuid $project, Actor $actor): ApiResponse
+    {
+        return new ApiResponse([
+            ...View::project($this->projects->get($actor->id(), $project)),
+            'my_permissions' => $this->projects->team($actor->id(), $project)->permissionsOf($actor->id())->values,
+        ]);
+    }
+
+    /** Fields that are not sent stay as they are. */
+    #[Route('/projects/{project}', methods: ['PATCH'])]
+    public function change(Uuid $project, Request $request, Actor $actor): ApiResponse
+    {
+        $input = Input::of($request, ['name', 'description', 'responsible']);
+
+        return new ApiResponse(View::project($this->projects->change(
+            $actor->id(),
+            $project,
+            static fn (Project $p) => $p->change(
+                $input->has('name') ? $input->string('name') : $p->name(),
+                $input->has('description') ? $input->optionalString('description') : $p->description(),
+                $input->has('responsible') ? $input->optionalString('responsible') : $p->responsible(),
+            ),
+        )));
+    }
+}

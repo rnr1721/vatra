@@ -62,6 +62,7 @@ final class SetupCommand extends Command
         ];
         if (null !== $access) {
             $result['actor'] = ['id' => $access->actor->id()->value, 'name' => $access->actor->name()];
+            $result['workspace'] = ['id' => $access->workspace->id()->value, 'name' => $access->workspace->name()];
             $result['token'] = $access->token->plain;
         }
         $output->writeln($this->json($result));

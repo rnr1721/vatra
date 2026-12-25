@@ -22,3 +22,6 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 16 | License: AGPL-3.0-or-later | Anyone may use and change the core, but a changed version offered over a network must stay open |
 | 17 | Code, comments, commits and documentation are in English | The project is open to participants from anywhere |
 | 18 | Development runs in Docker through `make`; `./start` needs only PHP and Composer | Everyone has the same versions, and a sandbox without Docker still works |
+| 19 | A workspace manager sees only the projects they belong to | Managing a team and reading its work are different things; access to a project is given openly, inside it |
+| 20 | Nobody gives, changes or takes away more permissions than they have, and one member always holds all of them | Otherwise anyone who manages members could quietly become an owner, or a project could be left without one |
+| 21 | What an actor may not see answers "not found" | A refusal would confirm that a hidden project exists |

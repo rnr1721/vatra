@@ -13,5 +13,7 @@ services:
     # Implementations of the core interfaces. To swap one, change a line here.
     App\Domain\Actor\ActorRepository: '@App\Infrastructure\Persistence\DoctrineActorRepository'
     App\Domain\Access\CredentialRepository: '@App\Infrastructure\Persistence\DoctrineCredentialRepository'
+    App\Domain\Workspace\WorkspaceRepository: '@App\Infrastructure\Persistence\DoctrineWorkspaceRepository'
+    App\Domain\Project\ProjectRepository: '@App\Infrastructure\Persistence\DoctrineProjectRepository'
     App\Application\Shared\Transaction: '@App\Infrastructure\Persistence\DoctrineTransaction'
     App\Application\Shared\Clock: '@App\Infrastructure\Time\SystemClock'

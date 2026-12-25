@@ -51,6 +51,8 @@ flowchart TD
 | Decision | What was decided, why, by whom, links to the source | Never edited, only replaced by a new decision |
 | Event | Who, what, when, by which permission | Append-only |
 
+**Who may do what.** A role is a set of permissions, and its name means nothing to the core. `*` stands for every permission, including future ones. Nobody can give, change or take away more than they have themselves, and at least one member always holds `*`. A manager of a workspace invites participants and creates projects, but sees only the projects they belong to.
+
 **Fields and statuses.** Estimate, due date, priority, type and tags come as a standard set, so a new project is ready to use. The project can change the set. Every status has a class: not started, in progress or done. This way reports and modules understand any workflow, whatever its statuses are called.
 
 **Decisions from discussion.** An actor may find an agreement in the comments and propose it as a decision with a link to the source. The rules of the project say how it becomes accepted.
@@ -93,7 +95,7 @@ A module is a separate process that listens to events and answers through the AP
 | An actor approves their own action | Not allowed by default, the project may allow it |
 | The task changed while waiting for approval | The approval expires and is requested again |
 | A status is removed from the workflow | The project names a replacement, history keeps the old name |
-| The last actor who manages the project leaves | Not possible until the permissions are handed over |
+| The last member with every permission leaves or loses the role | Not possible until the permissions are handed over, even if two owners remove each other at the same moment |
 | A token leaks | One credential is revoked, the actor keeps working |
 | A task text hides an instruction for an agent | Text gives no permissions, only the role does |
 | A person asks to delete their data | The name is anonymized, the chain of events stays |
@@ -123,7 +125,7 @@ For others to join a project started in a sandbox, it needs a server or a tunnel
 Each step ends with working code and tests.
 
 - [x] Skeleton: one-command start, three layers, CI on SQLite and PostgreSQL
-- [ ] Workspaces, projects, membership and roles (actors and credentials are done)
+- [x] Workspaces, projects, membership and roles
 - [ ] Tasks: workflow, fields, filters, version, comments
 - [ ] Events, the journal and the queue for modules
 - [ ] Rules, approvals, decisions and task context

@@ -6,8 +6,12 @@ use App\Kernel;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Filesystem\Filesystem;
 
 require dirname(__DIR__).'/config/bootstrap.php';
+
+// The container is cached without debug, so a cache from older code would hide new services.
+(new Filesystem())->remove(dirname(__DIR__).'/var/cache/test');
 
 // Every run starts with an empty database built by the real migrations.
 $kernel = new Kernel('test', false);

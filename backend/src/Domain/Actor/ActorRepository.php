@@ -12,5 +12,12 @@ interface ActorRepository
 
     public function find(Uuid $id): ?Actor;
 
+    /**
+     * @param list<Uuid> $ids
+     *
+     * @return array<string, Actor> by id
+     */
+    public function findMany(array $ids): array;
+
     public function isEmpty(): bool;
 }

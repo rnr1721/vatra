@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Infrastructure\Http;
 
 use App\Domain\Shared\DomainError;
+use App\Domain\Shared\ErrorKind;
+use Doctrine\DBAL\Exception\RetryableException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,7 +29,18 @@ final readonly class ProblemListener
         $headers = [];
 
         if ($error instanceof DomainError) {
-            [$status, $code, $detail] = [422, $error->errorCode, $error->getMessage()];
+            $status = match ($error->kind) {
+                ErrorKind::Invalid => 422,
+                ErrorKind::Forbidden => 403,
+                ErrorKind::NotFound => 404,
+                ErrorKind::Conflict => 409,
+            };
+            [$code, $detail] = [$error->errorCode, $error->getMessage()];
+        } elseif ($error instanceof UniqueConstraintViolationException) {
+            [$status, $code, $detail] = [409, 'conflict', 'Someone has just created the same thing. Read the current state and try again.'];
+        } elseif ($error instanceof RetryableException) {
+            [$status, $code, $detail] = [503, 'busy', 'The database is busy. Nothing was changed, repeat the request.'];
+            $headers = ['Retry-After' => '1'];
         } elseif ($error instanceof HttpExceptionInterface) {
             $status = $error->getStatusCode();
             $headers = $error->getHeaders();

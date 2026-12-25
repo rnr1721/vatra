@@ -36,6 +36,9 @@ if [ ! -f vendor/autoload.php ]; then
         || fail install_failed "Could not install dependencies, see stderr for details."
 fi
 
+# After an update the cache of the old code must not be used.
+rm -rf var/cache/prod
+
 args=(--url "$PUBLIC_URL" --name "${ACTOR_NAME:-Owner}")
 [ -z "${ACTOR_LABEL:-}" ] || args+=(--label "$ACTOR_LABEL")
 php bin/console app:setup "${args[@]}"
