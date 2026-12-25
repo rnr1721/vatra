@@ -51,6 +51,9 @@ jobs:
           extensions: pdo_sqlite
           coverage: none
       - name: Clean start with one command
+        # Not the default database: setup and server must both use the one we set.
+        env:
+          DATABASE_URL: sqlite:////tmp/vatra-ci.db
         run: |
           ./start > access.json &
           for _ in $(seq 60); do curl -fs http://127.0.0.1:8000/api/v1/health && break; sleep 2; done

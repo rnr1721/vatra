@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Actor;
 
-use App\Domain\Shared\DomainError;
+use App\Domain\Shared\Text;
 use App\Domain\Shared\Uuid;
 
 /**
@@ -28,8 +28,8 @@ class Actor
         ?string $label,
         private \DateTimeImmutable $createdAt,
     ) {
-        $this->name = self::cleanName($name);
-        $this->label = self::cleanLabel($label);
+        $this->name = Text::required($name, self::MAX_NAME, 'invalid_actor_name', 'The name');
+        $this->label = Text::optional($label, self::MAX_LABEL, 'invalid_actor_label', 'The label');
     }
 
     public function id(): Uuid
@@ -66,25 +66,5 @@ class Actor
     public function disable(): void
     {
         $this->status = ActorStatus::Disabled;
-    }
-
-    private static function cleanName(string $name): string
-    {
-        $name = trim($name);
-        if ('' === $name || mb_strlen($name) > self::MAX_NAME) {
-            throw new DomainError('invalid_actor_name', \sprintf('The name must be 1 to %d characters long.', self::MAX_NAME));
-        }
-
-        return $name;
-    }
-
-    private static function cleanLabel(?string $label): ?string
-    {
-        $label = trim($label ?? '');
-        if (mb_strlen($label) > self::MAX_LABEL) {
-            throw new DomainError('invalid_actor_label', \sprintf('The label must be at most %d characters long.', self::MAX_LABEL));
-        }
-
-        return '' === $label ? null : $label;
     }
 }

@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace App\Application\Setup;
 
+use App\Application\Access\IssueToken;
 use App\Application\Shared\Clock;
 use App\Application\Shared\Transaction;
-use App\Domain\Access\AccessToken;
-use App\Domain\Access\Credential;
-use App\Domain\Access\CredentialRepository;
+use App\Application\Workspace\Workspaces;
 use App\Domain\Actor\Actor;
 use App\Domain\Actor\ActorRepository;
 use App\Domain\Shared\Uuid;
 
-/** Creates the first actor and the first credentials. Does nothing if the system is already set up. */
+/** Creates the first actor with credentials and a workspace. Does nothing if the system is already set up. */
 final readonly class SetUpInstance
 {
     public function __construct(
         private ActorRepository $actors,
-        private CredentialRepository $credentials,
+        private IssueToken $issueToken,
+        private Workspaces $workspaces,
         private Transaction $transaction,
         private Clock $clock,
     ) {
@@ -33,12 +33,10 @@ final readonly class SetUpInstance
 
             $now = $this->clock->now();
             $actor = new Actor(Uuid::generate($now), $name, $label, $now);
-            $token = AccessToken::generate();
-
             $this->actors->add($actor);
-            $this->credentials->add(new Credential(Uuid::generate($now), $actor->id(), $token, 'First access', $now));
+            $token = ($this->issueToken)($actor->id(), 'First access');
 
-            return new FirstAccess($actor, $token);
+            return new FirstAccess($actor, $token, $this->workspaces->create($actor->id(), 'Main'));
         });
     }
 }
