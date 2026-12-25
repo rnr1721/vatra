@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Application\Journal;
+
+use App\Application\Shared\Clock;
+use App\Domain\Journal\Action;
+use App\Domain\Journal\Event;
+use App\Domain\Journal\EventRepository;
+use App\Domain\Project\Permission;
+use App\Domain\Project\Project;
+use App\Domain\Shared\Uuid;
+
+/**
+ * Writes what happened. Always called inside the transaction that makes the change and holds the project,
+ * so there is no change without a record and no record without a change.
+ */
+final readonly class Journal
+{
+    /** The change was allowed by managing the workspace, not by a permission in the project. */
+    public const string WORKSPACE_MANAGER = 'workspace.manager';
+
+    public function __construct(private EventRepository $events, private Clock $clock)
+    {
+    }
+
+    /** @param array<string, array{from: mixed, to: mixed}> $changes */
+    public function record(
+        Project $project,
+        Uuid $by,
+        Action $action,
+        Permission|string|null $permission,
+        Uuid $subject,
+        array $changes = [],
+        ?Uuid $task = null,
+        ?string $note = null,
+    ): void {
+        $now = $this->clock->now();
+        $this->events->add(new Event(
+            Uuid::generate($now),
+            $project->id(),
+            $project->nextEventNumber(),
+            $action,
+            $by,
+            $permission instanceof Permission ? $permission->value : $permission,
+            $subject,
+            $task,
+            $changes,
+            $note,
+            $now,
+        ));
+    }
+
+    /**
+     * Only what is really different. An empty result means that nothing happened and there is nothing to record.
+     *
+     * @param array<string, mixed> $before empty for something new
+     * @param array<string, mixed> $after  empty for something deleted
+     *
+     * @return array<string, array{from: mixed, to: mixed}>
+     */
+    public static function diff(array $before, array $after): array
+    {
+        $changes = [];
+        foreach (array_keys($before + $after) as $field) {
+            $change = ['from' => $before[$field] ?? null, 'to' => $after[$field] ?? null];
+            if ($change['from'] !== $change['to']) {
+                $changes[$field] = $change;
+            }
+        }
+
+        return $changes;
+    }
+}

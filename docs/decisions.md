@@ -28,3 +28,9 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 22 | Membership lets an actor read the project, permissions are about changes | Whoever works in a project needs its context; an empty list of permissions means "reads everything, changes nothing" |
 | 23 | A wrong path answers `unknown_path`, a missing or invisible object answers `not_found` | A client must tell its own mistake from an empty result; which paths exist is public anyway |
 | 24 | Creating workspaces is a right on the server level. The first actor has it, and only whoever runs the server gives it to others | The creator of a workspace can add actors with working tokens, and nobody else on the server would see them |
+| 25 | The journal comes together with tasks, not after them | A task without history cannot be continued by someone who sees it for the first time |
+| 26 | Changes of one project go one by one | Gapless numbers in the journal are worth more than parallel writes inside one project |
+| 27 | A task is changed only with the version the actor has read | A silent overwrite is worse than a refusal, and the refusal carries the current state |
+| 28 | An idempotency key is saved in one transaction with the change, and secrets are never saved with it | After a lost connection a repeat must be safe, and a token must not appear in the database |
+| 29 | Tasks are never deleted, a deleted status hands its tasks over to another one | History refers to them |
+| 30 | A member who leaves loses unfinished tasks and keeps finished ones | No work waits for someone who cannot open it, and finished work keeps its author |

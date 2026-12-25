@@ -14,6 +14,8 @@ class Project
     private string $name;
     private ?string $description;
     private ?string $responsible;
+    private int $lastTaskNumber = 0;
+    private int $lastEventNumber = 0;
 
     public function __construct(
         private Uuid $id,
@@ -41,7 +43,7 @@ class Project
         return $this->workspaceId;
     }
 
-    /** Never changes: task numbers will be built on it. */
+    /** Never changes: task numbers are built on it. */
     public function key(): string
     {
         return $this->key;
@@ -66,6 +68,18 @@ class Project
     public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    /** Call only while the project is locked, otherwise two tasks could get one number. */
+    public function nextTaskNumber(): int
+    {
+        return ++$this->lastTaskNumber;
+    }
+
+    /** Call only while the project is locked: the lock also puts events in the order they become visible. */
+    public function nextEventNumber(): int
+    {
+        return ++$this->lastEventNumber;
     }
 
     public function change(string $name, ?string $description, ?string $responsible): void

@@ -1,0 +1,126 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Infrastructure\Http;
+
+use App\Application\Task\TaskDetails;
+use App\Application\Task\Tasks;
+use App\Domain\Actor\Actor;
+use App\Domain\Shared\DomainError;
+use App\Domain\Shared\Uuid;
+use App\Domain\Task\StatusClass;
+use App\Domain\Task\TaskFilter;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Routing\Attribute\Route;
+
+#[Route('/api/v1')]
+final readonly class TaskController
+{
+    private const array FILTERS = ['number', 'status', 'status_class', 'assignee', 'parent', 'limit', 'after'];
+
+    public function __construct(private Tasks $tasks)
+    {
+    }
+
+    /** Tasks of all my projects. With assignee=me this answers "what am I working on". */
+    #[Route('/tasks', methods: ['GET'])]
+    public function mine(Request $request, Actor $actor): ApiResponse
+    {
+        return $this->matching($request, $actor, null);
+    }
+
+    #[Route('/projects/{project}/tasks', methods: ['GET'])]
+    public function list(Uuid $project, Request $request, Actor $actor): ApiResponse
+    {
+        return $this->matching($request, $actor, $project);
+    }
+
+    #[Route('/projects/{project}/tasks', methods: ['POST'])]
+    public function create(Uuid $project, Request $request, Actor $actor): ApiResponse
+    {
+        $input = Input::of($request, ['title', 'description', 'status_id', 'assignee_id', 'parent_id']);
+
+        return new ApiResponse(View::task($this->tasks->create(
+            $actor->id(),
+            $project,
+            $input->string('title'),
+            $input->optionalString('description'),
+            $input->optionalUuid('status_id'),
+            $input->optionalUuid('assignee_id'),
+            $input->optionalUuid('parent_id'),
+        )), 201);
+    }
+
+    #[Route('/tasks/{task}', methods: ['GET'])]
+    public function get(Uuid $task, Actor $actor): ApiResponse
+    {
+        return new ApiResponse(View::task($this->tasks->get($actor->id(), $task)));
+    }
+
+    /** Fields that are not sent stay as they are. The version is the one the caller has read. */
+    #[Route('/tasks/{task}', methods: ['PATCH'])]
+    public function change(Uuid $task, Request $request, Actor $actor): ApiResponse
+    {
+        $input = Input::of($request, ['version', 'title', 'description', 'status_id', 'assignee_id', 'parent_id', 'note']);
+        $change = [];
+        if ($input->has('title')) {
+            $change['title'] = $input->string('title');
+        }
+        if ($input->has('description')) {
+            $change['description'] = $input->optionalString('description');
+        }
+        if ($input->has('status_id')) {
+            $change['status'] = Uuid::fromString($input->string('status_id'));
+        }
+        if ($input->has('assignee_id')) {
+            $change['assignee'] = $input->optionalUuid('assignee_id');
+        }
+        if ($input->has('parent_id')) {
+            $change['parent'] = $input->optionalUuid('parent_id');
+        }
+
+        return new ApiResponse(View::task($this->tasks->change(
+            $actor->id(),
+            $task,
+            $input->int('version'),
+            $change,
+            $input->optionalString('note'),
+        )));
+    }
+
+    private function matching(Request $request, Actor $actor, ?Uuid $project): ApiResponse
+    {
+        $query = Query::of($request, self::FILTERS);
+        $assignee = $query->string('assignee');
+        $limit = $query->limit();
+        $tasks = $this->tasks->matching(new TaskFilter(
+            visibleTo: $actor->id(),
+            limit: $limit + 1,
+            project: $project,
+            number: $query->int('number', 1),
+            status: $query->uuid('status'),
+            statusClass: $query->enum('status_class', StatusClass::class),
+            assignee: match ($assignee) {
+                null, 'none' => null,
+                'me' => $actor->id(),
+                default => $this->id('assignee', $assignee, 'an id, "me" or "none"'),
+            },
+            withoutAssignee: 'none' === $assignee,
+            parent: \in_array($query->string('parent'), [null, 'none'], true) ? null : $this->id('parent', $query->string('parent'), 'an id or "none"'),
+            withoutParent: 'none' === $query->string('parent'),
+            after: $query->uuid('after'),
+        ));
+
+        return new ApiResponse(View::page($tasks, $limit, View::task(...), static fn (TaskDetails $d): string => $d->task->id()->value));
+    }
+
+    private function id(string $parameter, string $value, string $expected): Uuid
+    {
+        try {
+            return Uuid::fromString($value);
+        } catch (DomainError) {
+            throw new DomainError('invalid_parameter', \sprintf('The parameter "%s" must be %s.', $parameter, $expected));
+        }
+    }
+}

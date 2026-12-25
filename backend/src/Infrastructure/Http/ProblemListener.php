@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Http;
 
+use App\Application\Task\VersionConflict;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\ErrorKind;
 use Doctrine\DBAL\Exception\RetryableException;
@@ -29,6 +30,7 @@ final readonly class ProblemListener
     {
         $error = $event->getThrowable();
         $headers = [];
+        $extra = [];
 
         if ($error instanceof DomainError) {
             $status = match ($error->kind) {
@@ -38,6 +40,9 @@ final readonly class ProblemListener
                 ErrorKind::Conflict => 409,
             };
             [$code, $detail] = [$error->errorCode, $error->getMessage()];
+        } elseif ($error instanceof VersionConflict) {
+            [$status, $code, $detail] = [409, 'version_conflict', $error->getMessage()];
+            $extra = ['current' => View::task($error->current)];
         } elseif ($error instanceof UniqueConstraintViolationException) {
             [$status, $code, $detail] = [409, 'conflict', 'Someone has just created the same thing. Read the current state and try again.'];
         } elseif ($error instanceof RetryableException) {
@@ -70,6 +75,6 @@ final readonly class ProblemListener
             'status' => $status,
             'code' => $code,
             'detail' => $detail,
-        ], $status, ['Content-Type' => 'application/problem+json'] + $headers));
+        ] + $extra, $status, ['Content-Type' => 'application/problem+json'] + $headers));
     }
 }

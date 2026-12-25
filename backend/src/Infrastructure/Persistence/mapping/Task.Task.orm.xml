@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping">
+    <entity name="App\Domain\Task\Task" table="task">
+        <indexes>
+            <index name="task_status_idx" columns="status_id"/>
+            <index name="task_assignee_idx" columns="assignee_id"/>
+            <index name="task_parent_idx" columns="parent_id"/>
+        </indexes>
+        <unique-constraints>
+            <unique-constraint name="task_number_uniq" columns="project_id,number"/>
+        </unique-constraints>
+        <id name="id" type="domain_uuid"/>
+        <field name="projectId" column="project_id" type="domain_uuid"/>
+        <field name="number" type="integer"/>
+        <field name="title" length="255"/>
+        <field name="description" type="text" nullable="true"/>
+        <field name="statusId" column="status_id" type="domain_uuid"/>
+        <field name="assigneeId" column="assignee_id" type="domain_uuid" nullable="true"/>
+        <field name="parentId" column="parent_id" type="domain_uuid" nullable="true"/>
+        <field name="version" type="integer"/>
+        <field name="createdBy" column="created_by" type="domain_uuid"/>
+        <field name="createdAt" column="created_at" type="datetime_immutable"/>
+        <field name="updatedAt" column="updated_at" type="datetime_immutable"/>
+    </entity>
+</doctrine-mapping>

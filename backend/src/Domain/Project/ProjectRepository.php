@@ -20,9 +20,19 @@ interface ProjectRepository
 
     public function find(Uuid $id): ?Project;
 
+    /**
+     * @param list<Uuid> $ids
+     *
+     * @return array<string, string> project id => key
+     */
+    public function keys(array $ids): array;
+
     public function keyExists(Uuid $workspace, string $key): bool;
 
-    /** Holds the project until the transaction ends, so its team cannot change meanwhile. */
+    /**
+     * Holds the project until the transaction ends. Every change inside a project starts with it,
+     * so its team, tasks and journal cannot change meanwhile, and everything read afterwards is current.
+     */
     public function lock(Uuid $id): void;
 
     public function team(Uuid $id): ProjectTeam;

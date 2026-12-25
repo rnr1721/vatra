@@ -51,6 +51,16 @@ final readonly class DoctrineProjectRepository implements ProjectRepository
         return $this->em->find(Project::class, $id);
     }
 
+    public function keys(array $ids): array
+    {
+        $keys = [];
+        foreach ($this->em->getRepository(Project::class)->findBy(['id' => $ids]) as $project) {
+            $keys[$project->id()->value] = $project->key();
+        }
+
+        return $keys;
+    }
+
     public function keyExists(Uuid $workspace, string $key): bool
     {
         return $this->em->getRepository(Project::class)->count(['workspaceId' => $workspace, 'key' => $key]) > 0;
@@ -59,6 +69,11 @@ final readonly class DoctrineProjectRepository implements ProjectRepository
     public function lock(Uuid $id): void
     {
         $this->rowLock->take('project', $id);
+        // The project may have been read before the lock, and its counters must be current.
+        $known = $this->em->getUnitOfWork()->tryGetById(['id' => $id], Project::class);
+        if ($known instanceof Project) {
+            $this->em->refresh($known);
+        }
     }
 
     public function team(Uuid $id): ProjectTeam

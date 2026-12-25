@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Http;
 
+use App\Application\Task\TaskDetails;
 use App\Domain\Actor\Actor;
+use App\Domain\Journal\Event;
 use App\Domain\Project\Membership;
 use App\Domain\Project\Project;
 use App\Domain\Project\ProjectAccess;
 use App\Domain\Project\Role;
+use App\Domain\Task\Comment;
+use App\Domain\Task\Status;
 use App\Domain\Workspace\Workspace;
 use App\Domain\Workspace\WorkspaceMember;
 
@@ -84,6 +88,86 @@ final class View
             'role_ids' => array_map(strval(...), $member->roleIds()),
             'joined_at' => self::time($member->createdAt()),
         ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function status(Status $status): array
+    {
+        return [
+            'id' => $status->id()->value,
+            'name' => $status->name(),
+            'class' => $status->class()->value,
+            'position' => $status->position(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function task(TaskDetails $details): array
+    {
+        $task = $details->task;
+
+        return [
+            'id' => $task->id()->value,
+            'key' => $details->projectKey.'-'.$task->number(),
+            'project_id' => $task->projectId()->value,
+            'number' => $task->number(),
+            'title' => $task->title(),
+            'description' => $task->description(),
+            'status' => ['id' => $details->status->id()->value, 'name' => $details->status->name(), 'class' => $details->status->class()->value],
+            'assignee' => null === $details->assignee ? null : self::shortActor($details->assignee),
+            'parent_id' => $task->parentId()?->value,
+            'version' => $task->version(),
+            'created_by' => self::shortActor($details->createdBy),
+            'created_at' => self::time($task->createdAt()),
+            'updated_at' => self::time($task->updatedAt()),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function comment(Comment $comment, Actor $author): array
+    {
+        return [
+            'id' => $comment->id()->value,
+            'task_id' => $comment->taskId()->value,
+            'author' => self::shortActor($author),
+            'body' => $comment->body(),
+            'created_at' => self::time($comment->createdAt()),
+            'edited_at' => null === $comment->editedAt() ? null : self::time($comment->editedAt()),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function event(Event $event, Actor $actor): array
+    {
+        return [
+            'number' => $event->number(),
+            'action' => $event->action()->value,
+            'actor' => self::shortActor($actor),
+            'permission' => $event->permission(),
+            'subject_id' => $event->subjectId()->value,
+            'task_id' => $event->taskId()?->value,
+            'changes' => (object) $event->changes(),
+            'note' => $event->note(),
+            'created_at' => self::time($event->createdAt()),
+        ];
+    }
+
+    /**
+     * One page of a long list. To get the next one, send "next" back as "after". Null means the end.
+     *
+     * @template T
+     *
+     * @param list<T>                         $found one more than the limit, if there is more
+     * @param callable(T): array<string, mixed> $view
+     * @param callable(T): (string|int)         $cursor
+     *
+     * @return array{items: list<array<string, mixed>>, next: string|int|null}
+     */
+    public static function page(array $found, int $limit, callable $view, callable $cursor): array
+    {
+        $page = \array_slice($found, 0, $limit);
+
+        return ['items' => array_map($view, $page), 'next' => \count($found) > $limit ? $cursor($page[$limit - 1]) : null];
     }
 
     /**

@@ -70,8 +70,9 @@ final class ProjectTest extends ApiTestCase
 
         $other = '/workspaces/'.$this->call(201, 'POST', '/workspaces', $this->owner, ['name' => 'Second'])['id'];
         $this->call(201, 'POST', $other.'/projects', $this->owner, ['key' => 'APP', 'name' => 'App']);
-        $editor = $this->call(201, 'POST', $this->project.'/roles', $this->owner, ['name' => 'Editor', 'permissions' => ['project.manage']])['id'];
-        $this->call(200, 'PUT', $this->project.'/members/'.$bobId, $this->owner, ['role_ids' => [$this->roles['Contributor'], $editor]]);
+        $this->role('Reader', []);
+        $this->role('Editor', ['project.manage']);
+        $this->call(200, 'PUT', $this->project.'/members/'.$bobId, $this->owner, ['role_ids' => [$this->roles['Reader'], $this->roles['Editor']]]);
 
         $seen = fn (string $token): array => array_column($this->call(200, 'GET', '/projects', $token)['items'], 'my_permissions', 'key');
         self::assertSame(['WEB' => ['*'], 'APP' => ['*']], $seen($this->owner));
@@ -82,7 +83,8 @@ final class ProjectTest extends ApiTestCase
     public function testMemberWithoutPermissionsReadsButChangesNothing(): void
     {
         [$bob, $bobId] = $this->member('Bob');
-        $this->call(200, 'PUT', $this->project.'/members/'.$bobId, $this->owner, ['role_ids' => [$this->roles['Contributor']]]);
+        $this->role('Reader', []);
+        $this->assign($bobId, 'Reader');
 
         self::assertSame([], $this->call(200, 'GET', $this->project, $bob)['my_permissions']);
         $this->call(200, 'GET', $this->project.'/roles', $bob);
@@ -96,7 +98,7 @@ final class ProjectTest extends ApiTestCase
         $this->assign($bobId, 'Contributor');
         $own = '/projects/'.$this->call(201, 'POST', $this->workspace.'/projects', $bob, ['key' => 'BOB', 'name' => 'Own'])['id'];
 
-        self::assertSame([], $this->call(200, 'GET', $this->project, $bob)['my_permissions']);
+        self::assertSame(['tasks.change', 'tasks.comment', 'tasks.create'], $this->call(200, 'GET', $this->project, $bob)['my_permissions']);
         self::assertSame(['*'], $this->call(200, 'GET', $own, $bob)['my_permissions']);
         self::assertSame('permission_required', $this->call(403, 'PATCH', $this->project, $bob, ['name' => 'Mine'])['code']);
     }
@@ -177,7 +179,7 @@ final class ProjectTest extends ApiTestCase
         self::assertSame('unknown_permission', $this->call(422, 'POST', $this->project.'/roles', $this->owner, ['name' => 'X', 'permissions' => ['fly']])['code']);
         self::assertSame('role_name_taken', $this->call(409, 'POST', $this->project.'/roles', $this->owner, ['name' => 'owner', 'permissions' => []])['code']);
         self::assertSame('role_required', $this->call(422, 'PUT', $this->project.'/members/'.$this->ownerId, $this->owner, ['role_ids' => []])['code']);
-        self::assertSame(['*', 'project.manage', 'members.manage', 'roles.manage'], array_column($this->call(200, 'GET', '/permissions', $this->owner)['items'], 'name'));
+        self::assertSame(['*', 'project.manage', 'members.manage', 'roles.manage', 'workflow.manage', 'tasks.create', 'tasks.change', 'tasks.comment'], array_column($this->call(200, 'GET', '/permissions', $this->owner)['items'], 'name'));
     }
 
     /** @return array{string, string} token and id */

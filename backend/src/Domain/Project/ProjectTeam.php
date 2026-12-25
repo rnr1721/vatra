@@ -52,6 +52,19 @@ final class ProjectTeam
         return $this->members[$actor->value] ?? null;
     }
 
+    /**
+     * For the journal: a role may be renamed or deleted later.
+     *
+     * @return list<string>
+     */
+    public function roleNames(Membership $member): array
+    {
+        $names = array_map(fn (Uuid $id): string => $this->role($id)->name(), $member->roleIds());
+        sort($names);
+
+        return $names;
+    }
+
     /** To outsiders the project does not exist. */
     public function permissionsOf(Uuid $actor): PermissionSet
     {

@@ -64,7 +64,7 @@ final readonly class WorkspaceController
         )));
     }
 
-    #[Route('/{workspace}/members', methods: ['POST'])]
+    #[Route('/{workspace}/members', defaults: [IdempotencyListener::SECRET => 'token'], methods: ['POST'])]
     public function addMember(Uuid $workspace, Request $request, Actor $actor): ApiResponse
     {
         $input = Input::of($request, ['name', 'label', 'manager']);
