@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Infrastructure\Persistence;
 
 use App\Domain\Project\Membership;
+use App\Domain\Project\PermissionSet;
 use App\Domain\Project\Project;
+use App\Domain\Project\ProjectAccess;
 use App\Domain\Project\ProjectRepository;
 use App\Domain\Project\ProjectTeam;
 use App\Domain\Project\Role;
@@ -64,16 +66,54 @@ final readonly class DoctrineProjectRepository implements ProjectRepository
         return new ProjectTeam($id, $this->ofProject(Role::class, $id, 'name'), $this->ofProject(Membership::class, $id, 'actorId'));
     }
 
-    public function ofActor(Uuid $workspace, Uuid $actor): array
+    public function ofActor(Uuid $actor, ?Uuid $workspace = null): array
     {
-        return $this->em->createQueryBuilder()
+        $query = $this->em->createQueryBuilder()
             ->select('p')->from(Project::class, 'p')
             ->join(Membership::class, 'm', 'WITH', 'm.projectId = p.id')
-            ->where('p.workspaceId = :workspace AND m.actorId = :actor')
-            ->setParameter('workspace', $workspace, UuidType::NAME)
-            ->setParameter('actor', $actor, UuidType::NAME)
-            ->orderBy('p.id')
+            ->where('m.actorId = :actor')->setParameter('actor', $actor, UuidType::NAME)
+            ->orderBy('p.id');
+        if (null !== $workspace) {
+            $query->andWhere('p.workspaceId = :workspace')->setParameter('workspace', $workspace, UuidType::NAME);
+        }
+
+        // The number of queries does not depend on the number of projects.
+        $permissions = $this->permissionsByProject($actor);
+
+        return array_map(
+            static fn (Project $p): ProjectAccess => new ProjectAccess($p, PermissionSet::of($permissions[$p->id()->value] ?? [])),
+            $query->getQuery()->getResult(),
+        );
+    }
+
+    /** @return array<string, list<string>> project id => permissions from all roles of the actor */
+    private function permissionsByProject(Uuid $actor): array
+    {
+        $held = [];
+        $members = $this->em->createQueryBuilder()
+            ->select('m')->from(Membership::class, 'm')
+            ->where('m.actorId = :actor')->setParameter('actor', $actor, UuidType::NAME)
             ->getQuery()->getResult();
+        foreach ($members as $member) {
+            foreach ($member->roleIds() as $role) {
+                $held[(string) $role] = true;
+            }
+        }
+
+        $roles = $this->em->createQueryBuilder()
+            ->select('r')->from(Role::class, 'r')
+            ->join(Membership::class, 'm', 'WITH', 'm.projectId = r.projectId')
+            ->where('m.actorId = :actor')->setParameter('actor', $actor, UuidType::NAME)
+            ->getQuery()->getResult();
+        $permissions = [];
+        foreach ($roles as $role) {
+            if (isset($held[$role->id()->value])) {
+                $project = $role->projectId()->value;
+                $permissions[$project] = [...$permissions[$project] ?? [], ...$role->permissions()->values];
+            }
+        }
+
+        return $permissions;
     }
 
     /**

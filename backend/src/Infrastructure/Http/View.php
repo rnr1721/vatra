@@ -7,6 +7,7 @@ namespace App\Infrastructure\Http;
 use App\Domain\Actor\Actor;
 use App\Domain\Project\Membership;
 use App\Domain\Project\Project;
+use App\Domain\Project\ProjectAccess;
 use App\Domain\Project\Role;
 use App\Domain\Workspace\Workspace;
 use App\Domain\Workspace\WorkspaceMember;
@@ -57,6 +58,12 @@ final class View
             'responsible' => $project->responsible(),
             'created_at' => self::time($project->createdAt()),
         ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function projectAccess(ProjectAccess $access): array
+    {
+        return [...self::project($access->project), 'my_permissions' => $access->permissions->values];
     }
 
     /** @return array<string, mixed> */

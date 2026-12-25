@@ -13,7 +13,9 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Routing\Exception\ResourceNotFoundException;
 
 /** All API errors in one format, RFC 9457. The code field is stable, the text is for reading. */
 #[AsEventListener(event: KernelEvents::EXCEPTION)]
@@ -41,6 +43,9 @@ final readonly class ProblemListener
         } elseif ($error instanceof RetryableException) {
             [$status, $code, $detail] = [503, 'busy', 'The database is busy. Nothing was changed, repeat the request.'];
             $headers = ['Retry-After' => '1'];
+        } elseif ($error instanceof NotFoundHttpException && $error->getPrevious() instanceof ResourceNotFoundException) {
+            // Not the same as "not_found": here the address itself is wrong, whoever asks.
+            [$status, $code, $detail] = [404, 'unknown_path', \sprintf('This API has no path %s.', $event->getRequest()->getPathInfo())];
         } elseif ($error instanceof HttpExceptionInterface) {
             $status = $error->getStatusCode();
             $headers = $error->getHeaders();
