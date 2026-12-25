@@ -12,6 +12,6 @@ final class MeController
     #[Route('/api/v1/me', methods: ['GET'])]
     public function __invoke(Actor $actor): ApiResponse
     {
-        return new ApiResponse([...View::actor($actor), 'status' => $actor->status()->value]);
+        return new ApiResponse([...View::actor($actor), 'status' => $actor->status()->value, 'can_create_workspaces' => $actor->canCreateWorkspaces()]);
     }
 }

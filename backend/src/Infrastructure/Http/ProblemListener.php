@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Http;
 
+use App\Application\Task\VersionConflict;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\ErrorKind;
 use Doctrine\DBAL\Exception\RetryableException;
@@ -13,7 +14,9 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Routing\Exception\ResourceNotFoundException;
 
 /** All API errors in one format, RFC 9457. The code field is stable, the text is for reading. */
 #[AsEventListener(event: KernelEvents::EXCEPTION)]
@@ -27,6 +30,7 @@ final readonly class ProblemListener
     {
         $error = $event->getThrowable();
         $headers = [];
+        $extra = [];
 
         if ($error instanceof DomainError) {
             $status = match ($error->kind) {
@@ -36,11 +40,17 @@ final readonly class ProblemListener
                 ErrorKind::Conflict => 409,
             };
             [$code, $detail] = [$error->errorCode, $error->getMessage()];
+        } elseif ($error instanceof VersionConflict) {
+            [$status, $code, $detail] = [409, 'version_conflict', $error->getMessage()];
+            $extra = ['current' => View::task($error->current)];
         } elseif ($error instanceof UniqueConstraintViolationException) {
             [$status, $code, $detail] = [409, 'conflict', 'Someone has just created the same thing. Read the current state and try again.'];
         } elseif ($error instanceof RetryableException) {
             [$status, $code, $detail] = [503, 'busy', 'The database is busy. Nothing was changed, repeat the request.'];
             $headers = ['Retry-After' => '1'];
+        } elseif ($error instanceof NotFoundHttpException && $error->getPrevious() instanceof ResourceNotFoundException) {
+            // Not the same as "not_found": here the address itself is wrong, whoever asks.
+            [$status, $code, $detail] = [404, 'unknown_path', \sprintf('This API has no path %s.', $event->getRequest()->getPathInfo())];
         } elseif ($error instanceof HttpExceptionInterface) {
             $status = $error->getStatusCode();
             $headers = $error->getHeaders();
@@ -65,6 +75,6 @@ final readonly class ProblemListener
             'status' => $status,
             'code' => $code,
             'detail' => $detail,
-        ], $status, ['Content-Type' => 'application/problem+json'] + $headers));
+        ] + $extra, $status, ['Content-Type' => 'application/problem+json'] + $headers));
     }
 }

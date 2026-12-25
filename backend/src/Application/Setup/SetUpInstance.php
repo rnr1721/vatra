@@ -33,10 +33,11 @@ final readonly class SetUpInstance
 
             $now = $this->clock->now();
             $actor = new Actor(Uuid::generate($now), $name, $label, $now);
+            $actor->allowCreatingWorkspaces();
             $this->actors->add($actor);
             $token = ($this->issueToken)($actor->id(), 'First access');
 
-            return new FirstAccess($actor, $token, $this->workspaces->create($actor->id(), 'Main'));
+            return new FirstAccess($actor, $token, $this->workspaces->create($actor, 'Main'));
         });
     }
 }

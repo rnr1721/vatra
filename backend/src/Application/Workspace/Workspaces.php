@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Application\Workspace;
 
 use App\Application\Access\IssueToken;
+use App\Application\Journal\Journal;
 use App\Application\Shared\Clock;
 use App\Application\Shared\Transaction;
+use App\Application\Task\Departure;
 use App\Domain\Actor\Actor;
 use App\Domain\Actor\ActorRepository;
 use App\Domain\Project\ProjectRepository;
@@ -22,19 +24,24 @@ final readonly class Workspaces
         private WorkspaceRepository $workspaces,
         private ProjectRepository $projects,
         private ActorRepository $actors,
+        private Departure $departure,
         private IssueToken $issueToken,
         private Transaction $transaction,
         private Clock $clock,
     ) {
     }
 
-    public function create(Uuid $by, string $name): Workspace
+    public function create(Actor $by, string $name): Workspace
     {
+        if (!$by->canCreateWorkspaces()) {
+            throw DomainError::forbidden('workspace_creation_not_allowed', 'You may not create workspaces on this server. Whoever runs it can allow this.');
+        }
+
         return $this->transaction->run(function () use ($by, $name): Workspace {
             $now = $this->clock->now();
             $workspace = new Workspace(Uuid::generate($now), $name, $now);
             $this->workspaces->add($workspace);
-            $this->workspaces->addMember(new WorkspaceMember($workspace->id(), $by, true, $now));
+            $this->workspaces->addMember(new WorkspaceMember($workspace->id(), $by->id(), true, $now));
 
             return $workspace;
         });
@@ -104,18 +111,19 @@ final readonly class Workspaces
             $this->workspaces->lock($id);
             $member = $this->workspaces->team($id)->remove($by, $target);
 
-            foreach ($this->projects->ofActor($id, $target) as $project) {
-                $this->projects->lock($project->id());
-                $team = $this->projects->team($project->id());
+            foreach ($this->projects->ofActor($target, $id) as $access) {
+                $this->projects->lock($access->project->id());
+                $team = $this->projects->team($access->project->id());
                 $membership = $team->find($target);
                 if (null === $membership) {
                     continue; // Left the project a moment ago.
                 }
                 try {
-                    $this->projects->removeMember($team->drop($membership));
+                    $team->drop($membership);
                 } catch (DomainError $error) {
-                    throw DomainError::conflict($error->errorCode, \sprintf('Project %s: %s', $project->key(), $error->getMessage()));
+                    throw DomainError::conflict($error->errorCode, \sprintf('Project %s: %s', $access->project->key(), $error->getMessage()));
                 }
+                $this->departure->complete($access->project, $team, $membership, $by, $by->equals($target) ? null : Journal::WORKSPACE_MANAGER);
             }
 
             $this->workspaces->removeMember($member);

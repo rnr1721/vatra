@@ -6,6 +6,8 @@ namespace App\Tests\Integration;
 
 use App\Application\Setup\FirstAccess;
 use App\Application\Setup\SetUpInstance;
+use App\Application\Setup\WorkspaceCreation;
+use App\Domain\Shared\Uuid;
 use App\Kernel;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,7 +26,7 @@ abstract class ApiTestCase extends TestCase
         $this->kernel->boot();
         $connection = $this->service(Connection::class);
         // Children first, foreign keys are on.
-        foreach (['project_member', 'project_role', 'project', 'workspace_member', 'workspace', 'credential', 'actor'] as $table) {
+        foreach (['idempotency_key', 'event', 'task_comment', 'task', 'project_status', 'project_member', 'project_role', 'project', 'workspace_member', 'workspace', 'credential', 'actor'] as $table) {
             $connection->executeStatement('DELETE FROM '.$table);
         }
     }
@@ -55,6 +57,11 @@ abstract class ApiTestCase extends TestCase
         return ($this->service(SetUpInstance::class))('Zoë', 'agent') ?? throw new \LogicException('The system is already set up.');
     }
 
+    protected function allowCreatingWorkspaces(string $actor): void
+    {
+        ($this->service(WorkspaceCreation::class))->set(Uuid::fromString($actor), true);
+    }
+
     protected function flush(): void
     {
         $em = $this->service(EntityManagerInterface::class);
@@ -62,10 +69,14 @@ abstract class ApiTestCase extends TestCase
         $em->clear();
     }
 
-    /** @param array<string, mixed>|null $body */
-    protected function request(string $method, string $path, ?string $token = null, ?array $body = null): Response
+    /**
+     * @param array<string, mixed>|null $body
+     * @param array<string, string>     $headers
+     */
+    protected function request(string $method, string $path, ?string $token = null, ?array $body = null, array $headers = []): Response
     {
         $request = Request::create($path, $method, content: null === $body ? null : json_encode((object) $body, \JSON_THROW_ON_ERROR));
+        $request->headers->add($headers);
         if (null !== $token) {
             $request->headers->set('Authorization', 'Bearer '.$token);
         }

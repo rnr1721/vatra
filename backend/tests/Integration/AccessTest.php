@@ -75,6 +75,6 @@ final class AccessTest extends ApiTestCase
     public function testHealthIsOpenAndUnknownPathIsReadable(): void
     {
         self::assertSame(['status' => 'ok', 'database' => 'ok'], self::json($this->request('GET', '/api/v1/health')));
-        self::assertSame('not_found', self::json($this->request('GET', '/api/v1/nothing'))['code']);
+        self::assertSame('unknown_path', self::json($this->request('GET', '/api/v1/nothing'))['code']);
     }
 }

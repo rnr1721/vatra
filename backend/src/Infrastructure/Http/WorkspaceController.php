@@ -35,7 +35,7 @@ final readonly class WorkspaceController
     {
         $input = Input::of($request, ['name']);
 
-        return new ApiResponse(View::workspace($this->workspaces->create($actor->id(), $input->string('name'))), 201);
+        return new ApiResponse(View::workspace($this->workspaces->create($actor, $input->string('name'))), 201);
     }
 
     #[Route('/{workspace}', methods: ['GET'])]
@@ -64,7 +64,7 @@ final readonly class WorkspaceController
         )));
     }
 
-    #[Route('/{workspace}/members', methods: ['POST'])]
+    #[Route('/{workspace}/members', defaults: [IdempotencyListener::SECRET => 'token'], methods: ['POST'])]
     public function addMember(Uuid $workspace, Request $request, Actor $actor): ApiResponse
     {
         $input = Input::of($request, ['name', 'label', 'manager']);

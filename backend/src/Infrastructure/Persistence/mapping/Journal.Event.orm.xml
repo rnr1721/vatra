@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping">
+    <!-- read-only: Doctrine never sends an update for it -->
+    <entity name="App\Domain\Journal\Event" table="event" read-only="true">
+        <indexes>
+            <index name="event_task_idx" columns="task_id,number"/>
+        </indexes>
+        <unique-constraints>
+            <unique-constraint name="event_number_uniq" columns="project_id,number"/>
+        </unique-constraints>
+        <id name="id" type="domain_uuid"/>
+        <field name="projectId" column="project_id" type="domain_uuid"/>
+        <field name="number" type="integer"/>
+        <field name="action" length="60" enum-type="App\Domain\Journal\Action"/>
+        <field name="actorId" column="actor_id" type="domain_uuid"/>
+        <field name="permission" length="60" nullable="true"/>
+        <field name="subjectId" column="subject_id" type="domain_uuid"/>
+        <field name="taskId" column="task_id" type="domain_uuid" nullable="true"/>
+        <field name="changes" type="json"/>
+        <field name="note" type="text" nullable="true"/>
+        <field name="createdAt" column="created_at" type="datetime_immutable"/>
+    </entity>
+</doctrine-mapping>

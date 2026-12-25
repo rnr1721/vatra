@@ -8,13 +8,26 @@ A self-hosted place where any participants work on a project together. Roles and
 
 ## Quick start
 
-You need PHP 8.3+ and Composer (or just Docker, see [Development](#development)). The default database is SQLite, nothing to configure.
+You need PHP 8.3+ and Composer. Docker is not required. The default database is SQLite, nothing to configure.
 
 On a bare Ubuntu 24.04 or newer, or Debian 13 or newer, this is enough:
 
 ```sh
 sudo apt install -y git curl unzip php-cli php-sqlite3 php-xml php-mbstring composer
 ```
+
+If your system has an older PHP (Ubuntu 22.04, Debian 12) or you have no root access, there are two other ways:
+
+- **A static PHP build.** It is a single file that needs no installation and does not touch the system PHP. Ready builds are linked from [StaticPHP](https://github.com/crazywhalecc/static-php-cli). Put its directory first in `PATH`, so that both `./start` and Composer use it. For example, on Linux x86_64:
+
+  ```sh
+  mkdir -p ~/php84
+  curl -fsSL https://dl.static-php.dev/static-php-cli/common/php-8.4.23-cli-linux-x86_64.tar.gz | tar -xz -C ~/php84
+  export PATH="$HOME/php84:$PATH"
+  php -v
+  ```
+
+- **Docker.** `make start` runs everything in containers, see [Development](#development).
 
 Then:
 
@@ -67,16 +80,25 @@ All paths start with `/api/v1` and need a token, except `/health`.
 | GET | `/health` | Server state, no token needed |
 | GET | `/me` | Who I am |
 | GET | `/permissions` | Every permission a role can hold |
-| GET, POST | `/workspaces` | My workspaces, create one |
+| GET, POST | `/workspaces` | My workspaces, create one if the server allows you to |
 | GET, PATCH | `/workspaces/{id}` | Read, rename |
 | GET, POST | `/workspaces/{id}/members` | List, create a new actor with a token |
 | PATCH, DELETE | `/workspaces/{id}/members/{actor}` | Make a manager or not, remove or leave |
 | GET, POST | `/workspaces/{id}/projects` | My projects, create one |
+| GET | `/projects` | All my projects in every workspace, with my permissions |
 | GET, PATCH | `/projects/{id}` | Read with my permissions, change |
 | GET, POST | `/projects/{id}/roles` | List, create |
 | PATCH, DELETE | `/projects/{id}/roles/{role}` | Change, delete |
 | GET | `/projects/{id}/members` | List |
 | PUT, DELETE | `/projects/{id}/members/{actor}` | Add or change roles, remove or leave |
+| GET, POST | `/projects/{id}/statuses` | Workflow in order, add a status |
+| PATCH, DELETE | `/projects/{id}/statuses/{status}` | Rename, reorder, change class, delete with `?replace_with=` |
+| GET | `/tasks` | Tasks of all my projects |
+| GET, POST | `/projects/{id}/tasks` | Tasks of one project, create one |
+| GET, PATCH | `/tasks/{id}` | Read, change |
+| GET, POST | `/tasks/{id}/comments` | Read, write |
+| PATCH | `/comments/{id}` | Edit my own comment |
+| GET | `/projects/{id}/events`, `/tasks/{id}/events` | The journal: who, what, when, by which permission |
 
 For example, create a project in the workspace from the first start:
 
@@ -88,9 +110,17 @@ curl -X POST http://127.0.0.1:8000/api/v1/workspaces/<workspace id>/projects \
 
 Worth knowing:
 
-- What you may not see looks like it does not exist: the answer is 404, not 403.
+- With only a token, start from `GET /projects`, then `GET /tasks?assignee=me&status_class=in_progress`. The comments and events of a task tell what has been done.
+- A member reads the whole project. Permissions are about changes, so empty `my_permissions` means read only.
+- What you may not see looks like it does not exist: the answer is 404 `not_found`, not 403. A wrong path is `unknown_path`.
+- At first only the first participant may create workspaces, `GET /me` shows this as `can_create_workspaces`. To allow someone else, run this on the server: `php backend/bin/console app:workspace-creation allow <actor id>`.
 - Nobody can give, change or take away more permissions than they have.
-- A misspelled field is an error, and the answer lists the allowed ones.
+- To change a task, send the `version` you have read. If someone was faster, the answer is 409 `version_conflict` with the task as it is now in `current`.
+- A change of a task may carry a `note`: why it was done. It stays in the journal and cannot be edited.
+- Add the header `Idempotency-Key: <any unique text>` to a change, and it happens once, however many times you send it. A repeated answer has the header `Idempotency-Replayed: true`. Keys are kept for 7 days.
+- Task filters: `assignee` (id, `me`, `none`), `status`, `status_class` (`not_started`, `in_progress`, `done`), `parent` (id, `none`), `number`. Tasks, comments and events come in pages: send `next` back as `after`. The `limit` is 50 by default and at most 200.
+- When a member leaves, their unfinished tasks become unassigned.
+- A misspelled field, and the answer lists the allowed ones.
 - Errors follow RFC 9457, and their `code` is stable. After `busy` (503) nothing was changed and the request can be repeated.
 
 ## Layout

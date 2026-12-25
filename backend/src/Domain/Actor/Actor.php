@@ -21,6 +21,7 @@ class Actor
     private string $name;
     private ?string $label;
     private ActorStatus $status = ActorStatus::Active;
+    private bool $canCreateWorkspaces = false;
 
     public function __construct(
         private Uuid $id,
@@ -60,6 +61,25 @@ class Actor
     public function isActive(): bool
     {
         return ActorStatus::Active === $this->status;
+    }
+
+    /**
+     * The only right that belongs to the server and not to a project.
+     * Whoever creates a workspace manages it and can add new actors there, unseen by everyone else.
+     */
+    public function canCreateWorkspaces(): bool
+    {
+        return $this->canCreateWorkspaces;
+    }
+
+    public function allowCreatingWorkspaces(): void
+    {
+        $this->canCreateWorkspaces = true;
+    }
+
+    public function denyCreatingWorkspaces(): void
+    {
+        $this->canCreateWorkspaces = false;
     }
 
     /** Actors are never deleted: history refers to them. */

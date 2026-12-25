@@ -63,13 +63,42 @@ final class ProjectTest extends ApiTestCase
         $this->call(404, 'PATCH', $this->project, $bob, ['name' => 'Mine']);
     }
 
+    public function testTokenAloneLeadsToMyProjects(): void
+    {
+        [$bob, $bobId] = $this->member('Bob');
+        self::assertSame([], $this->call(200, 'GET', '/projects', $bob)['items'], 'No projects is an empty list, not an error.');
+
+        $other = '/workspaces/'.$this->call(201, 'POST', '/workspaces', $this->owner, ['name' => 'Second'])['id'];
+        $this->call(201, 'POST', $other.'/projects', $this->owner, ['key' => 'APP', 'name' => 'App']);
+        $this->role('Reader', []);
+        $this->role('Editor', ['project.manage']);
+        $this->call(200, 'PUT', $this->project.'/members/'.$bobId, $this->owner, ['role_ids' => [$this->roles['Reader'], $this->roles['Editor']]]);
+
+        $seen = fn (string $token): array => array_column($this->call(200, 'GET', '/projects', $token)['items'], 'my_permissions', 'key');
+        self::assertSame(['WEB' => ['*'], 'APP' => ['*']], $seen($this->owner));
+        self::assertSame(['WEB' => ['project.manage']], $seen($bob));
+        self::assertSame($this->call(200, 'GET', $this->project, $bob), $this->call(200, 'GET', '/projects', $bob)['items'][0]);
+    }
+
+    public function testMemberWithoutPermissionsReadsButChangesNothing(): void
+    {
+        [$bob, $bobId] = $this->member('Bob');
+        $this->role('Reader', []);
+        $this->assign($bobId, 'Reader');
+
+        self::assertSame([], $this->call(200, 'GET', $this->project, $bob)['my_permissions']);
+        $this->call(200, 'GET', $this->project.'/roles', $bob);
+        $this->call(200, 'GET', $this->project.'/members', $bob);
+        self::assertSame('permission_required', $this->call(403, 'PATCH', $this->project, $bob, ['name' => 'Mine'])['code']);
+    }
+
     public function testActorHasDifferentRolesInDifferentProjects(): void
     {
         [$bob, $bobId] = $this->member('Bob', manager: true);
         $this->assign($bobId, 'Contributor');
         $own = '/projects/'.$this->call(201, 'POST', $this->workspace.'/projects', $bob, ['key' => 'BOB', 'name' => 'Own'])['id'];
 
-        self::assertSame([], $this->call(200, 'GET', $this->project, $bob)['my_permissions']);
+        self::assertSame(['tasks.change', 'tasks.comment', 'tasks.create'], $this->call(200, 'GET', $this->project, $bob)['my_permissions']);
         self::assertSame(['*'], $this->call(200, 'GET', $own, $bob)['my_permissions']);
         self::assertSame('permission_required', $this->call(403, 'PATCH', $this->project, $bob, ['name' => 'Mine'])['code']);
     }
@@ -114,7 +143,8 @@ final class ProjectTest extends ApiTestCase
 
     public function testOnlyMembersOfTheWorkspaceJoin(): void
     {
-        [$bob] = $this->member('Bob');
+        [$bob, $bobId] = $this->member('Bob');
+        $this->allowCreatingWorkspaces($bobId);
         $foreign = '/workspaces/'.$this->call(201, 'POST', '/workspaces', $bob, ['name' => 'Private'])['id'];
         $stranger = $this->call(201, 'POST', $foreign.'/members', $bob, ['name' => 'Stranger']);
 
@@ -149,7 +179,7 @@ final class ProjectTest extends ApiTestCase
         self::assertSame('unknown_permission', $this->call(422, 'POST', $this->project.'/roles', $this->owner, ['name' => 'X', 'permissions' => ['fly']])['code']);
         self::assertSame('role_name_taken', $this->call(409, 'POST', $this->project.'/roles', $this->owner, ['name' => 'owner', 'permissions' => []])['code']);
         self::assertSame('role_required', $this->call(422, 'PUT', $this->project.'/members/'.$this->ownerId, $this->owner, ['role_ids' => []])['code']);
-        self::assertSame(['*', 'project.manage', 'members.manage', 'roles.manage'], array_column($this->call(200, 'GET', '/permissions', $this->owner)['items'], 'name'));
+        self::assertSame(['*', 'project.manage', 'members.manage', 'roles.manage', 'workflow.manage', 'tasks.create', 'tasks.change', 'tasks.comment'], array_column($this->call(200, 'GET', '/permissions', $this->owner)['items'], 'name'));
     }
 
     /** @return array{string, string} token and id */

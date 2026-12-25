@@ -33,10 +33,17 @@ final readonly class ProjectController
         ]));
     }
 
+    /** Where a participant starts when all they have is a token. */
+    #[Route('/projects', methods: ['GET'])]
+    public function mine(Actor $actor): ApiResponse
+    {
+        return new ApiResponse(View::items(array_map(View::projectAccess(...), $this->projects->mine($actor->id()))));
+    }
+
     #[Route('/workspaces/{workspace}/projects', methods: ['GET'])]
     public function list(Uuid $workspace, Actor $actor): ApiResponse
     {
-        return new ApiResponse(View::items(array_map(View::project(...), $this->projects->list($actor->id(), $workspace))));
+        return new ApiResponse(View::items(array_map(View::projectAccess(...), $this->projects->list($actor->id(), $workspace))));
     }
 
     #[Route('/workspaces/{workspace}/projects', methods: ['POST'])]
