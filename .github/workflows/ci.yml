@@ -58,3 +58,20 @@ jobs:
           ./start > access.json &
           for _ in $(seq 60); do curl -fs http://127.0.0.1:8000/api/v1/health && break; sleep 2; done
           curl -fsS -H "Authorization: Bearer $(jq -r .token access.json)" http://127.0.0.1:8000/api/v1/me
+
+  # Exactly what the README promises for a bare machine or a sandbox of an agent.
+  bare-machine:
+    runs-on: ubuntu-latest
+    container: ubuntu:24.04
+    steps:
+      - run: apt-get update && apt-get install -y sudo git
+      - uses: actions/checkout@v7
+      - name: Install the packages named in the README
+        run: bash -c "$(grep '^sudo apt install' README.md)"
+      - name: Start in the background and sign in
+        run: |
+          ./start > access.json 2> vatra.log &
+          for _ in $(seq 60); do curl -fs http://127.0.0.1:8000/api/v1/health && break; sleep 2; done
+          cat vatra.log
+          token=$(grep -o '"token":"[^"]*"' access.json | cut -d'"' -f4)
+          curl -fsS -H "Authorization: Bearer $token" http://127.0.0.1:8000/api/v1/workspaces
