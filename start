@@ -5,6 +5,9 @@
 #   ./start                      serve on http://127.0.0.1:8000
 #   ./start --setup-only         prepare only, do not start the server
 #
+# The server stays in the foreground. To run it in the background:
+#   ./start > access.json 2> vatra.log &
+#
 # Settings: HOST, PORT, PUBLIC_URL, ACTOR_NAME, ACTOR_LABEL, DATABASE_URL.
 set -euo pipefail
 
@@ -21,7 +24,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/backend"
 
 command -v php >/dev/null || fail php_missing "PHP 8.3 or newer is required."
 php -r 'exit(PHP_VERSION_ID >= 80300 ? 0 : 1);' || fail php_too_old "PHP 8.3 or newer is required."
-for ext in ctype iconv json pdo tokenizer; do
+for ext in ctype iconv json pdo simplexml tokenizer; do
     php -r "exit(extension_loaded('$ext') ? 0 : 1);" || fail extension_missing "Missing PHP extension: $ext."
 done
 case "${DATABASE_URL:-sqlite}" in
@@ -35,6 +38,9 @@ if [ ! -f vendor/autoload.php ]; then
     composer install --no-dev --no-interaction --no-progress --optimize-autoloader >&2 \
         || fail install_failed "Could not install dependencies, see stderr for details."
 fi
+
+# After an update the cache of the old code must not be used.
+rm -rf var/cache/prod
 
 args=(--url "$PUBLIC_URL" --name "${ACTOR_NAME:-Owner}")
 [ -z "${ACTOR_LABEL:-}" ] || args+=(--label "$ACTOR_LABEL")
