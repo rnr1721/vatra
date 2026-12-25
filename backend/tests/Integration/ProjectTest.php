@@ -141,7 +141,8 @@ final class ProjectTest extends ApiTestCase
 
     public function testOnlyMembersOfTheWorkspaceJoin(): void
     {
-        [$bob] = $this->member('Bob');
+        [$bob, $bobId] = $this->member('Bob');
+        $this->allowCreatingWorkspaces($bobId);
         $foreign = '/workspaces/'.$this->call(201, 'POST', '/workspaces', $bob, ['name' => 'Private'])['id'];
         $stranger = $this->call(201, 'POST', $foreign.'/members', $bob, ['name' => 'Stranger']);
 

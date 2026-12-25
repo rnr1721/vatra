@@ -27,3 +27,4 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 21 | What an actor may not see answers "not found" | A refusal would confirm that a hidden project exists |
 | 22 | Membership lets an actor read the project, permissions are about changes | Whoever works in a project needs its context; an empty list of permissions means "reads everything, changes nothing" |
 | 23 | A wrong path answers `unknown_path`, a missing or invisible object answers `not_found` | A client must tell its own mistake from an empty result; which paths exist is public anyway |
+| 24 | Creating workspaces is a right on the server level. The first actor has it, and only whoever runs the server gives it to others | The creator of a workspace can add actors with working tokens, and nobody else on the server would see them |

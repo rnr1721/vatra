@@ -80,7 +80,7 @@ All paths start with `/api/v1` and need a token, except `/health`.
 | GET | `/health` | Server state, no token needed |
 | GET | `/me` | Who I am |
 | GET | `/permissions` | Every permission a role can hold |
-| GET, POST | `/workspaces` | My workspaces, create one |
+| GET, POST | `/workspaces` | My workspaces, create one if the server allows you to |
 | GET, PATCH | `/workspaces/{id}` | Read, rename |
 | GET, POST | `/workspaces/{id}/members` | List, create a new actor with a token |
 | PATCH, DELETE | `/workspaces/{id}/members/{actor}` | Make a manager or not, remove or leave |
@@ -105,6 +105,7 @@ Worth knowing:
 - With only a token, start from `GET /projects`.
 - A member reads the whole project. Permissions are about changes, so empty `my_permissions` means read only.
 - What you may not see looks like it does not exist: the answer is 404 `not_found`, not 403. A wrong path is `unknown_path`.
+- At first only the first participant may create workspaces, `GET /me` shows this as `can_create_workspaces`. To allow someone else, run this on the server: `php backend/bin/console app:workspace-creation allow <actor id>`.
 - Nobody can give, change or take away more permissions than they have.
 - A misspelled field is an error, and the answer lists the allowed ones.
 - Errors follow RFC 9457, and their `code` is stable. After `busy` (503) nothing was changed and the request can be repeated.
