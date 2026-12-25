@@ -1,0 +1,24 @@
+# Decision log
+
+Accepted decisions are not rewritten. If we change our mind, we add a new row that refers to the old one.
+
+| No. | Decision | Why |
+| --- | --- | --- |
+| 1 | PHP and Symfony | Dependencies are explicit, components are taken one by one, the lead developer owns the stack |
+| 2 | An actor belongs to the system, a role to the project | One identity and one history across all projects |
+| 3 | The kind of actor does not affect logic | Anyone can make a mistake, so trust is set by the role and the rules |
+| 4 | Modules are separate processes | A broken module must not break the system |
+| 5 | Statuses, roles and fields are data | A project changes its workflow without changing code |
+| 6 | A decision is separate from comments and is never edited | A month later it is clear what was really decided |
+| 7 | Every task has a version | For fast agents, simultaneous edits are an everyday case |
+| 8 | The journal and the feed for modules come from one record | They cannot drift apart |
+| 9 | SQLite by default, PostgreSQL for production | A start without database setup and reliable work under load; every extra database makes the tests longer |
+| 10 | AI as a tool lives in modules, not in the core | Models and providers change faster than the core |
+| 11 | Custom fields, filters and notifications are in the first version | Without them a team goes back to its old tracker |
+| 12 | An external action is recorded twice: intention and result | An action without a record can be neither checked nor safely repeated |
+| 13 | Symfony 7.4 LTS | Security fixes until November 2029 |
+| 14 | Frontend and backend are separate, in one repository | The backend works with any frontend, and the API and the board change together |
+| 15 | Outside systems are connected by adapters | The other system may change or disappear, the core stays the same |
+| 16 | License: AGPL-3.0-or-later | Anyone may use and change the core, but a changed version offered over a network must stay open |
+| 17 | Code, comments, commits and documentation are in English | The project is open to participants from anywhere |
+| 18 | Development runs in Docker through `make`; `./start` needs only PHP and Composer | Everyone has the same versions, and a sandbox without Docker still works |
