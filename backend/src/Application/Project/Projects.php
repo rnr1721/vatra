@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Application\Project;
 
+use App\Application\Journal\Journal;
 use App\Application\Shared\Clock;
 use App\Application\Shared\Transaction;
+use App\Application\Task\Departure;
+use App\Domain\Journal\Action;
 use App\Domain\Project\Membership;
 use App\Domain\Project\Permission;
 use App\Domain\Project\PermissionSet;
@@ -16,6 +19,8 @@ use App\Domain\Project\ProjectTeam;
 use App\Domain\Project\Role;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Uuid;
+use App\Domain\Task\TaskRepository;
+use App\Domain\Task\Workflow;
 use App\Domain\Workspace\WorkspaceRepository;
 
 final readonly class Projects
@@ -23,12 +28,15 @@ final readonly class Projects
     /** A new project is ready to use. After that the roles belong to the project. */
     private const array STANDARD_ROLES = [
         'Owner' => [PermissionSet::ALL],
-        'Contributor' => [],
+        'Contributor' => ['tasks.create', 'tasks.change', 'tasks.comment'],
     ];
 
     public function __construct(
         private ProjectRepository $projects,
         private WorkspaceRepository $workspaces,
+        private TaskRepository $tasks,
+        private Journal $journal,
+        private Departure $departure,
         private Transaction $transaction,
         private Clock $clock,
     ) {
@@ -53,6 +61,10 @@ final readonly class Projects
                 $this->projects->addRole($roles[$role]);
             }
             $this->projects->addMember(new Membership($project->id(), $by, [$roles['Owner']->id()], $now));
+            foreach (Workflow::standard($project->id(), $now)->statuses() as $status) {
+                $this->tasks->addStatus($status);
+            }
+            $this->journal->record($project, $by, Action::ProjectCreated, null, $project->id(), Journal::diff([], self::state($project)));
 
             return $project;
         });
@@ -84,8 +96,10 @@ final readonly class Projects
     {
         return $this->transaction->run(function () use ($by, $id, $change): Project {
             $this->lockedTeam($id)->require($by, Permission::ManageProject);
-            $project = $this->projects->find($id) ?? throw DomainError::notFound('Project');
+            $project = $this->project($id);
+            $before = self::state($project);
             $change($project);
+            $this->recordChange($project, $by, Action::ProjectChanged, Permission::ManageProject, $id, $before, self::state($project));
 
             return $project;
         });
@@ -105,6 +119,7 @@ final readonly class Projects
         return $this->transaction->run(function () use ($by, $id, $name, $permissions): Role {
             $role = $this->lockedTeam($id)->addRole($by, Uuid::generate($this->clock->now()), $name, PermissionSet::of($permissions));
             $this->projects->addRole($role);
+            $this->recordChange($this->project($id), $by, Action::RoleCreated, Permission::ManageRoles, $role->id(), [], self::roleState($role));
 
             return $role;
         });
@@ -113,14 +128,27 @@ final readonly class Projects
     /** @param list<string>|null $permissions null keeps the current value */
     public function changeRole(Uuid $by, Uuid $id, Uuid $role, ?string $name, ?array $permissions): Role
     {
-        return $this->transaction->run(fn (): Role => $this->lockedTeam($id)
-            ->changeRole($by, $role, $name, null === $permissions ? null : PermissionSet::of($permissions)));
+        return $this->transaction->run(function () use ($by, $id, $role, $name, $permissions): Role {
+            $team = $this->lockedTeam($id);
+            $before = [];
+            foreach ($team->roles() as $existing) {
+                if ($existing->id()->equals($role)) {
+                    $before = self::roleState($existing);
+                }
+            }
+            $changed = $team->changeRole($by, $role, $name, null === $permissions ? null : PermissionSet::of($permissions));
+            $this->recordChange($this->project($id), $by, Action::RoleChanged, Permission::ManageRoles, $role, $before, self::roleState($changed));
+
+            return $changed;
+        });
     }
 
     public function removeRole(Uuid $by, Uuid $id, Uuid $role): void
     {
         $this->transaction->run(function () use ($by, $id, $role): void {
-            $this->projects->removeRole($this->lockedTeam($id)->removeRole($by, $role));
+            $removed = $this->lockedTeam($id)->removeRole($by, $role);
+            $this->projects->removeRole($removed);
+            $this->recordChange($this->project($id), $by, Action::RoleDeleted, Permission::ManageRoles, $role, self::roleState($removed), []);
         });
     }
 
@@ -133,12 +161,15 @@ final readonly class Projects
             // The workspace first, like everywhere: the target must not leave it meanwhile.
             $this->workspaces->lock($workspace);
             $team = $this->lockedTeam($id);
-            $isNew = null === $team->find($target);
+            $current = $team->find($target);
+            $before = null === $current ? [] : ['roles' => $team->roleNames($current)];
             $member = $team->assign($by, $target, $roles, $this->clock->now());
             $this->workspaces->team($workspace)->find($target);
-            if ($isNew) {
+            if (null === $current) {
                 $this->projects->addMember($member);
             }
+            $action = null === $current ? Action::MemberAdded : Action::MemberChanged;
+            $this->recordChange($this->project($id), $by, $action, Permission::ManageMembers, $target, $before, ['roles' => $team->roleNames($member)]);
 
             return $member;
         });
@@ -147,7 +178,9 @@ final readonly class Projects
     public function removeMember(Uuid $by, Uuid $id, Uuid $target): void
     {
         $this->transaction->run(function () use ($by, $id, $target): void {
-            $this->projects->removeMember($this->lockedTeam($id)->remove($by, $target));
+            $team = $this->lockedTeam($id);
+            $member = $team->remove($by, $target);
+            $this->departure->complete($this->project($id), $team, $member, $by, $by->equals($target) ? null : Permission::ManageMembers);
         });
     }
 
@@ -156,5 +189,39 @@ final readonly class Projects
         $this->projects->lock($id);
 
         return $this->projects->team($id);
+    }
+
+    private function project(Uuid $id): Project
+    {
+        return $this->projects->find($id) ?? throw DomainError::notFound('Project');
+    }
+
+    /**
+     * @param array<string, mixed> $before
+     * @param array<string, mixed> $after
+     */
+    private function recordChange(Project $project, Uuid $by, Action $action, Permission $permission, Uuid $subject, array $before, array $after): void
+    {
+        $changes = Journal::diff($before, $after);
+        if ([] !== $changes) {
+            $this->journal->record($project, $by, $action, $permission, $subject, $changes);
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private static function state(Project $project): array
+    {
+        return [
+            'key' => $project->key(),
+            'name' => $project->name(),
+            'description' => $project->description(),
+            'responsible' => $project->responsible(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private static function roleState(Role $role): array
+    {
+        return ['name' => $role->name(), 'permissions' => $role->permissions()->values];
     }
 }

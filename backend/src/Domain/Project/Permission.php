@@ -13,6 +13,10 @@ enum Permission: string
     case ManageProject = 'project.manage';
     case ManageMembers = 'members.manage';
     case ManageRoles = 'roles.manage';
+    case ManageWorkflow = 'workflow.manage';
+    case CreateTasks = 'tasks.create';
+    case ChangeTasks = 'tasks.change';
+    case CommentTasks = 'tasks.comment';
 
     public function description(): string
     {
@@ -20,6 +24,10 @@ enum Permission: string
             self::ManageProject => 'Change the name, description and responsible party of the project.',
             self::ManageMembers => 'Add and remove members and give them roles.',
             self::ManageRoles => 'Create, change and delete roles.',
+            self::ManageWorkflow => 'Create, change, reorder and delete task statuses.',
+            self::CreateTasks => 'Create tasks.',
+            self::ChangeTasks => 'Change tasks: text, status, assignee and parent.',
+            self::CommentTasks => 'Comment on tasks and edit own comments.',
         };
     }
 }

@@ -55,6 +55,8 @@ flowchart TD
 
 **Fields and statuses.** Estimate, due date, priority, type and tags come as a standard set, so a new project is ready to use. The project can change the set. Every status has a class: not started, in progress or done. This way reports and modules understand any workflow, whatever its statuses are called.
 
+**Order inside a project.** Every change first locks its project, so changes of one project go one by one, and different projects do not wait for each other. That is why task numbers and journal numbers have no gaps, and a reader who remembers the last number never misses an event.
+
 **Decisions from discussion.** An actor may find an agreement in the comments and propose it as a decision with a link to the source. The rules of the project say how it becomes accepted.
 
 ## How an action goes through
@@ -126,8 +128,9 @@ Each step ends with working code and tests.
 
 - [x] Skeleton: one-command start, three layers, CI on SQLite and PostgreSQL
 - [x] Workspaces, projects, membership and roles
-- [ ] Tasks: workflow, fields, filters, version, comments
-- [ ] Events, the journal and the queue for modules
+- [x] Tasks: workflow, version, comments, basic filters, together with the journal and protection from repeated requests
+- [ ] Task fields set by the project (estimate, due date, priority, type, tags) and filters by them
+- [ ] The queue for modules on top of the journal, and a journal of the workspace itself
 - [ ] Rules, approvals, decisions and task context
 - [ ] MCP, invitations, and notifications as the first external module
 - [ ] Web board

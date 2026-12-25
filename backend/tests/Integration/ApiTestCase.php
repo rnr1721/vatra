@@ -26,7 +26,7 @@ abstract class ApiTestCase extends TestCase
         $this->kernel->boot();
         $connection = $this->service(Connection::class);
         // Children first, foreign keys are on.
-        foreach (['project_member', 'project_role', 'project', 'workspace_member', 'workspace', 'credential', 'actor'] as $table) {
+        foreach (['idempotency_key', 'event', 'task_comment', 'task', 'project_status', 'project_member', 'project_role', 'project', 'workspace_member', 'workspace', 'credential', 'actor'] as $table) {
             $connection->executeStatement('DELETE FROM '.$table);
         }
     }
@@ -69,10 +69,14 @@ abstract class ApiTestCase extends TestCase
         $em->clear();
     }
 
-    /** @param array<string, mixed>|null $body */
-    protected function request(string $method, string $path, ?string $token = null, ?array $body = null): Response
+    /**
+     * @param array<string, mixed>|null $body
+     * @param array<string, string>     $headers
+     */
+    protected function request(string $method, string $path, ?string $token = null, ?array $body = null, array $headers = []): Response
     {
         $request = Request::create($path, $method, content: null === $body ? null : json_encode((object) $body, \JSON_THROW_ON_ERROR));
+        $request->headers->add($headers);
         if (null !== $token) {
             $request->headers->set('Authorization', 'Bearer '.$token);
         }

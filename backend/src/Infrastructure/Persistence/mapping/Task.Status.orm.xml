@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping">
+    <entity name="App\Domain\Task\Status" table="project_status">
+        <unique-constraints>
+            <unique-constraint name="project_status_name_uniq" columns="project_id,name"/>
+        </unique-constraints>
+        <id name="id" type="domain_uuid"/>
+        <field name="projectId" column="project_id" type="domain_uuid"/>
+        <field name="name" length="60"/>
+        <field name="class" column="status_class" length="20" enum-type="App\Domain\Task\StatusClass"/>
+        <field name="position" column="sort_order" type="integer"/>
+    </entity>
+</doctrine-mapping>

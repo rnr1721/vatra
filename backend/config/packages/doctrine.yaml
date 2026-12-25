@@ -4,6 +4,9 @@ doctrine:
         types:
             domain_uuid: App\Infrastructure\Persistence\UuidType
     orm:
+        # Never guess an entity from the path: the actor comes only from the token.
+        controller_resolver:
+            enabled: false
         mappings:
             Domain:
                 type: xml

@@ -59,6 +59,37 @@ final readonly class Input
         return \is_bool($value) ? $value : throw $this->wrongType($field, 'true or false');
     }
 
+    public function int(string $field): int
+    {
+        return $this->optionalInt($field) ?? throw new DomainError('field_required', \sprintf('The field "%s" is required.', $field));
+    }
+
+    public function optionalInt(string $field): ?int
+    {
+        $value = $this->data[$field] ?? null;
+
+        return null === $value || \is_int($value) ? $value : throw $this->wrongType($field, 'a whole number');
+    }
+
+    public function optionalUuid(string $field): ?Uuid
+    {
+        $value = $this->optionalString($field);
+
+        return null === $value ? null : Uuid::fromString($value);
+    }
+
+    /**
+     * @template T of \BackedEnum
+     *
+     * @param class-string<T> $enum
+     *
+     * @return T
+     */
+    public function enum(string $field, string $enum): \BackedEnum
+    {
+        return $enum::tryFrom($this->string($field)) ?? throw $this->wrongType($field, 'one of: '.implode(', ', array_column($enum::cases(), 'value')));
+    }
+
     /** @return list<string> */
     public function strings(string $field): array
     {

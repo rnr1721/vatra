@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Journal;
+
+/** What can happen in a project. Clients and modules rely on these names, so they are never renamed. */
+enum Action: string
+{
+    case ProjectCreated = 'project.created';
+    case ProjectChanged = 'project.changed';
+    case RoleCreated = 'role.created';
+    case RoleChanged = 'role.changed';
+    case RoleDeleted = 'role.deleted';
+    case MemberAdded = 'member.added';
+    case MemberChanged = 'member.changed';
+    case MemberRemoved = 'member.removed';
+    case StatusCreated = 'status.created';
+    case StatusChanged = 'status.changed';
+    case StatusDeleted = 'status.deleted';
+    case TaskCreated = 'task.created';
+    case TaskChanged = 'task.changed';
+    case CommentCreated = 'comment.created';
+    case CommentChanged = 'comment.changed';
+}
