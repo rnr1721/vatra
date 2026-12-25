@@ -1,0 +1,12 @@
+doctrine:
+    dbal:
+        url: '%env(resolve:DATABASE_URL)%'
+        types:
+            domain_uuid: App\Infrastructure\Persistence\UuidType
+    orm:
+        mappings:
+            Domain:
+                type: xml
+                is_bundle: false
+                dir: '%kernel.project_dir%/src/Infrastructure/Persistence/mapping'
+                prefix: App\Domain

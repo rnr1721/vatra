@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Starts Vatra with one command and no questions asked.
+# stdout gets a single JSON line with the address and the first credentials, everything else goes to stderr.
+#
+#   ./start                      serve on http://127.0.0.1:8000
+#   ./start --setup-only         prepare only, do not start the server
+#
+# Settings: HOST, PORT, PUBLIC_URL, ACTOR_NAME, ACTOR_LABEL, DATABASE_URL.
+set -euo pipefail
+
+HOST="${HOST:-127.0.0.1}"
+PORT="${PORT:-8000}"
+PUBLIC_URL="${PUBLIC_URL:-http://$HOST:$PORT}"
+
+fail() {
+    printf '{"status":"failed","code":"%s","detail":"%s"}\n' "$1" "$2"
+    exit 1
+}
+
+cd "$(dirname "${BASH_SOURCE[0]}")/backend"
+
+command -v php >/dev/null || fail php_missing "PHP 8.3 or newer is required."
+php -r 'exit(PHP_VERSION_ID >= 80300 ? 0 : 1);' || fail php_too_old "PHP 8.3 or newer is required."
+for ext in ctype iconv json pdo tokenizer; do
+    php -r "exit(extension_loaded('$ext') ? 0 : 1);" || fail extension_missing "Missing PHP extension: $ext."
+done
+case "${DATABASE_URL:-sqlite}" in
+    sqlite*) driver=pdo_sqlite ;;
+    *) driver=pdo_pgsql ;;
+esac
+php -r "exit(extension_loaded('$driver') ? 0 : 1);" || fail extension_missing "Missing PHP extension: $driver."
+
+if [ ! -f vendor/autoload.php ]; then
+    command -v composer >/dev/null || fail composer_missing "Composer is required: https://getcomposer.org"
+    composer install --no-dev --no-interaction --no-progress --optimize-autoloader >&2 \
+        || fail install_failed "Could not install dependencies, see stderr for details."
+fi
+
+args=(--url "$PUBLIC_URL" --name "${ACTOR_NAME:-Owner}")
+[ -z "${ACTOR_LABEL:-}" ] || args+=(--label "$ACTOR_LABEL")
+php bin/console app:setup "${args[@]}"
+
+[ "${1:-}" != "--setup-only" ] || exit 0
+
+# The built-in PHP server is fine for a first look or a small team on a trusted network.
+# For permanent use there is compose.yaml.
+export PHP_CLI_SERVER_WORKERS="${PHP_CLI_SERVER_WORKERS:-4}"
+exec php -S "$HOST:$PORT" -t public public/index.php >&2

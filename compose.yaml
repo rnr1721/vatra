@@ -1,0 +1,34 @@
+# Permanent setup for a team: PostgreSQL and Apache.
+#   DB_PASSWORD=<long password, letters and digits> docker compose up -d
+#   docker compose logs app     the first credentials are here
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://vatra:${DB_PASSWORD:?set DB_PASSWORD}@db:5432/vatra?serverVersion=17&charset=utf8
+      PUBLIC_URL: ${PUBLIC_URL:-http://127.0.0.1:8000}
+      ACTOR_NAME: ${ACTOR_NAME:-Owner}
+    ports:
+      - "${BIND:-127.0.0.1:8000}:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: vatra
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: vatra
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U vatra"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+volumes:
+  db:

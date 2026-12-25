@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping">
+    <entity name="App\Domain\Actor\Actor" table="actor">
+        <id name="id" type="domain_uuid"/>
+        <field name="name" length="120"/>
+        <field name="label" length="60" nullable="true"/>
+        <field name="status" length="20" enum-type="App\Domain\Actor\ActorStatus"/>
+        <field name="createdAt" column="created_at" type="datetime_immutable"/>
+    </entity>
+</doctrine-mapping>

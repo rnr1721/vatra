@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Infrastructure\Http;
+
+use Doctrine\DBAL\Connection;
+use Symfony\Component\Routing\Attribute\Route;
+
+final readonly class HealthController
+{
+    public function __construct(private Connection $connection)
+    {
+    }
+
+    #[Route('/api/v1/health', methods: ['GET'], defaults: ['_public' => true])]
+    public function __invoke(): ApiResponse
+    {
+        try {
+            $this->connection->executeQuery('SELECT 1');
+        } catch (\Throwable) {
+            return new ApiResponse(['status' => 'unavailable', 'database' => 'unavailable'], 503);
+        }
+
+        return new ApiResponse(['status' => 'ok', 'database' => 'ok']);
+    }
+}

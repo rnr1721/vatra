@@ -1,0 +1,17 @@
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    # The domain stays out of the container: these are plain objects created by the application.
+    App\Application\:
+        resource: ../src/Application/
+
+    App\Infrastructure\:
+        resource: ../src/Infrastructure/
+
+    # Implementations of the core interfaces. To swap one, change a line here.
+    App\Domain\Actor\ActorRepository: '@App\Infrastructure\Persistence\DoctrineActorRepository'
+    App\Domain\Access\CredentialRepository: '@App\Infrastructure\Persistence\DoctrineCredentialRepository'
+    App\Application\Shared\Transaction: '@App\Infrastructure\Persistence\DoctrineTransaction'
+    App\Application\Shared\Clock: '@App\Infrastructure\Time\SystemClock'

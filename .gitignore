@@ -1,0 +1,5 @@
+/backend/vendor/
+/backend/.env.local
+/backend/.env.*.local
+/backend/phpunit.xml
+/frontend/node_modules/

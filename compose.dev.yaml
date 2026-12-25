@@ -1,0 +1,55 @@
+# Development only. Use it through make, which sets the variables below.
+name: vatra-dev
+
+x-php: &php
+  image: vatra-dev-php
+  build:
+    context: docker
+    dockerfile: dev.Dockerfile
+  user: "${DEV_UID:-1000}:${DEV_GID:-1000}"
+  init: true
+  volumes:
+    - .:/app
+
+x-env: &env
+  HOME: /tmp
+  COMPOSER_CACHE_DIR: /app/backend/var/composer
+
+services:
+  # The running server.
+  app:
+    <<: *php
+    command: ../start
+    environment:
+      <<: *env
+      HOST: 0.0.0.0
+      PORT: "8000"
+      PUBLIC_URL: http://127.0.0.1:${PORT:-8000}
+    ports:
+      - "127.0.0.1:${PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/api/v1/health') ? 0 : 1);"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # One-off commands: Composer, tests, console.
+  php:
+    <<: *php
+    profiles: [tools]
+    environment:
+      <<: *env
+
+  # Only for the tests. The data lives in memory and disappears with the container.
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: vatra
+      POSTGRES_DB: vatra_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d vatra_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
