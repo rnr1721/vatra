@@ -6,6 +6,8 @@ namespace App\Tests\Integration;
 
 use App\Application\Setup\FirstAccess;
 use App\Application\Setup\SetUpInstance;
+use App\Application\Setup\WorkspaceCreation;
+use App\Domain\Shared\Uuid;
 use App\Kernel;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -53,6 +55,11 @@ abstract class ApiTestCase extends TestCase
     protected function firstAccess(): FirstAccess
     {
         return ($this->service(SetUpInstance::class))('Zoë', 'agent') ?? throw new \LogicException('The system is already set up.');
+    }
+
+    protected function allowCreatingWorkspaces(string $actor): void
+    {
+        ($this->service(WorkspaceCreation::class))->set(Uuid::fromString($actor), true);
     }
 
     protected function flush(): void

@@ -47,6 +47,7 @@ final class WorkspaceTest extends ApiTestCase
     public function testOutsiderCannotTellThatWorkspaceExists(): void
     {
         $member = $this->call(201, 'POST', $this->workspace.'/members', $this->owner, ['name' => 'Bob']);
+        $this->allowCreatingWorkspaces($member['actor']['id']);
         $foreign = '/workspaces/'.$this->call(201, 'POST', '/workspaces', $member['token'], ['name' => 'Private'])['id'];
 
         $real = $this->call(404, 'GET', $foreign, $this->owner);
@@ -55,6 +56,17 @@ final class WorkspaceTest extends ApiTestCase
         $this->call(404, 'GET', $foreign.'/members', $this->owner);
         $this->call(404, 'GET', $foreign.'/projects', $this->owner);
         $this->call(404, 'POST', $foreign.'/members', $this->owner, ['name' => 'Spy']);
+    }
+
+    public function testOnlyThoseAllowedByTheServerCreateWorkspaces(): void
+    {
+        $member = $this->call(201, 'POST', $this->workspace.'/members', $this->owner, ['name' => 'Bob', 'manager' => true]);
+        self::assertFalse($this->call(200, 'GET', '/me', $member['token'])['can_create_workspaces'], 'Managing a workspace is not enough.');
+        self::assertSame('workspace_creation_not_allowed', $this->call(403, 'POST', '/workspaces', $member['token'], ['name' => 'Rogue'])['code']);
+
+        $this->allowCreatingWorkspaces($member['actor']['id']);
+        self::assertTrue($this->call(200, 'GET', '/me', $member['token'])['can_create_workspaces']);
+        $this->call(201, 'POST', '/workspaces', $member['token'], ['name' => 'Allowed']);
     }
 
     public function testLastManagerStaysUntilSomeoneElseIsOne(): void

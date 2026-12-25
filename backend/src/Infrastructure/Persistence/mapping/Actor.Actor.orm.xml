@@ -5,6 +5,9 @@
         <field name="name" length="120"/>
         <field name="label" length="60" nullable="true"/>
         <field name="status" length="20" enum-type="App\Domain\Actor\ActorStatus"/>
+        <field name="canCreateWorkspaces" column="can_create_workspaces" type="boolean">
+            <options><option name="default">0</option></options>
+        </field>
         <field name="createdAt" column="created_at" type="datetime_immutable"/>
     </entity>
 </doctrine-mapping>

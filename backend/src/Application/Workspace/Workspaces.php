@@ -28,13 +28,17 @@ final readonly class Workspaces
     ) {
     }
 
-    public function create(Uuid $by, string $name): Workspace
+    public function create(Actor $by, string $name): Workspace
     {
+        if (!$by->canCreateWorkspaces()) {
+            throw DomainError::forbidden('workspace_creation_not_allowed', 'You may not create workspaces on this server. Whoever runs it can allow this.');
+        }
+
         return $this->transaction->run(function () use ($by, $name): Workspace {
             $now = $this->clock->now();
             $workspace = new Workspace(Uuid::generate($now), $name, $now);
             $this->workspaces->add($workspace);
-            $this->workspaces->addMember(new WorkspaceMember($workspace->id(), $by, true, $now));
+            $this->workspaces->addMember(new WorkspaceMember($workspace->id(), $by->id(), true, $now));
 
             return $workspace;
         });

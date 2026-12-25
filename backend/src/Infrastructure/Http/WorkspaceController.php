@@ -35,7 +35,7 @@ final readonly class WorkspaceController
     {
         $input = Input::of($request, ['name']);
 
-        return new ApiResponse(View::workspace($this->workspaces->create($actor->id(), $input->string('name'))), 201);
+        return new ApiResponse(View::workspace($this->workspaces->create($actor, $input->string('name'))), 201);
     }
 
     #[Route('/{workspace}', methods: ['GET'])]
