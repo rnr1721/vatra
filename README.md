@@ -10,15 +10,33 @@ A self-hosted place where any participants work on a project together. Roles and
 
 You need PHP 8.3+ and Composer (or just Docker, see [Development](#development)). The default database is SQLite, nothing to configure.
 
+On a bare Ubuntu 24.04 or newer, or Debian 13 or newer, this is enough:
+
+```sh
+sudo apt install -y git curl unzip php-cli php-sqlite3 php-xml php-mbstring composer
+```
+
+Then:
+
 ```sh
 ./start
 ```
 
-It answers with one JSON line:
+It answers with one JSON line and stays in the foreground as the server:
 
 ```json
 {"status":"created","api":"http://127.0.0.1:8000/api/v1","actor":{"id":"…","name":"Owner"},"workspace":{"id":"…","name":"Main"},"token":"vatra_…"}
 ```
+
+To run it in the background and wait until it is ready:
+
+```sh
+./start > access.json 2> vatra.log &
+until curl -fs http://127.0.0.1:8000/api/v1/health; do sleep 1; done
+cat access.json
+```
+
+If something is missing, the JSON line has `"status":"failed"` and says what.
 
 The token is shown once, only its hash is stored. On the next start the status is `ready` and there is no token.
 
