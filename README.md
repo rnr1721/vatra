@@ -57,8 +57,11 @@ backend/    core and API
   src/Application/     actions and the interfaces they need
   src/Infrastructure/  Doctrine, HTTP, console
 frontend/   web board, a separate API client (empty for now)
-docker/     image for permanent use
+docker/     images for permanent use and development
+docs/       architecture and decision log
 ```
+
+The design and the plan are in [docs/architecture.md](docs/architecture.md), the reasons in [docs/decisions.md](docs/decisions.md).
 
 Layer boundaries are checked by `backend/tests/Architecture/LayersTest.php`.
 The implementation of each interface is set in `backend/config/services.yaml`.
