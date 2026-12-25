@@ -23,7 +23,8 @@ fail() {
 cd "$(dirname "${BASH_SOURCE[0]}")/backend"
 
 command -v php >/dev/null || fail php_missing "PHP 8.3 or newer is required."
-php -r 'exit(PHP_VERSION_ID >= 80300 ? 0 : 1);' || fail php_too_old "PHP 8.3 or newer is required."
+php -r 'exit(PHP_VERSION_ID >= 80300 ? 0 : 1);' \
+    || fail php_too_old "PHP 8.3 or newer is required, found $(php -r 'echo PHP_VERSION;'). See Quick start in README.md for older systems."
 for ext in ctype iconv json pdo simplexml tokenizer; do
     php -r "exit(extension_loaded('$ext') ? 0 : 1);" || fail extension_missing "Missing PHP extension: $ext."
 done
