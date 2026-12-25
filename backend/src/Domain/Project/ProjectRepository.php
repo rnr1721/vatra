@@ -27,6 +27,10 @@ interface ProjectRepository
 
     public function team(Uuid $id): ProjectTeam;
 
-    /** @return list<Project> ordered by id */
-    public function ofActor(Uuid $workspace, Uuid $actor): array;
+    /**
+     * Projects the actor belongs to, in one workspace or in all of them.
+     *
+     * @return list<ProjectAccess> ordered by id
+     */
+    public function ofActor(Uuid $actor, ?Uuid $workspace = null): array;
 }

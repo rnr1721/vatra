@@ -63,6 +63,33 @@ final class ProjectTest extends ApiTestCase
         $this->call(404, 'PATCH', $this->project, $bob, ['name' => 'Mine']);
     }
 
+    public function testTokenAloneLeadsToMyProjects(): void
+    {
+        [$bob, $bobId] = $this->member('Bob');
+        self::assertSame([], $this->call(200, 'GET', '/projects', $bob)['items'], 'No projects is an empty list, not an error.');
+
+        $other = '/workspaces/'.$this->call(201, 'POST', '/workspaces', $this->owner, ['name' => 'Second'])['id'];
+        $this->call(201, 'POST', $other.'/projects', $this->owner, ['key' => 'APP', 'name' => 'App']);
+        $editor = $this->call(201, 'POST', $this->project.'/roles', $this->owner, ['name' => 'Editor', 'permissions' => ['project.manage']])['id'];
+        $this->call(200, 'PUT', $this->project.'/members/'.$bobId, $this->owner, ['role_ids' => [$this->roles['Contributor'], $editor]]);
+
+        $seen = fn (string $token): array => array_column($this->call(200, 'GET', '/projects', $token)['items'], 'my_permissions', 'key');
+        self::assertSame(['WEB' => ['*'], 'APP' => ['*']], $seen($this->owner));
+        self::assertSame(['WEB' => ['project.manage']], $seen($bob));
+        self::assertSame($this->call(200, 'GET', $this->project, $bob), $this->call(200, 'GET', '/projects', $bob)['items'][0]);
+    }
+
+    public function testMemberWithoutPermissionsReadsButChangesNothing(): void
+    {
+        [$bob, $bobId] = $this->member('Bob');
+        $this->call(200, 'PUT', $this->project.'/members/'.$bobId, $this->owner, ['role_ids' => [$this->roles['Contributor']]]);
+
+        self::assertSame([], $this->call(200, 'GET', $this->project, $bob)['my_permissions']);
+        $this->call(200, 'GET', $this->project.'/roles', $bob);
+        $this->call(200, 'GET', $this->project.'/members', $bob);
+        self::assertSame('permission_required', $this->call(403, 'PATCH', $this->project, $bob, ['name' => 'Mine'])['code']);
+    }
+
     public function testActorHasDifferentRolesInDifferentProjects(): void
     {
         [$bob, $bobId] = $this->member('Bob', manager: true);

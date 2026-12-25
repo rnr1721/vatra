@@ -85,6 +85,7 @@ All paths start with `/api/v1` and need a token, except `/health`.
 | GET, POST | `/workspaces/{id}/members` | List, create a new actor with a token |
 | PATCH, DELETE | `/workspaces/{id}/members/{actor}` | Make a manager or not, remove or leave |
 | GET, POST | `/workspaces/{id}/projects` | My projects, create one |
+| GET | `/projects` | All my projects in every workspace, with my permissions |
 | GET, PATCH | `/projects/{id}` | Read with my permissions, change |
 | GET, POST | `/projects/{id}/roles` | List, create |
 | PATCH, DELETE | `/projects/{id}/roles/{role}` | Change, delete |
@@ -101,7 +102,9 @@ curl -X POST http://127.0.0.1:8000/api/v1/workspaces/<workspace id>/projects \
 
 Worth knowing:
 
-- What you may not see looks like it does not exist: the answer is 404, not 403.
+- With only a token, start from `GET /projects`.
+- A member reads the whole project. Permissions are about changes, so empty `my_permissions` means read only.
+- What you may not see looks like it does not exist: the answer is 404 `not_found`, not 403. A wrong path is `unknown_path`.
 - Nobody can give, change or take away more permissions than they have.
 - A misspelled field is an error, and the answer lists the allowed ones.
 - Errors follow RFC 9457, and their `code` is stable. After `busy` (503) nothing was changed and the request can be repeated.

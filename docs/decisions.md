@@ -25,3 +25,5 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 19 | A workspace manager sees only the projects they belong to | Managing a team and reading its work are different things; access to a project is given openly, inside it |
 | 20 | Nobody gives, changes or takes away more permissions than they have, and one member always holds all of them | Otherwise anyone who manages members could quietly become an owner, or a project could be left without one |
 | 21 | What an actor may not see answers "not found" | A refusal would confirm that a hidden project exists |
+| 22 | Membership lets an actor read the project, permissions are about changes | Whoever works in a project needs its context; an empty list of permissions means "reads everything, changes nothing" |
+| 23 | A wrong path answers `unknown_path`, a missing or invisible object answers `not_found` | A client must tell its own mistake from an empty result; which paths exist is public anyway |

@@ -6,7 +6,7 @@ namespace App\Domain\Project;
 
 /**
  * What the core can check. Which role holds what is decided by the project.
- * Membership itself lets an actor see the project.
+ * Permissions are about changes. Reading needs none: membership itself lets an actor see the project.
  */
 enum Permission: string
 {

@@ -104,9 +104,9 @@ final readonly class Workspaces
             $this->workspaces->lock($id);
             $member = $this->workspaces->team($id)->remove($by, $target);
 
-            foreach ($this->projects->ofActor($id, $target) as $project) {
-                $this->projects->lock($project->id());
-                $team = $this->projects->team($project->id());
+            foreach ($this->projects->ofActor($target, $id) as $access) {
+                $this->projects->lock($access->project->id());
+                $team = $this->projects->team($access->project->id());
                 $membership = $team->find($target);
                 if (null === $membership) {
                     continue; // Left the project a moment ago.
@@ -114,7 +114,7 @@ final readonly class Workspaces
                 try {
                     $this->projects->removeMember($team->drop($membership));
                 } catch (DomainError $error) {
-                    throw DomainError::conflict($error->errorCode, \sprintf('Project %s: %s', $project->key(), $error->getMessage()));
+                    throw DomainError::conflict($error->errorCode, \sprintf('Project %s: %s', $access->project->key(), $error->getMessage()));
                 }
             }
 

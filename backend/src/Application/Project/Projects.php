@@ -10,6 +10,7 @@ use App\Domain\Project\Membership;
 use App\Domain\Project\Permission;
 use App\Domain\Project\PermissionSet;
 use App\Domain\Project\Project;
+use App\Domain\Project\ProjectAccess;
 use App\Domain\Project\ProjectRepository;
 use App\Domain\Project\ProjectTeam;
 use App\Domain\Project\Role;
@@ -57,12 +58,18 @@ final readonly class Projects
         });
     }
 
-    /** @return list<Project> only the projects the actor belongs to */
+    /** @return list<ProjectAccess> every project the actor belongs to, whatever the workspace */
+    public function mine(Uuid $by): array
+    {
+        return $this->projects->ofActor($by);
+    }
+
+    /** @return list<ProjectAccess> only the projects the actor belongs to */
     public function list(Uuid $by, Uuid $workspace): array
     {
         $this->workspaces->team($workspace)->requireMember($by);
 
-        return $this->projects->ofActor($workspace, $by);
+        return $this->projects->ofActor($by, $workspace);
     }
 
     public function get(Uuid $by, Uuid $id): Project
