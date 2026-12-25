@@ -8,13 +8,26 @@ A self-hosted place where any participants work on a project together. Roles and
 
 ## Quick start
 
-You need PHP 8.3+ and Composer (or just Docker, see [Development](#development)). The default database is SQLite, nothing to configure.
+You need PHP 8.3+ and Composer. Docker is not required. The default database is SQLite, nothing to configure.
 
 On a bare Ubuntu 24.04 or newer, or Debian 13 or newer, this is enough:
 
 ```sh
 sudo apt install -y git curl unzip php-cli php-sqlite3 php-xml php-mbstring composer
 ```
+
+If your system has an older PHP (Ubuntu 22.04, Debian 12) or you have no root access, there are two other ways:
+
+- **A static PHP build.** It is a single file that needs no installation and does not touch the system PHP. Ready builds are linked from [StaticPHP](https://github.com/crazywhalecc/static-php-cli). Put its directory first in `PATH`, so that both `./start` and Composer use it. For example, on Linux x86_64:
+
+  ```sh
+  mkdir -p ~/php84
+  curl -fsSL https://dl.static-php.dev/static-php-cli/common/php-8.4.23-cli-linux-x86_64.tar.gz | tar -xz -C ~/php84
+  export PATH="$HOME/php84:$PATH"
+  php -v
+  ```
+
+- **Docker.** `make start` runs everything in containers, see [Development](#development).
 
 Then:
 
