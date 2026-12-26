@@ -140,6 +140,28 @@ Worth knowing:
 - A misspelled field is an error, and the answer lists the allowed ones.
 - Errors follow RFC 9457, and their `code` is stable. After `busy` (503) nothing was changed and the request can be repeated.
 
+### For language models: MCP
+
+The same server speaks the [Model Context Protocol](https://modelcontextprotocol.io) at `/mcp`, so an agent can take part without writing requests by hand. The token is the same, and so are the permissions, the rules and the journal: a tool is only another door to the same API.
+
+Most clients take a configuration like this:
+
+```json
+{
+  "mcpServers": {
+    "vatra": {
+      "type": "http",
+      "url": "http://127.0.0.1:8000/mcp",
+      "headers": {"Authorization": "Bearer vatra_…"}
+    }
+  }
+}
+```
+
+Give every agent its own participant and token (`POST /workspaces/{id}/members`), otherwise the journal cannot tell who did what.
+
+There are 15 tools for everyday work, such as `get_task`, `update_task` and `propose_decision`, and `api_request` for everything else. The protocol versions 2026-07-28, 2025-11-25 and 2025-06-18 are supported over HTTP. Requests from web pages are accepted only from this machine and from the host of `PUBLIC_URL`.
+
 ### Rules
 
 A project decides which changes need approval or are not allowed at all. For example, contributors finish tasks only with the approval of a reviewer:

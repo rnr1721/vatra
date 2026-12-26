@@ -47,3 +47,6 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 41 | A decision must have a reason | Without it a month later nobody knows whether it still makes sense |
 | 42 | Who accepts decisions is a permission, not a rule | One question, "who has the last word", needs one simple answer; rules are for changes of tasks |
 | 43 | The context of a task comes in one answer and says what did not fit | Someone who sees the task for the first time must not guess how many requests are enough |
+| 44 | A tool of MCP is an inner request to the API as the same actor | One set of permissions, rules and errors; a second implementation would drift apart |
+| 45 | A short list of tools and one general request | Every tool takes a place in the attention of a model, and nothing should be out of reach |
+| 46 | The protocol is implemented here, without a library | Without sessions and streams it is one endpoint; the official clients are used to check it |

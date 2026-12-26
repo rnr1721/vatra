@@ -133,7 +133,8 @@ Each step ends with working code and tests.
 - [ ] The queue for modules on top of the journal, and a journal of the workspace itself
 - [x] Rules and approvals
 - [x] Decisions and task context
-- [ ] MCP, invitations, and notifications as the first external module
+- [x] MCP
+- [ ] Invitations, limits for actors, and notifications as the first external module
 - [ ] Web board
 - [ ] Import from Jira: dry run, repeat without duplicates, a list of everything that was not transferred
 - [ ] Move from SQLite to PostgreSQL and the five checks above
