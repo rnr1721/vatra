@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ApiError, type Comment, type Context, type FieldValue, type JournalEvent, get, post } from './api'
 import Answer from './Answer.vue'
 import Changes from './Changes.vue'
-import Rich from './Rich.vue'
+import { Rich, RichPage } from './Rich'
 import FieldInput from './FieldInput.vue'
 import { moment, t, tOr } from './i18n'
 import { answer, can, changeTask, closeTask, complain, createTask, markRead, openTask, place, refresh, state } from './store'
@@ -141,6 +141,7 @@ const mayAnswer = (list: { id: string }[], id: string): boolean => list.some((it
 
       <article v-for="approval in context.waiting_approvals" :key="approval.id" class="waits" :class="{ lit: mayAnswer(state.approvals, approval.id) }">
         <p>{{ t('waitingChange', { who: approval.requested_by.name, role: approval.waits_for.map((w) => w.role).join(', ') }) }}</p>
+        <p v-for="wait in approval.waits_for.filter((w) => w.members === 0)" :key="wait.role_id" class="problem">{{ t('nobodyHasRole', { role: wait.role }) }}</p>
         <Changes :changes="approval.changes" />
         <blockquote v-if="approval.note"><Rich :text="approval.note" /></blockquote>
         <Answer v-if="mayAnswer(state.approvals, approval.id)" :path="'/approvals/' + approval.id" yes="approve" :who="approval.requested_by.name" />
@@ -157,10 +158,11 @@ const mayAnswer = (list: { id: string }[], id: string): boolean => list.some((it
       <form v-if="editing === 'description'" @submit.prevent="save">
         <p v-if="task.version !== base" class="text">{{ task.description }}</p>
         <textarea v-model="draft" class="draft" rows="8" :aria-label="t('description')" @keydown.esc.prevent="editing = null" @keydown.ctrl.enter="save" />
+        <p class="hint">{{ t('markdown') }}</p>
         <div class="buttons"><button class="main">{{ t('save') }}</button><button type="button" class="quiet" @click="editing = null">{{ t('cancel') }}</button></div>
       </form>
       <template v-else-if="task.description">
-        <p class="text"><Rich :text="task.description" /></p>
+        <RichPage :text="task.description" />
         <button v-if="mayChange" class="quiet" @click="edit('description')">{{ t('edit') }}</button>
       </template>
       <button v-else class="text hint" :disabled="!mayChange" @click="edit('description')">{{ t('noDescription') }}</button>
@@ -199,7 +201,7 @@ const mayAnswer = (list: { id: string }[], id: string): boolean => list.some((it
         <ol class="talk">
           <li v-for="said in context.comments" :key="said.id">
             <p class="said"><b>{{ said.author.name }}</b> <time :datetime="said.created_at">{{ moment(said.created_at) }}</time> <span v-if="said.edited_at">{{ t('edited') }}</span></p>
-            <p class="body"><Rich :text="said.body" /></p>
+            <RichPage class="body" :text="said.body" />
             <button v-if="can('decisions.propose')" class="quiet" @click="decide(said)">{{ t('writeDecision') }}</button>
           </li>
         </ol>

@@ -26,7 +26,7 @@ final class RuleTest extends ProjectApiTestCase
 
         $request = $this->call(202, 'PATCH', '/tasks/'.$task['id'], $this->bob, ['version' => 2, 'status_id' => $this->statuses['Done'], 'fields' => ['estimate' => 5], 'note' => 'All checked.']);
         self::assertSame(['pending', 'WEB-1', 'Bob', 'All checked.'], [$request['state'], $request['task']['key'], $request['requested_by']['name'], $request['note']]);
-        self::assertSame(['Reviewer'], array_column($request['waits_for'], 'role'));
+        self::assertSame(['Reviewer' => 1], array_column($request['waits_for'], 'members', 'role'));
         self::assertSame($task, $this->call(200, 'GET', '/tasks/'.$task['id'], $this->owner), 'Nothing has changed yet.');
         self::assertSame([$request], $this->call(200, 'GET', '/approvals?waiting_for=me', $this->rita)['items']);
         self::assertSame([], $this->call(200, 'GET', '/approvals?waiting_for=me', $this->bob)['items']);
@@ -281,5 +281,22 @@ final class RuleTest extends ProjectApiTestCase
     private function finish(array $task, int $status, ?string $token = null): array
     {
         return $this->call($status, 'PATCH', '/tasks/'.$task['id'], $token ?? $this->bob, ['version' => $task['version'], 'status_id' => $this->statuses['Done']]);
+    }
+
+    /** Otherwise it would wait for a word nobody can give, and nobody would know why. */
+    public function testRequestSaysWhenNobodyCanAnswer(): void
+    {
+        $empty = $this->call(201, 'POST', $this->project.'/roles', $this->owner, ['name' => 'Empty', 'permissions' => []])['id'];
+        $rule = $this->call(201, 'POST', $this->project.'/rules', $this->owner, ['name' => 'Review', 'effect' => 'approval', 'approver_role_id' => $empty, 'becomes' => ['status_class' => 'done']])['id'];
+        $task = $this->task('Stuck');
+        $done = array_column($this->call(200, 'GET', $this->project.'/statuses', $this->bob)['items'], 'id', 'class')['done'];
+        $request = $this->call(202, 'PATCH', '/tasks/'.$task['id'], $this->bob, ['version' => 1, 'status_id' => $done]);
+        self::assertSame(['Empty' => 0], array_column($request['waits_for'], 'members', 'role'));
+
+        // Two ways out: someone gets the role, or the rule goes.
+        $this->call(200, 'PUT', $this->project.'/members/'.$this->ownerId, $this->owner, ['role_ids' => [$this->roles['Owner'], $empty]]);
+        self::assertSame(1, $this->call(200, 'GET', '/approvals/'.$request['id'], $this->owner)['waits_for'][0]['members']);
+        $this->call(204, 'DELETE', $this->project.'/rules/'.$rule, $this->owner);
+        $this->changeTask($task, ['status_id' => $done]);
     }
 }

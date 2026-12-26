@@ -57,6 +57,12 @@ final class ProjectTeam
         return $this->members[$actor->value] ?? null;
     }
 
+    /** How many members have the role. A rule may wait for the word of a role that nobody has. */
+    public function holders(Uuid $role): int
+    {
+        return \count(array_filter($this->members(), fn (Membership $m): bool => $this->hasRole($m->actorId(), $role)));
+    }
+
     public function hasRole(Uuid $actor, Uuid $role): bool
     {
         return \in_array($role->value, array_map(strval(...), $this->find($actor)?->roleIds() ?? []), true);

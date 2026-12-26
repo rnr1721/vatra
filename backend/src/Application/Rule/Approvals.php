@@ -302,6 +302,7 @@ final readonly class Approvals
                     'rule' => $r->name(),
                     'role_id' => $r->approverRoleId()->value,
                     'role' => $team->role($r->approverRoleId())->name(),
+                    'members' => $team->holders($r->approverRoleId()),
                 ], $waiting),
                 $actors,
             );

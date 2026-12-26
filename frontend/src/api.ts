@@ -71,7 +71,7 @@ export interface Approval {
   requested_by: Person
   changes: Record<string, Change>
   note: string | null
-  waits_for: { rule: string; role_id: string; role: string }[]
+  waits_for: { rule: string; role_id: string; role: string; members: number }[]
   created_at: string
 }
 export interface Decision {

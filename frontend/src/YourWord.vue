@@ -2,7 +2,7 @@
 import type { InboxItem } from './api'
 import Answer from './Answer.vue'
 import Changes from './Changes.vue'
-import Rich from './Rich.vue'
+import { Rich } from './Rich'
 import { moment, t, tOr } from './i18n'
 import { markRead, news, openTask, state, waiting } from './store'
 
