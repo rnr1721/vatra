@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Decision;
 
+use App\Application\Inbox\Audience;
 use App\Application\Journal\Journal;
 use App\Application\Shared\Clock;
 use App\Application\Shared\Transaction;
@@ -12,6 +13,8 @@ use App\Domain\Decision\Decision;
 use App\Domain\Decision\DecisionFilter;
 use App\Domain\Decision\DecisionRepository;
 use App\Domain\Decision\DecisionState;
+use App\Domain\Inbox\InboxRepository;
+use App\Domain\Inbox\Reason;
 use App\Domain\Journal\Action;
 use App\Domain\Project\Permission;
 use App\Domain\Project\ProjectAccess;
@@ -29,6 +32,8 @@ final readonly class Decisions
         private ProjectRepository $projects,
         private TaskRepository $tasks,
         private ActorRepository $actors,
+        private InboxRepository $inbox,
+        private Audience $audience,
         private Journal $journal,
         private Transaction $transaction,
         private Clock $clock,
@@ -60,7 +65,7 @@ final readonly class Decisions
                 'why' => $decision->why(),
                 'sources' => [] === $sources ? null : array_map(strval(...), $decision->sources()),
                 'replaces' => $replaces?->value,
-            ]));
+            ]), tell: $accept ? [] : $this->audience->deciders($team));
             if ($accept) {
                 $this->put($decision, $by, null);
             }
@@ -122,7 +127,7 @@ final readonly class Decisions
     {
         return $this->answer($by, $id, Permission::AcceptDecisions, function (Decision $d) use ($by, $note): void {
             $d->reject($by, $note, $this->clock->now());
-            $this->record($d, $by, Action::DecisionRejected, Permission::AcceptDecisions, [], $note);
+            $this->record($d, $by, Action::DecisionRejected, Permission::AcceptDecisions, [], $note, $this->tell($d, false));
         });
     }
 
@@ -147,6 +152,7 @@ final readonly class Decisions
             }
             $decision = $this->find($id);
             $answer($decision);
+            $this->inbox->settle($id, Reason::DecisionNeeded);
 
             return $this->details([$decision])[0];
         });
@@ -157,7 +163,7 @@ final readonly class Decisions
     {
         $previous = $this->previous($decision->projectId(), $decision->replaces());
         $decision->accept($by, $note, $previous, $this->clock->now());
-        $this->record($decision, $by, Action::DecisionAccepted, Permission::AcceptDecisions, [], $note);
+        $this->record($decision, $by, Action::DecisionAccepted, Permission::AcceptDecisions, [], $note, $this->tell($decision, true));
         if (null !== $previous) {
             $this->record($previous, $by, Action::DecisionReplaced, Permission::AcceptDecisions, Journal::diff([], ['replaced_by' => $decision->id()->value]));
         }
@@ -204,11 +210,22 @@ final readonly class Decisions
         return $this->decisions->find($id) ?? throw DomainError::notFound('Decision');
     }
 
-    /** @param array<string, array{from: mixed, to: mixed}> $changes */
-    private function record(Decision $decision, Uuid $by, Action $action, ?Permission $permission, array $changes = [], ?string $note = null): void
+    /** @return array<string, Reason> */
+    private function tell(Decision $decision, bool $isAccepted): array
+    {
+        $task = null === $decision->taskId() ? null : $this->tasks->findMany([$decision->taskId()])[0];
+
+        return $this->audience->ofDecision($decision->projectId(), $decision->proposedBy(), $task, $isAccepted);
+    }
+
+    /**
+     * @param array<string, array{from: mixed, to: mixed}> $changes
+     * @param array<string, Reason>                        $tell
+     */
+    private function record(Decision $decision, Uuid $by, Action $action, ?Permission $permission, array $changes = [], ?string $note = null, array $tell = []): void
     {
         $project = $this->projects->find($decision->projectId()) ?? throw DomainError::notFound('Project');
-        $this->journal->record($project, $by, $action, $permission, $decision->id(), $changes, $decision->taskId(), $note);
+        $this->journal->record($project, $by, $action, $permission, $decision->id(), $changes, $decision->taskId(), $note, tell: $tell);
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Task;
 
+use App\Application\Inbox\Audience;
 use App\Application\Journal\Journal;
 use App\Application\Shared\Clock;
 use App\Domain\Journal\Action;
@@ -22,6 +23,7 @@ final readonly class TaskEditor
     public function __construct(
         private TaskRepository $tasks,
         private ProjectRepository $projects,
+        private Audience $audience,
         private Journal $journal,
         private Clock $clock,
     ) {
@@ -64,7 +66,7 @@ final readonly class TaskEditor
             $this->tasks->setValue($task->id(), $field, $value);
         }
         $project = $this->projects->find($task->projectId()) ?? throw DomainError::notFound('Project');
-        $this->journal->record($project, $by, Action::TaskChanged, Permission::ChangeTasks, $task->id(), $edit->changes, $task->id(), $note, $approval);
+        $this->journal->record($project, $by, Action::TaskChanged, Permission::ChangeTasks, $task->id(), $edit->changes, $task->id(), $note, $approval, $this->audience->ofTask($task, $edit->changes));
     }
 
     /**

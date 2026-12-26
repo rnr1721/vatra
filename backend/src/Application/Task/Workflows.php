@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Task;
 
+use App\Application\Inbox\Audience;
 use App\Application\Journal\Journal;
 use App\Application\Shared\Clock;
 use App\Application\Shared\Transaction;
@@ -24,6 +25,7 @@ final readonly class Workflows
         private TaskRepository $tasks,
         private ProjectRepository $projects,
         private RuleRepository $rules,
+        private Audience $audience,
         private Journal $journal,
         private Transaction $transaction,
         private Clock $clock,
@@ -87,7 +89,7 @@ final readonly class Workflows
                 $task->moveTo($target);
                 $task->markChanged($this->clock->now());
                 $changes = Journal::diff($states[$i], TaskEditor::state($task, $workflow));
-                $this->journal->record($owner, $by, Action::TaskChanged, Permission::ManageWorkflow, $task->id(), $changes, $task->id());
+                $this->journal->record($owner, $by, Action::TaskChanged, Permission::ManageWorkflow, $task->id(), $changes, $task->id(), tell: $this->audience->ofTask($task, $changes));
             }
             $this->tasks->removeStatus($removed);
             $this->journal->record($owner, $by, Action::StatusDeleted, Permission::ManageWorkflow, $id, Journal::diff(self::state($removed), []));

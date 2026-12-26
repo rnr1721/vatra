@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Task;
 
+use App\Application\Inbox\Audience;
 use App\Application\Journal\Journal;
 use App\Application\Rule\ApprovalDetails;
 use App\Application\Rule\Approvals;
@@ -36,6 +37,7 @@ final readonly class Tasks
         private VisibleTask $visibleTask,
         private TaskEditor $editor,
         private Approvals $approvals,
+        private Audience $audience,
         private Journal $journal,
         private Transaction $transaction,
         private Clock $clock,
@@ -77,7 +79,7 @@ final readonly class Tasks
             }
             $changes = Journal::diff([], TaskEditor::state($task, $workflow)) + $changes;
             $this->assertCreationNeedsNobody($team, $by, $changes);
-            $this->journal->record($owner, $by, Action::TaskCreated, Permission::CreateTasks, $task->id(), $changes, $task->id());
+            $this->journal->record($owner, $by, Action::TaskCreated, Permission::CreateTasks, $task->id(), $changes, $task->id(), tell: $this->audience->ofTask($task, array_intersect_key($changes, ['assignee_id' => true])));
 
             return $this->details([$task])[0];
         });

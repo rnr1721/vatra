@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Task;
 
+use App\Application\Inbox\Audience;
 use App\Application\Journal\Journal;
 use App\Application\Shared\Clock;
 use App\Application\Shared\Transaction;
@@ -25,6 +26,7 @@ final readonly class Fields
         private TaskRepository $tasks,
         private ProjectRepository $projects,
         private RuleRepository $rules,
+        private Audience $audience,
         private Journal $journal,
         private Transaction $transaction,
         private Clock $clock,
@@ -131,7 +133,7 @@ final readonly class Fields
     {
         $task->markChanged($this->clock->now());
         $changes = ['fields.'.$field->key() => ['from' => $from, 'to' => $to]];
-        $this->journal->record($project, $by, Action::TaskChanged, Permission::ManageWorkflow, $task->id(), $changes, $task->id());
+        $this->journal->record($project, $by, Action::TaskChanged, Permission::ManageWorkflow, $task->id(), $changes, $task->id(), tell: $this->audience->ofTask($task, $changes));
     }
 
     private function locked(Uuid $by, Uuid $project): Project

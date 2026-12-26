@@ -250,6 +250,13 @@ final readonly class DoctrineTaskRepository implements TaskRepository
         return $query->getQuery()->setHint(Query::HINT_REFRESH, true)->getResult();
     }
 
+    public function commentersOf(Uuid $task): array
+    {
+        return array_column($this->em->createQueryBuilder()->select('DISTINCT x.authorId')->from(Comment::class, 'x')
+            ->where('x.taskId = :task')->setParameter('task', $task, UuidType::NAME)
+            ->getQuery()->getResult(), 'authorId');
+    }
+
     public function lastComments(Uuid $task, int $limit): array
     {
         return $this->select(Comment::class)

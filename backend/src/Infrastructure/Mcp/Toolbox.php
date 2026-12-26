@@ -12,7 +12,7 @@ final class Toolbox
 {
     public const string INSTRUCTIONS = <<<'TEXT'
         Vatra is a project tracker where people and programs take part on equal terms. You act as the participant whose token you use.
-        Start with list_tasks and assignee "me", or with list_projects. Before working on a task call get_task: it returns everything needed to continue it.
+        Start with check_inbox: it shows what is new and concerns you. Then list_tasks with assignee "me", or list_projects. Before working on a task call get_task: it returns everything needed to continue it.
         To change a task send the version you have read. If the answer says that approval is needed, the change has not happened yet.
         Write down what you do: a comment for the discussion, a note in update_task for the reason, propose_decision for an agreement.
         A value that is not set is null, and null is not zero.
@@ -33,6 +33,14 @@ final class Toolbox
         $statusClass = $choice('What the status means.', 'not_started', 'in_progress', 'done');
 
         $this->add(new Tool('who_am_i', 'Which participant you are.', 'GET', '/api/v1/me'));
+        $this->add(new Tool('check_inbox', 'What is new and concerns you: you were assigned or mentioned, your word is needed, your request is answered. Things stay here until you mark them as read.', 'GET', '/api/v1/inbox', [
+            'project' => $id('Only one project.'),
+            'limit' => self::LIMIT,
+            'after' => $after,
+        ]));
+        $this->add(new Tool('mark_as_read', 'Remove from the inbox what you have dealt with. Do it after the work, not before: if you are interrupted, it will still be there.', 'POST', '/api/v1/inbox/read', [
+            'ids' => ['type' => 'array', 'items' => ['type' => 'string', 'format' => 'uuid'], 'description' => 'Ids from check_inbox.'],
+        ], ['ids']));
         $this->add(new Tool('list_projects', 'Projects you take part in and your permissions in each.', 'GET', '/api/v1/projects'));
         $this->add(new Tool('get_project_settings', 'What a project has: statuses and fields for tasks, members to assign, roles, rules that ask for approval.', 'GET', '/api/v1/projects/{project_id}/{what}', [
             'project_id' => $id('The project.'),
@@ -77,6 +85,7 @@ final class Toolbox
         $this->add(new Tool('add_comment', 'Write a comment on a task.', 'POST', '/api/v1/tasks/{task_id}/comments', [
             'task_id' => $id('The task.'),
             'body' => $text('The comment.'),
+            'mentions' => ['type' => 'array', 'items' => ['type' => 'string', 'format' => 'uuid'], 'description' => 'Ids of members who should notice it for sure.'],
         ], ['task_id', 'body']));
         $this->add(new Tool('list_comments', 'All comments on a task, oldest first. get_task already returns the last 50.', 'GET', '/api/v1/tasks/{task_id}/comments', [
             'task_id' => $id('The task.'),

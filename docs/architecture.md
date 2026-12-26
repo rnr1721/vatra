@@ -51,6 +51,7 @@ flowchart TD
 | Comment | Free discussion | Edit history is kept |
 | Decision | What was decided, why, by whom, links to the source | Never edited, only replaced by a new decision |
 | Event | Who, what, when, by which permission | Append-only |
+| Notice | Whom an event concerns and why | Stays in the inbox until it is read |
 
 **Who may do what.** A role is a set of permissions, and its name means nothing to the core. `*` stands for every permission, including future ones. Nobody can give, change or take away more than they have themselves, and at least one member always holds `*`. A manager of a workspace invites participants and creates projects, but sees only the projects they belong to.
 
@@ -69,7 +70,7 @@ Every change takes the same path, wherever the request came from:
 3. Permissions and project rules give an answer: allowed, denied or needs approval.
 4. The core compares the task version. If someone has already changed the task, the actor gets a refusal and the fresh data.
 5. The change and its event are saved in one transaction.
-6. The event goes to modules from a queue. The core does not wait for them.
+6. Those whom the event concerns find it in their inbox, and modules read it from the journal. The core does not wait for them.
 
 Permissions are always checked inside the core. If a rule cannot be evaluated, the action is denied.
 
@@ -80,8 +81,8 @@ The code has three layers. **Domain** holds plain PHP objects that know nothing 
 A module is a separate process that listens to events and answers through the API. It can be connected and disconnected while the core is running.
 
 - A module has its own actor and its own permissions, so it sees nothing extra.
-- If a module is down, the core marks it as unavailable and keeps working.
-- Events wait in the queue for a limited time, and the module catches up from where it stopped. If it is too far behind, it reads the data again through the API.
+- If a module is down, the core does not notice and keeps working.
+- The journal is the queue. Its numbers have no gaps, so a module remembers the last one and catches up from where it stopped, however long it was down.
 - Before acting in the outside world a module records the intention, and afterwards the result. A connection lost halfway is visible in the journal.
 - AI features, such as summaries of a discussion, are modules too.
 
@@ -131,7 +132,8 @@ Each step ends with working code and tests.
 - [x] Workspaces, projects, membership and roles
 - [x] Tasks: workflow, version, comments, basic filters, together with the journal and protection from repeated requests
 - [x] Task fields set by the project (estimate, due date, priority, type, tags) and filters by them
-- [ ] The queue for modules on top of the journal, and a journal of the workspace itself
+- [x] Inbox: events that concern an actor
+- [ ] A journal of the workspace itself
 - [x] Rules and approvals
 - [x] Decisions and task context
 - [x] MCP

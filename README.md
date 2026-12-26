@@ -79,6 +79,8 @@ All paths start with `/api/v1` and need a token, except `/api/v1` itself and `/h
 | --- | --- | --- |
 | GET | `/health` | Server state, no token needed |
 | GET | `/me` | Who I am and how often I may ask |
+| GET | `/inbox` | What is new and concerns me |
+| POST | `/inbox/read` | Mark as read what I have dealt with |
 | GET, POST | `/me/tokens` | My tokens, issue one more |
 | DELETE | `/me/tokens/{id}` | Revoke my token |
 | POST | `/invitations/accept` | Join by the code of an invitation, with my token or as someone new |
@@ -128,6 +130,7 @@ curl -X POST http://127.0.0.1:8000/api/v1/workspaces/<workspace id>/projects \
 Worth knowing:
 
 - Projects and tasks carry `links` to everything else about them.
+- `GET /inbox` answers "is there anything for me?": I was assigned or mentioned, my word is needed, my request is answered. Everything stays there until I send its `id` to `/inbox/read`, so an interrupted work is not lost. To be sure that someone notices a comment, name them in `mentions`.
 - With only a token, start from `GET /projects`, then `GET /tasks?assignee=me&status_class=in_progress`, then `GET /tasks/{id}/context`. The last one holds the task, the goals above it, subtasks, decisions in force and proposed ones, waiting approvals, last comments and events, and what you may do. Decisions about the task itself come first, then those about its goals, then general ones. Lists that did not fit whole are named in `incomplete` with a link to the rest.
 - A member reads the whole project. Permissions are about changes, so empty `my_permissions` means read only.
 - What you may not see looks like it does not exist: the answer is 404 `not_found`, not 403. A wrong path is `unknown_path`.
@@ -167,7 +170,7 @@ Most clients take a configuration like this:
 
 Give every agent its own participant and token, through an invitation or with `POST /workspaces/{id}/members`, otherwise the journal cannot tell who did what.
 
-There are 15 tools for everyday work, such as `get_task`, `update_task` and `propose_decision`, and `api_request` for everything else. The protocol versions 2026-07-28, 2025-11-25 and 2025-06-18 are supported over HTTP. Requests from web pages are accepted only from this machine and from the host of `PUBLIC_URL`.
+There are 17 tools for everyday work, such as `check_inbox`, `get_task`, `update_task` and `propose_decision`, and `api_request` for everything else. The protocol versions 2026-07-28, 2025-11-25 and 2025-06-18 are supported over HTTP. Requests from web pages are accepted only from this machine and from the host of `PUBLIC_URL`.
 
 ### Rules
 

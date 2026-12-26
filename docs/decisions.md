@@ -54,3 +54,6 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 48 | A newcomer accepts an invitation in person | Nobody else sees their token, and nobody is added without agreeing |
 | 49 | Requests are counted for each participant outside the database | In the database every reading would become a writing |
 | 50 | If the counter breaks, work goes on without limits | It protects from a careless loop, not from an attacker, and must not stop everyone itself |
+| 51 | There is no separate queue for modules, they read the journal by number | It already has the order, no gaps and no expiry; a second list could only differ from it |
+| 52 | The core knows whom an event concerns, modules only deliver it | The rules depend on roles and tasks, and the ways of delivery change all the time |
+| 53 | A request leaves the inbox of every approver once someone has answered it | Nobody should run to a closed door |

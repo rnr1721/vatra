@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Application\Task;
 
+use App\Application\Inbox\Audience;
 use App\Application\Journal\Journal;
 use App\Application\Shared\Clock;
 use App\Application\Shared\Transaction;
+use App\Domain\Inbox\Reason;
 use App\Domain\Journal\Action;
 use App\Domain\Project\Permission;
 use App\Domain\Project\ProjectRepository;
@@ -21,6 +23,7 @@ final readonly class Comments
         private TaskRepository $tasks,
         private ProjectRepository $projects,
         private VisibleTask $visibleTask,
+        private Audience $audience,
         private Journal $journal,
         private Transaction $transaction,
         private Clock $clock,
@@ -35,17 +38,29 @@ final readonly class Comments
         return $this->tasks->comments($task, $limit, $after);
     }
 
-    public function add(Uuid $by, Uuid $task, string $body): Comment
+    /** @param list<Uuid> $mentions members who should notice it for sure */
+    public function add(Uuid $by, Uuid $task, string $body, array $mentions = []): Comment
     {
         $project = $this->visibleTask->projectOf($task);
 
-        return $this->transaction->run(function () use ($by, $task, $project, $body): Comment {
+        return $this->transaction->run(function () use ($by, $task, $project, $body, $mentions): Comment {
             $this->projects->lock($project);
-            $this->visibleTask->team($by, $task)->require($by, Permission::CommentTasks);
+            $team = $this->visibleTask->team($by, $task);
+            $team->require($by, Permission::CommentTasks);
+            foreach ($mentions as $mentioned) {
+                if (null === $team->find($mentioned)) {
+                    throw new DomainError('mention_not_a_member', 'Only members of the project can be mentioned.');
+                }
+            }
             $now = $this->clock->now();
             $comment = new Comment(Uuid::generate($now), $task, $by, $body, $now);
+            $about = $this->tasks->find($task) ?? throw DomainError::notFound('Task');
+            $tell = $this->audience->ofComment($about, $mentions);
             $this->tasks->addComment($comment);
-            $this->record($by, $project, Action::CommentCreated, $comment, Journal::diff([], ['body' => $comment->body()]));
+            $this->record($by, $project, Action::CommentCreated, $comment, Journal::diff([], [
+                'body' => $comment->body(),
+                'mentions' => [] === $mentions ? null : array_map(strval(...), $mentions),
+            ]), $tell);
 
             return $comment;
         });
@@ -75,10 +90,13 @@ final readonly class Comments
         });
     }
 
-    /** @param array<string, array{from: mixed, to: mixed}> $changes */
-    private function record(Uuid $by, Uuid $project, Action $action, Comment $comment, array $changes): void
+    /**
+     * @param array<string, array{from: mixed, to: mixed}> $changes
+     * @param array<string, Reason>                        $tell
+     */
+    private function record(Uuid $by, Uuid $project, Action $action, Comment $comment, array $changes, array $tell = []): void
     {
         $owner = $this->projects->find($project) ?? throw DomainError::notFound('Project');
-        $this->journal->record($owner, $by, $action, Permission::CommentTasks, $comment->id(), $changes, $comment->taskId());
+        $this->journal->record($owner, $by, $action, Permission::CommentTasks, $comment->id(), $changes, $comment->taskId(), tell: $tell);
     }
 }
