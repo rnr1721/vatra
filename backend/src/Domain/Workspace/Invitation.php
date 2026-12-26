@@ -9,7 +9,7 @@ use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Text;
 use App\Domain\Shared\Uuid;
 
-/** A way into a workspace for one actor. Whoever has the code comes in once, so only its hash is kept. */
+/** A way into a workspace, and maybe right into a project with roles, for one actor. Whoever has the code comes in once, so only its hash is kept. */
 class Invitation
 {
     public const int MAX_DAYS = 30;
@@ -17,10 +17,14 @@ class Invitation
 
     private string $codeHash;
     private ?string $note;
+
+    /** @var list<string> */
+    private array $roleIds;
     private \DateTimeImmutable $expiresAt;
     private ?\DateTimeImmutable $closedAt = null;
     private ?Uuid $usedBy = null;
 
+    /** @param list<Uuid> $roleIds roles in the project, if there is one */
     public function __construct(
         private Uuid $id,
         private Uuid $workspaceId,
@@ -30,7 +34,13 @@ class Invitation
         private Uuid $invitedBy,
         int $days,
         private \DateTimeImmutable $createdAt,
+        private ?Uuid $projectId = null,
+        array $roleIds = [],
     ) {
+        if ((null === $projectId) !== ([] === $roleIds)) {
+            throw new DomainError('invalid_invitation', 'To invite right into a project, send both "project_id" and at least one role in "role_ids".');
+        }
+        $this->roleIds = array_values(array_unique(array_map(strval(...), $roleIds)));
         if ($days < 1 || $days > self::MAX_DAYS) {
             throw new DomainError('invalid_expiry', \sprintf('An invitation is valid from 1 to %d days.', self::MAX_DAYS));
         }
@@ -58,6 +68,17 @@ class Invitation
     public function manager(): bool
     {
         return $this->manager;
+    }
+
+    public function projectId(): ?Uuid
+    {
+        return $this->projectId;
+    }
+
+    /** @return list<Uuid> */
+    public function roleIds(): array
+    {
+        return array_map(Uuid::fromString(...), $this->roleIds);
     }
 
     /** For whom it is, in the words of whoever invites. */

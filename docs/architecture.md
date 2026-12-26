@@ -41,7 +41,7 @@ flowchart TD
 | --- | --- | --- |
 | Actor | Name, status, limits, reference label | Never deleted, only disabled |
 | Credential | Password, token or external sign-in | An actor has several, each revoked separately, but never the last one |
-| Invitation | A code for one newcomer | Works once, for a limited time, while whoever invited is a manager |
+| Invitation | A code for one newcomer, maybe with roles in a project | Works once, for a limited time, while whoever invited could still do it themselves |
 | Workspace | Projects of one team or company | Data of different workspaces never mixes |
 | Project | Workflow, fields, roles, rules, responsible party | Who answers to the outside world is set apart from the roles |
 | Membership | Actor, project, roles | Permissions work only inside the project |
@@ -141,12 +141,19 @@ Each step ends with working code and tests.
 - [x] Notifications as the first external module
 - [x] Web board: projects, tasks, decisions, approvals, inbox
 - [x] Web board: people, roles, rules, statuses and fields
+- [ ] An assistant that sets up a project by words, as a module
 - [ ] Import from Jira: dry run, repeat without duplicates, a list of everything that was not transferred
 - [ ] Move from SQLite to PostgreSQL and the five checks above
 
-## Open questions
+## An assistant that sets things up
 
-- What do we build the web board with?
+"Let contributors finish tasks only after a review, and add a status for testing" is easier to say than to click. So one of the next modules is an assistant. It is not a part of the core and gets no special rights:
+
+- It is a participant with a role, and it can do only what that role allows. The journal shows what it has done.
+- It works with the same tools that MCP gives to every agent, so it needs no abilities of its own.
+- Before it changes the settings, it shows the list of what it is going to do, and does it only after a yes. Changing roles and rules by mistake is worse than doing nothing.
+- The same module can be a tool instead: asked to summarise a discussion or suggest a description, it gives a text to whoever asked and changes nothing.
+- Models and their keys live in the module. Without it, or when the provider is down, Vatra works as before.
 
 ## Later
 

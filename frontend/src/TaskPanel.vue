@@ -5,7 +5,7 @@ import Answer from './Answer.vue'
 import Changes from './Changes.vue'
 import FieldInput from './FieldInput.vue'
 import { moment, t, tOr } from './i18n'
-import { answer, can, changeTask, closeTask, complain, createTask, markRead, openTask, refresh, state } from './store'
+import { answer, can, changeTask, closeTask, complain, createTask, markRead, openTask, place, refresh, state } from './store'
 
 const props = defineProps<{ id: string }>()
 const panel = ref<HTMLElement>()
@@ -28,11 +28,16 @@ const task = computed(() => context.value!.task)
 const mayChange = computed(() => can('tasks.change'))
 const others = computed(() => state.members.filter((m) => m.actor.id !== state.me!.id))
 
+let asked = 0
+let shown = 0
 async function read(): Promise<void> {
+  const turn = ++asked
   try {
     const fresh = await get<Context>(`/tasks/${props.id}/context`)
+    if (turn < shown) return // Answers may overtake each other, and an old one must not hide a new one.
+    shown = turn
     context.value = fresh
-    state.tasks.set(fresh.task.id, fresh.task)
+    place(fresh.task)
   } catch (error) {
     complain(error)
     if (error instanceof ApiError && error.status === 404) closeTask()
@@ -53,10 +58,14 @@ onMounted(async () => {
 onUnmounted(() => document.removeEventListener('keydown', close))
 watch(() => state.touched, read)
 
+let onTheWay = 0
 async function change(body: Record<string, unknown>): Promise<void> {
+  onTheWay++
   await changeTask(props.id, body)
+  // After several quick changes only the last answer matters, those before it would show old values for a moment.
+  if (--onTheWay > 0) return
   await read()
-  round.value++
+  if (onTheWay === 0) round.value++
 }
 /** If someone was faster, the text stays here: look at theirs above and save again, or let it go. */
 async function save(): Promise<void> {
