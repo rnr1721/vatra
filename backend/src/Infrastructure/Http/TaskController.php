@@ -61,7 +61,7 @@ final readonly class TaskController
         return new ApiResponse(View::task($this->tasks->get($actor->id(), $task)));
     }
 
-    #[Route('/tasks/{task}/context', methods: ['GET'], options: [IndexController::SUMMARY => 'Everything needed to continue a task: the task, what is above and under it, decisions, waiting approvals, last comments and events, what I may do and which values are allowed.'])]
+    #[Route('/tasks/{task}/context', methods: ['GET'], options: [IndexController::SUMMARY => 'Everything needed to continue a task: the task, what is above and under it, decisions in force and proposed ones, waiting approvals, last comments and events, what I may do and which values are allowed.'])]
     public function context(Uuid $task, Actor $actor): ApiResponse
     {
         return new ApiResponse(View::context(($this->readContext)($actor->id(), $task)));

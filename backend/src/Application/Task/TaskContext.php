@@ -21,7 +21,8 @@ final readonly class TaskContext
     /**
      * @param list<TaskDetails>     $above     from the nearest parent to the top
      * @param list<TaskDetails>     $subtasks
-     * @param list<DecisionDetails> $decisions about the task, everything above it and the whole project, those in force first
+     * @param list<DecisionDetails> $decisions in force: about the task, then about what is above it, then about the project
+     * @param list<DecisionDetails> $proposed  the same for decisions nobody has answered yet
      * @param list<ApprovalDetails> $approvals that wait now
      * @param list<Comment>         $comments  the last ones, oldest first
      * @param list<Event>           $events    the last ones, oldest first, without comments
@@ -38,6 +39,7 @@ final readonly class TaskContext
         public array $above,
         public array $subtasks,
         public array $decisions,
+        public array $proposed,
         public array $approvals,
         public array $comments,
         public array $events,

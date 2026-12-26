@@ -68,16 +68,16 @@ final readonly class DoctrineDecisionRepository implements DecisionRepository
         return $query->getQuery()->getResult();
     }
 
-    public function about(Uuid $project, array $tasks, int $limit): array
+    public function about(Uuid $task, array $above, Uuid $project, DecisionState $state, int $limit): array
     {
         return $this->em->createQueryBuilder()
             ->select('d')->from(Decision::class, 'd')
+            ->addSelect('CASE WHEN d.taskId = :task THEN 0 WHEN d.taskId IS NOT NULL THEN 1 ELSE 2 END AS HIDDEN distance')
             ->where('d.projectId = :project')->setParameter('project', $project, UuidType::NAME)
-            ->andWhere('d.taskId IS NULL OR d.taskId IN (:tasks)')->setParameter('tasks', array_map(strval(...), $tasks), ArrayParameterType::STRING)
-            ->andWhere('d.state IN (:states)')->setParameter('states', [DecisionState::Accepted->value, DecisionState::Proposed->value], ArrayParameterType::STRING)
-            // Many open proposals must not push out what is already decided.
-            ->addSelect('CASE WHEN d.state = :accepted THEN 0 ELSE 1 END AS HIDDEN proposed')->setParameter('accepted', DecisionState::Accepted->value)
-            ->orderBy('proposed')->addOrderBy('d.number', 'DESC')->setMaxResults($limit)
+            ->andWhere('d.taskId IS NULL OR d.taskId IN (:tasks)')->setParameter('tasks', array_map(strval(...), [$task, ...$above]), ArrayParameterType::STRING)
+            ->andWhere('d.state = :state')->setParameter('state', $state->value)
+            ->setParameter('task', $task, UuidType::NAME)
+            ->orderBy('distance')->addOrderBy('d.number', 'DESC')->setMaxResults($limit)
             ->getQuery()->getResult();
     }
 }

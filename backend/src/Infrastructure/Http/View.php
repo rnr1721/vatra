@@ -224,6 +224,17 @@ final class View
     /** @return array<string, mixed> */
     public static function context(TaskContext $context): array
     {
+        $task = $context->task->task->id()->value;
+        $project = $context->project->id()->value;
+        $rest = [
+            'subtasks' => '/projects/'.$project.'/tasks?parent='.$task,
+            'decisions' => '/decisions?project='.$project.'&state=accepted',
+            'proposed_decisions' => '/decisions?project='.$project.'&state=proposed',
+            'waiting_approvals' => '/approvals?task='.$task.'&state=pending',
+            'comments' => '/tasks/'.$task.'/comments',
+            'events' => '/tasks/'.$task.'/events',
+        ];
+
         return [
             'task' => self::task($context->task),
             'project' => self::project($context->project),
@@ -231,14 +242,15 @@ final class View
             'above' => array_map(self::task(...), $context->above),
             'subtasks' => array_map(self::shortTask(...), $context->subtasks),
             'decisions' => array_map(self::decision(...), $context->decisions),
+            'proposed_decisions' => array_map(self::decision(...), $context->proposed),
             'waiting_approvals' => array_map(self::approval(...), $context->approvals),
             'comments' => array_map(static fn (Comment $c): array => self::comment($c, $context->actors[$c->authorId()->value]), $context->comments),
             'events' => array_map(static fn (Event $e): array => self::event($e, $context->actors[$e->actorId()->value]), $context->events),
             'statuses' => array_map(self::status(...), $context->statuses),
             'fields' => array_map(self::field(...), $context->fields),
             'rules' => array_map(self::rule(...), $context->rules),
-            // Lists that are too long to be here whole. The links of the task lead to the rest.
-            'incomplete' => $context->cut,
+            // Lists that are too long to be here whole, and where to read the rest.
+            'incomplete' => (object) array_map(static fn (string $path): string => self::API.$path, array_intersect_key($rest, array_flip($context->cut))),
         ];
     }
 

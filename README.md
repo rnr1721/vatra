@@ -123,7 +123,7 @@ curl -X POST http://127.0.0.1:8000/api/v1/workspaces/<workspace id>/projects \
 Worth knowing:
 
 - Projects and tasks carry `links` to everything else about them.
-- With only a token, start from `GET /projects`, then `GET /tasks?assignee=me&status_class=in_progress`, then `GET /tasks/{id}/context`. The last one holds the task, the goals above it, subtasks, decisions, waiting approvals, last comments and events, and what you may do. It names the lists that did not fit in `incomplete`.
+- With only a token, start from `GET /projects`, then `GET /tasks?assignee=me&status_class=in_progress`, then `GET /tasks/{id}/context`. The last one holds the task, the goals above it, subtasks, decisions in force and proposed ones, waiting approvals, last comments and events, and what you may do. Decisions about the task itself come first, then those about its goals, then general ones. Lists that did not fit whole are named in `incomplete` with a link to the rest.
 - A member reads the whole project. Permissions are about changes, so empty `my_permissions` means read only.
 - What you may not see looks like it does not exist: the answer is 404 `not_found`, not 403. A wrong path is `unknown_path`.
 - At first only the first participant may create workspaces, `GET /me` shows this as `can_create_workspaces`. To allow someone else, run this on the server: `php backend/bin/console app:workspace-creation allow <actor id>`.
