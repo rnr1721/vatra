@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping">
+    <entity name="App\Domain\Task\Field" table="project_field">
+        <unique-constraints>
+            <unique-constraint name="project_field_key_uniq" columns="project_id,field_key"/>
+        </unique-constraints>
+        <id name="id" type="domain_uuid"/>
+        <field name="projectId" column="project_id" type="domain_uuid"/>
+        <field name="key" column="field_key" length="40"/>
+        <field name="name" length="60"/>
+        <field name="type" column="field_type" length="20" enum-type="App\Domain\Task\FieldType"/>
+        <field name="description" length="500" nullable="true"/>
+        <field name="options" type="json"/>
+        <field name="position" column="sort_order" type="integer"/>
+    </entity>
+</doctrine-mapping>

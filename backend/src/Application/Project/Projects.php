@@ -19,6 +19,7 @@ use App\Domain\Project\ProjectTeam;
 use App\Domain\Project\Role;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Uuid;
+use App\Domain\Task\FieldSet;
 use App\Domain\Task\TaskRepository;
 use App\Domain\Task\Workflow;
 use App\Domain\Workspace\WorkspaceRepository;
@@ -63,6 +64,9 @@ final readonly class Projects
             $this->projects->addMember(new Membership($project->id(), $by, [$roles['Owner']->id()], $now));
             foreach (Workflow::standard($project->id(), $now)->statuses() as $status) {
                 $this->tasks->addStatus($status);
+            }
+            foreach (FieldSet::standard($project->id(), $now)->fields() as $field) {
+                $this->tasks->addField($field);
             }
             $this->journal->record($project, $by, Action::ProjectCreated, null, $project->id(), Journal::diff([], self::state($project)));
 

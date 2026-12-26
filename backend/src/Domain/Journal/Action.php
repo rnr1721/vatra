@@ -18,6 +18,9 @@ enum Action: string
     case StatusCreated = 'status.created';
     case StatusChanged = 'status.changed';
     case StatusDeleted = 'status.deleted';
+    case FieldCreated = 'field.created';
+    case FieldChanged = 'field.changed';
+    case FieldDeleted = 'field.deleted';
     case TaskCreated = 'task.created';
     case TaskChanged = 'task.changed';
     case CommentCreated = 'comment.created';

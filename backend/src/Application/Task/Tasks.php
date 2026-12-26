@@ -14,6 +14,9 @@ use App\Domain\Project\ProjectRepository;
 use App\Domain\Project\ProjectTeam;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Uuid;
+use App\Domain\Task\Field;
+use App\Domain\Task\FieldCondition;
+use App\Domain\Task\FieldType;
 use App\Domain\Task\Task;
 use App\Domain\Task\TaskFilter;
 use App\Domain\Task\TaskRepository;
@@ -32,10 +35,13 @@ final readonly class Tasks
     ) {
     }
 
-    /** @param Uuid|null $status null starts the task in the first status of the workflow */
-    public function create(Uuid $by, Uuid $project, string $title, ?string $description, ?Uuid $status, ?Uuid $assignee, ?Uuid $parent): TaskDetails
+    /**
+     * @param Uuid|null            $status null starts the task in the first status of the workflow
+     * @param array<string, mixed> $values field key => value
+     */
+    public function create(Uuid $by, Uuid $project, string $title, ?string $description, ?Uuid $status, ?Uuid $assignee, ?Uuid $parent, array $values = []): TaskDetails
     {
-        return $this->transaction->run(function () use ($by, $project, $title, $description, $status, $assignee, $parent): TaskDetails {
+        return $this->transaction->run(function () use ($by, $project, $title, $description, $status, $assignee, $parent, $values): TaskDetails {
             $this->projects->lock($project);
             $team = $this->projects->team($project);
             $team->require($by, Permission::CreateTasks);
@@ -58,7 +64,7 @@ final readonly class Tasks
                 $now,
             );
             $this->tasks->add($task);
-            $changes = Journal::diff([], self::state($task, $workflow));
+            $changes = Journal::diff([], self::state($task, $workflow)) + $this->setValues($task, $values);
             $this->journal->record($owner, $by, Action::TaskCreated, Permission::CreateTasks, $task->id(), $changes, $task->id());
 
             return $this->details([$task])[0];
@@ -72,21 +78,25 @@ final readonly class Tasks
         return $this->details([$this->tasks->find($id) ?? throw DomainError::notFound('Task')])[0];
     }
 
-    /** @return list<TaskDetails> */
-    public function matching(TaskFilter $filter): array
+    /**
+     * @param array<string, array{is?: string, from?: string, to?: string, set?: bool}> $wanted field key => what its value must be
+     *
+     * @return list<TaskDetails>
+     */
+    public function matching(TaskFilter $filter, array $wanted = []): array
     {
         if (null !== $filter->project) {
             $this->projects->team($filter->project)->permissionsOf($filter->visibleTo);
         }
 
-        return $this->details($this->tasks->matching($filter));
+        return $this->details($this->tasks->matching($filter, $this->conditions($filter, $wanted)));
     }
 
     /**
      * Fields that are not in $change stay as they are.
      *
      * @param int                                                                                          $version the version the caller has read
-     * @param array{title?: string, description?: ?string, status?: Uuid, assignee?: ?Uuid, parent?: ?Uuid} $change
+     * @param array{title?: string, description?: ?string, status?: Uuid, assignee?: ?Uuid, parent?: ?Uuid, fields?: array<string, mixed>} $change
      * @param string|null                                                                                  $note    why, for the journal
      */
     public function change(Uuid $by, Uuid $id, int $version, array $change, ?string $note): TaskDetails
@@ -117,7 +127,7 @@ final readonly class Tasks
                 $task->putUnder($change['parent']);
             }
 
-            $changes = Journal::diff($before, self::state($task, $workflow));
+            $changes = Journal::diff($before, self::state($task, $workflow)) + $this->setValues($task, $change['fields'] ?? []);
             if ([] !== $changes) {
                 $task->markChanged($this->clock->now());
                 $owner = $this->projects->find($project) ?? throw DomainError::notFound('Project');
@@ -146,6 +156,87 @@ final readonly class Tasks
             'assignee_id' => $task->assigneeId()?->value,
             'parent_id' => $task->parentId()?->value,
         ];
+    }
+
+    /**
+     * Fields that are not named stay as they are.
+     *
+     * @param array<string, mixed> $values field key => value
+     *
+     * @return array<string, array{from: mixed, to: mixed}> what has changed, for the journal
+     */
+    private function setValues(Task $task, array $values): array
+    {
+        if ([] === $values) {
+            return [];
+        }
+        $fields = $this->tasks->fieldSet($task->projectId());
+        $current = $this->tasks->values([$task->id()])[$task->id()->value] ?? [];
+        $changes = [];
+        foreach ($values as $key => $value) {
+            $field = $fields->byKey((string) $key);
+            $change = ['from' => $current[$field->id()->value] ?? null, 'to' => $field->accept($value)];
+            if ($change['from'] !== $change['to']) {
+                $this->tasks->setValue($task->id(), $field, $change['to']);
+                $changes['fields.'.$field->key()] = $change;
+            }
+        }
+
+        return $changes;
+    }
+
+    /**
+     * @param array<string, array{is?: string, from?: string, to?: string, set?: bool}> $wanted
+     *
+     * @return list<list<FieldCondition>> all groups must hold, in a group one condition is enough
+     */
+    private function conditions(TaskFilter $filter, array $wanted): array
+    {
+        $groups = [];
+        foreach ($wanted as $key => $want) {
+            $fields = null === $filter->project
+                ? $this->tasks->fieldsNamed((string) $key, $filter->visibleTo)
+                : [$this->tasks->fieldSet($filter->project)->byKey((string) $key)];
+            if ([] === $fields) {
+                throw new DomainError('unknown_field', \sprintf('None of your projects has a field "%s".', $key));
+            }
+            $groups[] = self::group($fields, $want);
+        }
+
+        return $groups;
+    }
+
+    /**
+     * Projects may give the same key to fields of different types. A value that makes no sense for a field cannot match it,
+     * and only when it makes sense nowhere it is a mistake.
+     *
+     * @param non-empty-list<Field>                                       $fields
+     * @param array{is?: string, from?: string, to?: string, set?: bool} $want
+     *
+     * @return non-empty-list<FieldCondition>
+     */
+    private static function group(array $fields, array $want): array
+    {
+        $ids = array_map(static fn (Field $f): Uuid => $f->id(), $fields);
+        if (false === ($want['set'] ?? true)) {
+            return [new FieldCondition($ids, isSet: false)];
+        }
+        $group = [];
+        $error = null;
+        foreach ($fields as $field) {
+            if ((isset($want['from']) || isset($want['to'])) && !\in_array($field->type(), [FieldType::Number, FieldType::Date], true)) {
+                $error = new DomainError('invalid_parameter', \sprintf('Only numbers and dates have "from" and "to", and "%s" is neither.', $field->key()));
+                continue;
+            }
+            try {
+                $value = static fn (string $side): string|int|float|null => isset($want[$side]) ? $field->acceptText($want[$side]) : null;
+                $group[] = new FieldCondition([$field->id()], $value('is'), $value('from'), $value('to'));
+            } catch (DomainError $wrong) {
+                $error = $wrong;
+            }
+        }
+
+        return [] === $group ? throw $error : $group;
     }
 
     private function assertAssignable(ProjectTeam $team, ?Uuid $assignee): void
@@ -181,6 +272,8 @@ final readonly class Tasks
     {
         $projects = $this->projects->keys(array_map(static fn (Task $t): Uuid => $t->projectId(), $tasks));
         $statuses = $this->tasks->statuses(array_map(static fn (Task $t): Uuid => $t->statusId(), $tasks));
+        $fields = $this->tasks->fieldsOf(array_map(static fn (Task $t): Uuid => $t->projectId(), $tasks));
+        $values = $this->tasks->values(array_map(static fn (Task $t): Uuid => $t->id(), $tasks));
         $people = [];
         foreach ($tasks as $task) {
             $people[] = $task->createdBy();
@@ -196,6 +289,23 @@ final readonly class Tasks
             $statuses[$t->statusId()->value],
             null === $t->assigneeId() ? null : $actors[$t->assigneeId()->value],
             $actors[$t->createdBy()->value],
+            self::shown($fields[$t->projectId()->value] ?? [], $values[$t->id()->value] ?? []),
         ), $tasks);
+    }
+
+    /**
+     * @param list<Field>                                  $fields
+     * @param array<string, string|int|float|list<string>> $values by field id
+     *
+     * @return array<string, string|int|float|list<string>|null>
+     */
+    private static function shown(array $fields, array $values): array
+    {
+        $shown = [];
+        foreach ($fields as $field) {
+            $shown[$field->key()] = $values[$field->id()->value] ?? null;
+        }
+
+        return $shown;
     }
 }

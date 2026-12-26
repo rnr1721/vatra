@@ -36,3 +36,6 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 30 | A member who leaves loses unfinished tasks and keeps finished ones | No work waits for someone who cannot open it, and finished work keeps its author |
 | 31 | The API lists its own paths, and objects carry links | Someone who comes with only an address and a token must not guess |
 | 32 | Lost access is restored from the server's console, not through the API | Whoever can run the console already has the database, so this opens nothing new |
+| 33 | The key and the type of a field never change | Clients and history rely on them; a different type is a different field |
+| 34 | Field values are rows with an index, not one JSON document in the task | Filters stay fast and work the same in both databases |
+| 35 | When an option or a field goes away, every task that had it gets its own record in the journal | A mass change must be as visible as a single one |

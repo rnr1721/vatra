@@ -93,6 +93,8 @@ All paths start with `/api/v1` and need a token, except `/api/v1` itself and `/h
 | PUT, DELETE | `/projects/{id}/members/{actor}` | Add or change roles, remove or leave |
 | GET, POST | `/projects/{id}/statuses` | Workflow in order, add a status |
 | PATCH, DELETE | `/projects/{id}/statuses/{status}` | Rename, reorder, change class, delete with `?replace_with=` |
+| GET, POST | `/projects/{id}/fields` | Fields of tasks in order, add a field |
+| PATCH, DELETE | `/projects/{id}/fields/{field}` | Rename, reorder, change options, delete |
 | GET | `/tasks` | Tasks of all my projects |
 | GET, POST | `/projects/{id}/tasks` | Tasks of one project, create one |
 | GET, PATCH | `/tasks/{id}` | Read, change |
@@ -121,6 +123,8 @@ Worth knowing:
 - A change of a task may carry a `note`: why it was done. It stays in the journal and cannot be edited.
 - Add the header `Idempotency-Key: <any unique text>` to a change, and it happens once, however many times you send it. A repeated answer has the header `Idempotency-Replayed: true`. Keys are kept for 7 days.
 - Task filters: `assignee` (id, `me`, `none`), `status`, `status_class` (`not_started`, `in_progress`, `done`), `parent` (id, `none`), `number`. Tasks, comments and events come in pages: send `next` back as `after`. The `limit` is 50 by default and at most 200.
+- A new project has the fields `type`, `priority`, `estimate`, `due_date` and `tags`, and may change this set. Values go in `fields`, for example `{"fields":{"priority":"High","estimate":3}}`; those you do not name stay as they are. A value that is not set is `null`, never zero or an empty list.
+- Field filters: `fields[priority]=High`, `fields[due_date][to]=2026-12-31`, `fields[estimate][from]=3`, `fields[due_date][set]=false`. They work in `/tasks` across all projects too. With curl add `-g`, otherwise it treats the brackets in its own way.
 - When a member leaves, their unfinished tasks become unassigned.
 - A misspelled field is an error, and the answer lists the allowed ones.
 - Errors follow RFC 9457, and their `code` is stable. After `busy` (503) nothing was changed and the request can be repeated.

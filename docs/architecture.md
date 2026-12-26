@@ -129,7 +129,7 @@ Each step ends with working code and tests.
 - [x] Skeleton: one-command start, three layers, CI on SQLite and PostgreSQL
 - [x] Workspaces, projects, membership and roles
 - [x] Tasks: workflow, version, comments, basic filters, together with the journal and protection from repeated requests
-- [ ] Task fields set by the project (estimate, due date, priority, type, tags) and filters by them
+- [x] Task fields set by the project (estimate, due date, priority, type, tags) and filters by them
 - [ ] The queue for modules on top of the journal, and a journal of the workspace itself
 - [ ] Rules, approvals, decisions and task context
 - [ ] MCP, invitations, and notifications as the first external module
