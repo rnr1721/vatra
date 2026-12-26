@@ -65,7 +65,7 @@ final class ContextTest extends ProjectApiTestCase
         }
         $context = $this->call(200, 'GET', '/tasks/'.$task['id'].'/context', $this->bob);
 
-        self::assertSame(['decisions'], $context['incomplete']);
+        self::assertSame(['decisions', 'events'], $context['incomplete']);
         self::assertSame('In force', $context['decisions'][0]['what']);
     }
 
