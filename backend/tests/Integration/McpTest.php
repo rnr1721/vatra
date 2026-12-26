@@ -97,12 +97,30 @@ final class McpTest extends ProjectApiTestCase
             ['invalid_field', 'api_request', ['method' => 'GET', 'path' => '/mcp'], $this->bob],
             ['invalid_field', 'api_request', ['method' => 'GET', 'path' => 'http://example.com/api/v1'], $this->bob],
             ['invalid_id', 'get_task', ['task_id' => '../projects'], $this->bob],
-            ['invalid_id', 'get_task', ['task_id' => 'WEB-1'], $this->bob],
+            ['not_found', 'get_task', ['task_id' => 'WEB-99'], $this->bob],
+            ['not_found', 'get_task', ['task_id' => 'WEB-1'], $eve],
+            ['not_found', 'create_task', ['project_id' => 'NONE', 'title' => 'x'], $this->bob],
+            ['invalid_id', 'get_task', ['task_id' => 'web-1'], $this->bob],
         ] as [$code, $tool, $arguments, $token]) {
             $result = $this->callTool($tool, $arguments, $token);
             self::assertTrue($result['isError'], $tool);
             self::assertSame($code, json_decode($result['content'][0]['text'], true)['code'], $tool.json_encode($arguments));
         }
+    }
+
+    public function testKeysAreAsGoodAsIds(): void
+    {
+        $goal = $this->tool('create_task', ['project_id' => 'WEB', 'title' => 'Goal']);
+        $part = $this->tool('create_task', ['project_id' => 'WEB', 'title' => 'Part', 'parent_id' => $goal['key']]);
+        self::assertSame($goal['id'], $part['parent_id']);
+        self::assertSame('Part', $this->tool('get_task', ['task_id' => $part['key']])['task']['title']);
+        self::assertSame(['Part'], array_column($this->tool('list_tasks', ['project_id' => 'WEB', 'parent' => $goal['key']])['items'], 'title'));
+        self::assertSame(['Goal'], array_column($this->tool('list_tasks', ['parent' => 'none'])['items'], 'title'));
+
+        $second = '/workspaces/'.$this->call(201, 'POST', '/workspaces', $this->owner, ['name' => 'Second'])['id'];
+        $this->call(201, 'POST', $second.'/projects', $this->owner, ['key' => 'WEB', 'name' => 'Another']);
+        $result = $this->callTool('get_task', ['task_id' => 'WEB-1'], $this->owner);
+        self::assertSame('ambiguous_key', json_decode($result['content'][0]['text'], true)['code']);
     }
 
     public function testRepeatedCallWithAKeyHappensOnce(): void

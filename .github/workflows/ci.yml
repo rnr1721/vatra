@@ -60,6 +60,9 @@ jobs:
           for _ in $(seq 60); do curl -fs http://127.0.0.1:8000/api/v1/health && break; sleep 2; done
           curl -fsS -H "Authorization: Bearer $(jq -r .token access.json)" http://127.0.0.1:8000/api/v1/me
 
+      - name: The command line works without a server
+        run: bash backend/tests/cli.sh
+
   # Exactly what the README promises for a bare machine or a sandbox of an agent.
   bare-machine:
     runs-on: ubuntu-latest

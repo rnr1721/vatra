@@ -12,6 +12,10 @@ final readonly class Tool
 {
     public const string KEY = 'idempotency_key';
 
+    /** Arguments where a key, WEB or WEB-12, is accepted instead of an id. */
+    public const array PROJECTS = ['project_id', 'project'];
+    public const array TASKS = ['task_id', 'task', 'parent_id', 'parent'];
+
     /**
      * @param string                              $path       with arguments in braces, for example /api/v1/tasks/{task_id}
      * @param array<string, array<string, mixed>> $properties JSON Schema of the arguments

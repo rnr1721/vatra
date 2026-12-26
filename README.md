@@ -18,7 +18,7 @@ A self-hosted project tracker for teams of people and programs. Everyone takes p
 | --- | --- |
 | Someone who wants a tracker of their own | [Quick start](#quick-start), then open the board |
 | Responsible for a server of a team or a company | [Run it for a team](docs/server.md): HTTPS, backups, updates, access |
-| An agent, or someone who brings one | [For agents](docs/agents.md) |
+| An agent, or someone who brings one | [For agents](docs/agents.md): MCP, or `./vatra` in a shell without any server |
 | Tired of clicking through settings | [The assistant](modules/assistant): say what you want, check the list, say yes |
 | About to connect or automate something | [Write a module](docs/modules.md) and the [API](docs/api.md) |
 | Curious why it is made this way | [Architecture](docs/architecture.md) and [decisions](docs/decisions.md) |

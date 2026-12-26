@@ -27,6 +27,8 @@ final class Toolbox
     public function __construct()
     {
         $id = static fn (string $what): array => ['type' => 'string', 'format' => 'uuid', 'description' => $what];
+        $project = static fn (string $what): array => ['type' => 'string', 'description' => $what.' Id or key: WEB.'];
+        $task = static fn (string $what): array => ['type' => 'string', 'description' => $what.' Id or key: WEB-12.'];
         $text = static fn (string $what): array => ['type' => 'string', 'description' => $what];
         $choice = static fn (string $what, string ...$options): array => ['type' => 'string', 'enum' => $options, 'description' => $what];
         $after = $text('To get the next page, send "next" from the previous answer.');
@@ -34,7 +36,7 @@ final class Toolbox
 
         $this->add(new Tool('who_am_i', 'Which participant you are.', 'GET', '/api/v1/me'));
         $this->add(new Tool('check_inbox', 'What is new and concerns you: you were assigned or mentioned, your word is needed, your request is answered. Things stay here until you mark them as read.', 'GET', '/api/v1/inbox', [
-            'project' => $id('Only one project.'),
+            'project' => $project('Only one project.'),
             'limit' => self::LIMIT,
             'after' => $after,
         ]));
@@ -43,16 +45,16 @@ final class Toolbox
         ], ['ids']));
         $this->add(new Tool('list_projects', 'Projects you take part in and your permissions in each.', 'GET', '/api/v1/projects'));
         $this->add(new Tool('get_project_settings', 'What a project has: statuses and fields for tasks, members to assign, roles, rules that ask for approval.', 'GET', '/api/v1/projects/{project_id}/{what}', [
-            'project_id' => $id('The project.'),
+            'project_id' => $project('The project.'),
             'what' => $choice('Which part.', 'statuses', 'fields', 'members', 'roles', 'rules'),
         ], ['project_id', 'what']));
 
         $this->add(new Tool('list_tasks', 'Tasks of one project or of all your projects. All filters must hold together.', 'GET', '/api/v1/projects/{project_id}/tasks', [
-            'project_id' => $id('Leave it out for all your projects.'),
+            'project_id' => $project('Leave it out for all your projects.'),
             'assignee' => $text('Id of a member, "me" or "none".'),
             'status_class' => $statusClass,
             'status' => $id('One exact status.'),
-            'parent' => $text('Id of the parent task or "none".'),
+            'parent' => $text('Id or key of the parent task, or "none".'),
             'number' => ['type' => 'integer', 'description' => 'For WEB-12 it is 12, together with the project.'],
             'fields' => ['type' => 'object', 'description' => 'By field key: a value, or {"from", "to"} for numbers and dates, or {"set": false}. For example {"priority": "High", "due_date": {"to": "2026-12-31"}}.'],
             'order' => $choice('Oldest first if not given.', 'oldest', 'newest'),
@@ -60,49 +62,49 @@ final class Toolbox
             'after' => $after,
         ], [], '/api/v1/tasks'));
         $this->add(new Tool('get_task', 'Everything needed to continue a task: the task, goals above it, subtasks, decisions in force and proposed ones, waiting approvals, last comments and events, what you may do and which values are allowed.', 'GET', '/api/v1/tasks/{task_id}/context', [
-            'task_id' => $id('The task.'),
+            'task_id' => $task('The task.'),
         ], ['task_id']));
         $this->add(new Tool('create_task', 'Create a task.', 'POST', '/api/v1/projects/{project_id}/tasks', [
-            'project_id' => $id('The project.'),
+            'project_id' => $project('The project.'),
             'title' => $text('Short and clear.'),
             'description' => $text('What has to be done and how to know that it is done.'),
             'status_id' => $id('The first status of the workflow if not given.'),
             'assignee_id' => $id('A member of the project.'),
-            'parent_id' => $id('The task this one is a part of.'),
+            'parent_id' => $task('The task this one is a part of.'),
             'fields' => self::FIELDS,
         ], ['project_id', 'title']));
         $this->add(new Tool('update_task', 'Change a task. Only what you send changes. A rule of the project may ask for approval first: then the task stays as it is until someone approves.', 'PATCH', '/api/v1/tasks/{task_id}', [
-            'task_id' => $id('The task.'),
+            'task_id' => $task('The task.'),
             'version' => ['type' => 'integer', 'description' => 'The version you have read. If someone was faster, you get the current task and nothing changes.'],
             'title' => $text('New title.'),
             'description' => ['type' => ['string', 'null'], 'description' => 'New description.'],
             'status_id' => $id('New status.'),
             'assignee_id' => ['type' => ['string', 'null'], 'description' => 'Id of a member, null frees the task.'],
-            'parent_id' => ['type' => ['string', 'null'], 'description' => 'Id of the parent task, null makes it independent.'],
+            'parent_id' => ['type' => ['string', 'null'], 'description' => 'Id or key of the parent task, null makes it independent.'],
             'fields' => self::FIELDS,
             'note' => $text('Why. It stays in the journal forever. When you finish a task, sum up the result here.'),
         ], ['task_id', 'version']));
 
         $this->add(new Tool('add_comment', 'Write a comment on a task.', 'POST', '/api/v1/tasks/{task_id}/comments', [
-            'task_id' => $id('The task.'),
+            'task_id' => $task('The task.'),
             'body' => $text('The comment.'),
             'mentions' => ['type' => 'array', 'items' => ['type' => 'string', 'format' => 'uuid'], 'description' => 'Ids of members who should notice it for sure.'],
         ], ['task_id', 'body']));
         $this->add(new Tool('list_comments', 'All comments on a task, oldest first. get_task already returns the last 50.', 'GET', '/api/v1/tasks/{task_id}/comments', [
-            'task_id' => $id('The task.'),
+            'task_id' => $task('The task.'),
             'limit' => self::LIMIT,
             'after' => $after,
         ], ['task_id']));
         $this->add(new Tool('read_journal', 'What has happened in a project: who, what, when, by which permission and why. Remember the last number and continue from it.', 'GET', '/api/v1/projects/{project_id}/events', [
-            'project_id' => $id('The project.'),
+            'project_id' => $project('The project.'),
             'after' => ['type' => 'integer', 'description' => 'Only events with a greater number.'],
             'limit' => self::LIMIT,
         ], ['project_id']));
 
         $this->add(new Tool('list_approvals', 'Changes that wait or waited for approval.', 'GET', '/api/v1/approvals', [
             'waiting_for' => $choice('Only those where your word is needed now.', 'me'),
-            'project' => $id('Only one project.'),
-            'task' => $id('Only one task.'),
+            'project' => $project('Only one project.'),
+            'task' => $task('Only one task.'),
             'requested_by' => $text('Id of a member or "me".'),
             'state' => $choice('Not together with waiting_for.', 'pending', 'approved', 'rejected', 'cancelled', 'outdated'),
             'limit' => self::LIMIT,
@@ -116,17 +118,17 @@ final class Toolbox
 
         $this->add(new Tool('list_decisions', 'What has been agreed or proposed.', 'GET', '/api/v1/decisions', [
             'waiting_for' => $choice('Only proposed ones where you have the last word.', 'me'),
-            'project' => $id('Only one project.'),
-            'task' => $text('Id of a task, or "none" for decisions about a whole project.'),
+            'project' => $project('Only one project.'),
+            'task' => $text('Id or key of a task, or "none" for decisions about a whole project.'),
             'state' => $choice('Not together with waiting_for.', 'proposed', 'accepted', 'rejected', 'withdrawn', 'replaced'),
             'limit' => self::LIMIT,
             'after' => $after,
         ]));
         $this->add(new Tool('propose_decision', 'Write down an agreement, so that it is not lost in comments. A decision is never edited: to change it, propose a new one that replaces it.', 'POST', '/api/v1/projects/{project_id}/decisions', [
-            'project_id' => $id('The project.'),
+            'project_id' => $project('The project.'),
             'what' => $text('What is decided, in one or two sentences.'),
             'why' => $text('The reason. A month later it matters more than the decision.'),
-            'task_id' => $id('Leave it out if the decision is about the whole project.'),
+            'task_id' => $task('Leave it out if the decision is about the whole project.'),
             'source_comment_ids' => ['type' => 'array', 'items' => ['type' => 'string', 'format' => 'uuid'], 'description' => 'Comments it grew from.'],
             'replaces_id' => $id('The decision in force that this one takes the place of.'),
             'accept' => ['type' => 'boolean', 'description' => 'true writes down what is already agreed. Needs the permission decisions.accept.'],
