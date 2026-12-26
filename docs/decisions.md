@@ -50,3 +50,4 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 44 | A tool of MCP is an inner request to the API as the same actor | One set of permissions, rules and errors; a second implementation would drift apart |
 | 45 | A short list of tools and one general request | Every tool takes a place in the attention of a model, and nothing should be out of reach |
 | 46 | The protocol is implemented here, without a library | Without sessions and streams it is one endpoint; the official clients are used to check it |
+| 47 | In the context decisions in force and proposed ones are separate lists, the closest to the task first | A general decision must not hide one about the task itself, and a proposal must not be taken for a decision |

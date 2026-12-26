@@ -50,7 +50,7 @@ final class Toolbox
             'limit' => self::LIMIT,
             'after' => $after,
         ], [], '/api/v1/tasks'));
-        $this->add(new Tool('get_task', 'Everything needed to continue a task: the task, goals above it, subtasks, decisions, waiting approvals, last comments and events, what you may do and which values are allowed.', 'GET', '/api/v1/tasks/{task_id}/context', [
+        $this->add(new Tool('get_task', 'Everything needed to continue a task: the task, goals above it, subtasks, decisions in force and proposed ones, waiting approvals, last comments and events, what you may do and which values are allowed.', 'GET', '/api/v1/tasks/{task_id}/context', [
             'task_id' => $id('The task.'),
         ], ['task_id']));
         $this->add(new Tool('create_task', 'Create a task.', 'POST', '/api/v1/projects/{project_id}/tasks', [

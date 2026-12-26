@@ -20,11 +20,11 @@ interface DecisionRepository
     public function matching(DecisionFilter $filter, int $limit, ?Uuid $after): array;
 
     /**
-     * What one has to know about a task: decisions in force and proposed ones about these tasks and about the whole project.
+     * Decisions that matter for a task: about itself, about what is above it and about the whole project.
      *
-     * @param list<Uuid> $tasks
+     * @param list<Uuid> $above
      *
-     * @return list<Decision> those in force first, newest first
+     * @return list<Decision> the closest to the task first, then the newest
      */
-    public function about(Uuid $project, array $tasks, int $limit): array;
+    public function about(Uuid $task, array $above, Uuid $project, DecisionState $state, int $limit): array;
 }

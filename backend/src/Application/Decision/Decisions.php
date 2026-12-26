@@ -104,13 +104,13 @@ final readonly class Decisions
     /**
      * For someone who already sees the task.
      *
-     * @param list<Uuid> $tasks the task and everything above it
+     * @param list<Uuid> $above
      *
-     * @return list<DecisionDetails> those in force first, newest first
+     * @return list<DecisionDetails> the closest to the task first, then the newest
      */
-    public function about(Uuid $project, array $tasks, int $limit): array
+    public function about(Uuid $task, array $above, Uuid $project, DecisionState $state, int $limit): array
     {
-        return $this->details($this->decisions->about($project, $tasks, $limit));
+        return $this->details($this->decisions->about($task, $above, $project, $state, $limit));
     }
 
     public function accept(Uuid $by, Uuid $id, ?string $note): DecisionDetails
