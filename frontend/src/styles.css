@@ -90,6 +90,16 @@ blockquote { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 12px;
 .home:hover { background: var(--frost); }
 .project select { font-weight: 620; max-width: 260px; }
 .gap { flex: 1; }
+.top > a, .top > button, .top > .check { white-space: nowrap; }
+.own-language { margin: 10px 0 24px; max-width: 220px; }
+.search { position: relative; flex: 0 1 260px; min-width: 120px; }
+.top .search input { padding: 5px 10px; background: var(--snow); }
+.found { position: absolute; z-index: 3; top: calc(100% + 6px); left: 0; width: min(520px, 100vw - 32px); max-height: 70dvh; overflow-y: auto; padding: 6px 0; border: 1px solid var(--frost); border-radius: 6px; background: var(--snow); }
+.found li { display: flex; gap: 10px; align-items: baseline; padding: 7px 14px; cursor: pointer; }
+.found li[aria-selected='true'] { background: var(--frost); }
+.found .title { flex: 1; min-width: 0; }
+.found li > .hint { white-space: nowrap; font-size: 13px; }
+.found > p { padding: 6px 14px; }
 .me { font-weight: 560; white-space: nowrap; }
 .me:hover { text-decoration: underline; text-underline-offset: 3px; }
 .sides { display: none; }
@@ -240,6 +250,7 @@ form.adding > label:not(.check), form.adding > fieldset, form.adding > .pair { w
   .app { grid-template: auto auto 1fr / 100%; }
   .top { padding: 6px 16px; gap: 6px 14px; flex-wrap: wrap; }
   .project select { max-width: 44vw; }
+  .search { order: 1; flex: 1 0 100%; }
   .sides { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--frost); }
   .sides button { padding: 11px 16px; text-align: center; color: var(--moss); font-weight: 560; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sides button.lit { background: var(--flame); color: var(--on-flame); }

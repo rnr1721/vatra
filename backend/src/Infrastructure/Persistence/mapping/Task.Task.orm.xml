@@ -14,6 +14,7 @@
         <field name="number" type="integer"/>
         <field name="title" length="255"/>
         <field name="description" type="text" nullable="true"/>
+        <field name="searchText" column="search_text" type="text"/>
         <field name="statusId" column="status_id" type="domain_uuid"/>
         <field name="assigneeId" column="assignee_id" type="domain_uuid" nullable="true"/>
         <field name="parentId" column="parent_id" type="domain_uuid" nullable="true"/>

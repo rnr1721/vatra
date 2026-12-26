@@ -22,6 +22,8 @@ final readonly class TaskFilter
         public ?Uuid $parent = null,
         public bool $withoutParent = false,
         public bool $newestFirst = false,
+        /** @var list<string> every word must be in the title, the description or a comment, or be the key of the task */
+        public array $words = [],
         /** Continue after this task, in the chosen order. */
         public ?Uuid $after = null,
     ) {

@@ -16,6 +16,7 @@ class Task
 {
     private string $title;
     private ?string $description;
+    private string $searchText;
     private int $version = 1;
     private \DateTimeImmutable $updatedAt;
 
@@ -100,6 +101,7 @@ class Task
     {
         $this->title = Text::required($title, 255, 'invalid_task_title', 'The title');
         $this->description = Text::optional($description, 100000, 'invalid_task_description', 'The description');
+        $this->searchText = Text::fold($this->title, $this->description ?? '');
     }
 
     public function moveTo(Status $status): void
@@ -120,8 +122,7 @@ class Task
     /** Becomes like a prepared copy of itself. */
     public function takeFrom(self $draft): void
     {
-        $this->title = $draft->title;
-        $this->description = $draft->description;
+        $this->describe($draft->title, $draft->description);
         $this->statusId = $draft->statusId;
         $this->assigneeId = $draft->assigneeId;
         $this->parentId = $draft->parentId;

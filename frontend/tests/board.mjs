@@ -268,6 +268,26 @@ const [task] = (await api(adaToken, 'GET', `/projects/${project}/tasks?number=1`
 assert.deepEqual([task.fields.type, task.fields.priority, task.fields.estimate, task.fields.tags, task.fields.due_date], ['Bug', 'High', 2.5, ['money', 'bank'], '2020-01-02'])
 step('fills in a task, splits it and calls someone')
 
+// Search: by a word from a comment, by a key, with the keyboard, and in what the browser has not loaded
+await ada.keyboard.press('Escape')
+await ada.locator('.top').click({ position: { x: 700, y: 5 } })
+await ada.keyboard.press('/')
+await ada.keyboard.type('READY, look')
+const list = ada.getByRole('listbox')
+await list.getByRole('option').first().waitFor()
+assert.deepEqual(await list.getByRole('option').locator('.key').allInnerTexts(), ['BIKE-1'])
+await ada.getByRole('combobox', { name: 'Search' }).fill('bike-2')
+await list.getByText('Write tests').waitFor()
+await ada.keyboard.press('Enter')
+await panel.getByRole('heading', { name: 'Write tests' }).waitFor()
+await ada.getByRole('combobox', { name: 'Search' }).fill('nothing like this')
+await ada.getByText('Nothing found').waitFor()
+await ada.keyboard.press('Escape')
+await ada.getByText('Nothing found').waitFor({ state: 'detached' })
+await ada.goto(inPanel)
+await panel.locator('.subtasks').waitFor()
+step('finds a task')
+
 // From words to a decision
 await panel.locator('.talk').getByRole('button', { name: 'Write down a decision' }).first().click()
 await panel.getByLabel('What is decided').fill('No release without tests')
@@ -344,6 +364,11 @@ step('leaves when removed')
 
 // A telephone
 const phone = await window_(access.token, { viewport: { width: 360, height: 700 }, hasTouch: true, isMobile: true, locale: 'uk-UA' })
+await phone.getByRole('button', { name: 'Новий проєкт' }).click()
+await phone.getByLabel('Назва').fill('Крамниця')
+await phone.getByLabel('Короткий ключ').fill('KRAM')
+await phone.getByRole('dialog').getByRole('button', { name: 'Створити проєкт' }).click()
+await phone.locator('.columns h2', { hasText: 'У роботі' }).waitFor()
 await phone.getByRole('button', { name: 'Чекають на тебе' }).click()
 await phone.getByText('Ніхто на тебе не чекає.').waitFor()
 assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 360)
@@ -357,8 +382,10 @@ step('fits a telephone and speaks Ukrainian')
 
 // Someone who may create workspaces but has none, as after an update from the very first version
 const heir = await api(access.token, 'POST', `/workspaces/${access.workspace.id}/members`, { name: 'Heir', manager: true })
-const everything = (await api(access.token, 'GET', `/projects/${project}/roles`)).items.find((r) => r.permissions.includes('*')).id
-await api(access.token, 'PUT', `/projects/${project}/members/${heir.actor.id}`, { role_ids: [everything] })
+for (const { id } of (await api(access.token, 'GET', '/projects')).items) {
+  const everything = (await api(access.token, 'GET', `/projects/${id}/roles`)).items.find((r) => r.permissions.includes('*')).id
+  await api(access.token, 'PUT', `/projects/${id}/members/${heir.actor.id}`, { role_ids: [everything] })
+}
 await api(access.token, 'DELETE', `/workspaces/${access.workspace.id}/members/${access.actor.id}`)
 await owner.goto(site)
 await owner.reload()

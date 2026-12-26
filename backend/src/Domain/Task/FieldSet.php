@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Task;
 
+use App\Domain\Project\Language;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Order;
 use App\Domain\Shared\Uuid;
@@ -23,10 +24,10 @@ final class FieldSet
     }
 
     /** A new project is ready to use. After that the fields belong to the project, and it may drop any of them. */
-    public static function standard(Uuid $projectId, \DateTimeImmutable $now): self
+    public static function standard(Uuid $projectId, Language $language, \DateTimeImmutable $now): self
     {
         $set = new self($projectId, []);
-        $add = static fn (string $key, string $name, FieldType $type, ?string $description = null, array $options = []): Field => $set->add(Uuid::generate($now), $key, $name, $type, $description, $options, null);
+        $add = static fn (string $key, string $name, FieldType $type, ?string $description = null, array $options = []): Field => $set->add(Uuid::generate($now), $key, $language->say($name), $type, null === $description ? null : $language->say($description), array_map($language->say(...), $options), null);
         $add('type', 'Type', FieldType::Choice, null, ['Task', 'Bug', 'Feature']);
         $add('priority', 'Priority', FieldType::Choice, null, ['Low', 'Normal', 'High', 'Urgent']);
         $add('estimate', 'Estimate', FieldType::Number, 'In hours.');

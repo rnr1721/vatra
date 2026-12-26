@@ -10,6 +10,7 @@ use App\Application\Task\TaskDetails;
 use App\Application\Task\Tasks;
 use App\Domain\Actor\Actor;
 use App\Domain\Shared\DomainError;
+use App\Domain\Shared\Text;
 use App\Domain\Shared\Uuid;
 use App\Domain\Task\StatusClass;
 use App\Domain\Task\TaskFilter;
@@ -19,14 +20,14 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/api/v1')]
 final readonly class TaskController
 {
-    private const array FILTERS = ['number', 'status', 'status_class', 'assignee', 'parent', Query::FIELDS, 'order', 'limit', 'after'];
+    private const array FILTERS = ['search', 'number', 'status', 'status_class', 'assignee', 'parent', Query::FIELDS, 'order', 'limit', 'after'];
 
     public function __construct(private Tasks $tasks, private ReadContext $readContext)
     {
     }
 
     /** Tasks of all my projects. With assignee=me this answers "what am I working on". */
-    #[Route('/tasks', methods: ['GET'], options: [IndexController::SUMMARY => 'Tasks of all my projects. Filters: assignee (id, me, none), status, status_class, parent (id, none), number, fields[key]=value, fields[key][from], fields[key][to], fields[key][set]=false. order: oldest, newest. Pages: limit, after.'])]
+    #[Route('/tasks', methods: ['GET'], options: [IndexController::SUMMARY => 'Tasks of all my projects. Filters: assignee (id, me, none), status, status_class, parent (id, none), number, search (words in the title, description and comments, or a key like WEB-12), fields[key]=value, fields[key][from], fields[key][to], fields[key][set]=false. order: oldest, newest. Pages: limit, after.'])]
     public function mine(Request $request, Actor $actor): ApiResponse
     {
         return $this->matching($request, $actor, null);
@@ -126,6 +127,7 @@ final readonly class TaskController
                 'newest' => true,
                 default => throw new DomainError('invalid_parameter', 'The parameter "order" must be "oldest" or "newest".'),
             },
+            words: self::words($query->string('search')),
             after: $query->uuid('after'),
         ), $query->fields());
 
@@ -139,5 +141,19 @@ final readonly class TaskController
         } catch (DomainError) {
             throw new DomainError('invalid_parameter', \sprintf('The parameter "%s" must be %s.', $parameter, $expected));
         }
+    }
+
+    /** @return list<string> */
+    private static function words(?string $search): array
+    {
+        if (null === $search) {
+            return [];
+        }
+        $words = array_values(array_unique(array_filter(explode(' ', Text::fold($search)), static fn (string $w): bool => '' !== $w)));
+        if ([] === $words || \count($words) > 10 || mb_strlen($search) > 200) {
+            throw new DomainError('invalid_parameter', 'The parameter "search" must have 1 to 10 words and at most 200 characters.');
+        }
+
+        return $words;
     }
 }
