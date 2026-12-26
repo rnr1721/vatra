@@ -145,7 +145,8 @@ Each step ends with working code and tests.
 - [x] An assistant that sets up a project by words, as a module
 - [x] Search by words in tasks and comments
 - [ ] Import from Jira: dry run, repeat without duplicates, a list of everything that was not transferred
-- [ ] Move from SQLite to PostgreSQL and the five checks above
+- [x] Move from SQLite to PostgreSQL
+- [ ] The five checks above, the third one by a real person
 
 ## The assistant
 

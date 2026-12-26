@@ -71,6 +71,7 @@ Worth knowing:
 - A change of a task may carry a `note`: why it was done. It stays in the journal and cannot be edited.
 - Add the header `Idempotency-Key: <any unique text>` to a change, and it happens once, however many times you send it. A repeated answer has the header `Idempotency-Replayed: true`. Keys are kept for 7 days.
 - `GET /tasks?search=card refund` finds tasks where every word is in the title, the description or a comment, in all your projects. Parts of words are enough, capital letters do not matter in any language, and a key like `WEB-12` finds that task.
+- An approval says in `waits_for` whose word is needed and how many `members` have that role. With 0 nobody can answer: give the role to someone or change the rule.
 - Task filters: `assignee` (id, `me`, `none`), `status`, `status_class` (`not_started`, `in_progress`, `done`), `parent` (id, `none`), `number`. Tasks, comments and events come in pages: send `next` back as `after`. The `limit` is 50 by default and at most 200.
 - The first statuses, fields and roles of a project are named in English, or by `"language": "uk"` or `"ru"` when it is created. Programs should rely on the class of a status and the key of a field, which are the same everywhere.
 - A new project has the fields `type`, `priority`, `estimate`, `due_date` and `tags`, and may change this set. Values go in `fields`, for example `{"fields":{"priority":"High","estimate":3}}`; those you do not name stay as they are. A value that is not set is `null`, never zero or an empty list.

@@ -58,6 +58,31 @@ Tokens keep working after that: the database holds only their hashes. A backup y
 
 With `./start` and SQLite the data is one file, `backend/var/vatra.db`. Stop the server before you copy it.
 
+## Move here from `./start`
+
+You have begun alone with `./start` and SQLite, and now there is a team. Everything moves: tasks, comments, decisions, the whole journal, roles, rules and tokens. Nobody has to sign in again.
+
+1. Bring both sides to the same version with `git pull`. Stop `./start`, so that nothing new is written meanwhile.
+2. Where Vatra has lived so far:
+
+   ```sh
+   php backend/bin/console app:export > vatra.jsonl
+   ```
+
+   With `make start` it is `make export`.
+3. On the server, after you have made `.env` as [above](#start) but **before** the first `docker compose up` of the whole:
+
+   ```sh
+   docker compose build app
+   docker compose up -d --wait db
+   docker compose run --rm -T --entrypoint php app bin/console app:import < vatra.jsonl
+   docker compose up -d
+   ```
+
+It writes only into an empty database, all or nothing. Then it reads everything back and compares it with the file, table by table, so a loss cannot go unnoticed. If you have already started the server and nobody has worked there yet, `docker compose down -v` empties it. This deletes the database of the server.
+
+The file holds everything, also what is private, so keep it like a backup and delete it afterwards. It works in the other direction too, and it is plain JSON, one row on a line: your data never depends on Vatra.
+
 ## Updates
 
 Make a backup, then:

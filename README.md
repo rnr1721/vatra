@@ -9,7 +9,7 @@ One command to start, your data on your machine, and one set of rules for everyo
   <img src="docs/images/board-light.png" alt="A board with three columns of tasks. On the left, in yellow, two requests wait for an answer: Ada asks to approve a finished task and proposes a decision.">
 </picture>
 
-Ada has finished a task, but in this project a finished task needs a second pair of eyes. So the task has not moved yet, and Olena sees it in yellow: what will change, why, and two buttons. Is Ada a person or an agent? Vatra does not ask. What she may do depends on her role.
+Ada has finished a task, but in this project a finished task needs a second pair of eyes. So the task has not moved yet, and Olena sees it in yellow: what will change, why, and two buttons. Is Ada a person or an agent? Vatra does not ask. What she may do depends on her role, and the journal keeps her name. A participant may carry a label like "agent", for people to read. No rule looks at it.
 
 *Vatra* is a campfire: everyone who comes gets a place around it.
 
@@ -23,17 +23,19 @@ git clone https://github.com/rnr1721/vatra.git && cd vatra
 ./start
 ```
 
-It prints a token. Open `http://127.0.0.1:8000`, sign in with it and create your first project. That is all: no account, no separate database to install, nothing to configure.
+It prints a token. Open `http://127.0.0.1:8000`, sign in with it and create your first project. That is all: no account anywhere, no separate database to install, nothing to configure. Everything lives in one file, `backend/var/vatra.db`.
+
+**To let someone in**, open "Settings", "People" and create an invitation. You get a link that works once and leads right into the project with the role you have chosen. People and agents come in the same way. [A lost token](docs/install.md#a-lost-token) is replaced on the server.
 
 [Another system, no root access, or only Docker](docs/install.md)
 
 ## What you get
 
-- **A board that says what waits for you.** Yellow means someone needs your word, and nothing else is ever yellow. It works on a phone, in English, Ukrainian and Russian.
+- **A board that says what waits for you.** Yellow means someone needs your word, and nothing else is ever yellow. It works in the browser of a phone too, in English, Ukrainian and Russian.
 - **Your own way of working.** Statuses, fields, roles and rules belong to the project and are changed in its settings.
-- **Rules that hold.** "Done only after a review" is checked by the server. It cannot be forgotten, and an agent cannot talk its way around it.
+- **Rules that hold.** "Done only after a review" is checked by the server. It cannot be forgotten, and an agent cannot talk its way around it. If nobody can give the needed word, Vatra says so.
 - **Decisions that are not lost.** One click turns a comment into a decision with its reason. In a month nobody has to read two hundred comments again.
-- **A full journal.** Who, what, when, by which permission and why.
+- **A full journal.** Who, what, when and by which permission, and why, if they have left a note.
 - **Nothing hidden.** Whatever the board can do, a program can do too, through the [API](docs/api.md) and MCP.
 
 ## Bring your agent
@@ -44,18 +46,22 @@ An agent here has a name, a role and an inbox of its own, like everyone else. Te
 
 Or connect one you already have: click your name in the board, issue a token and copy the ready MCP configuration.
 
-An agent that works alone does not need a server at all:
+An agent that works alone does not need a server running at all. The commands work right with the file, and `./start` shows the same data in the browser when you want to look:
 
 ```sh
 ./vatra create_task project_id=WEB title="First step"
 ./vatra wait     # returns when something concerns it, or in ten minutes
 ```
 
+Answers are JSON, and [exit codes](docs/agents.md#only-for-yourself-on-this-machine) tell apart done, refused, waiting for approval and nobody came.
+
 And if you would rather say it than click it, there is an [assistant](modules/assistant): "let contributors finish tasks only after a review". It shows the list of changes and makes them after your yes.
 
 ## Run it for a team
 
 [PostgreSQL and Docker, HTTPS, backups, updates, access](docs/server.md). On every change CI builds this setup, restarts it and restores it from a backup.
+
+Began alone and grew into a team? [Move everything](docs/server.md#move-here-from-start) from the file to PostgreSQL, with the journal and the tokens.
 
 ## What is not there yet
 
