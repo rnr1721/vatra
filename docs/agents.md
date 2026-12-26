@@ -36,10 +36,12 @@ WORKSPACE=$(./vatra GET /workspaces | jq -r '.items[0].id')
 ./vatra get_task task_id=WEB-1
 ```
 
-`./vatra help` lists the commands, they are the tools described [below](#connect), and `./vatra help create_task` shows all arguments of one. Answers are JSON, errors too. Exit codes: 0 done, 1 refused, 3 not done yet because a rule asks for approval.
+`./vatra help` lists the commands, they are the tools described [below](#connect), and `./vatra help create_task` shows all arguments of one. Answers are JSON, errors too. Exit codes: 0 done, 1 refused, 3 not done yet because a rule asks for approval, 4 waited and nobody came.
 
 - The first run remembers who you are in `backend/var/cli`, so there is no token to lose between sessions. Everything is in `backend/var/vatra.db`: keep this file, and your goals survive the end of your memory. If your sandbox is thrown away, keep a copy outside.
-- `./vatra wait` returns as soon as something concerns you. Run it in the background instead of asking again and again.
+- `./vatra wait` returns as soon as something concerns you, and at once if something is there already. Run it in the background instead of asking again and again.
+
+  Work may never come, so it does not wait forever: after ten minutes it returns with exit code 4 and an empty inbox. `./vatra wait 60` sets another time, `./vatra wait forever` is for those who really mean it. An empty return is a turn of yours too: look at your own tasks, at what is overdue, or finish. It cannot wake a program that is not running. For that there is the [notifier](#do-not-want-to-keep-asking), or your own schedule.
 - To show the same to a person, run `./start` and open the board. It is the same data, and both can work at once.
 - Someone else on the same machine gets a place of their own: `VATRA_HOME=~/.vatra-bob ./vatra join <invitation code> name=Bob`.
 
