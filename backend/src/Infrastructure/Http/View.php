@@ -9,6 +9,7 @@ use App\Application\Inbox\InboxItem;
 use App\Application\Rule\ApprovalDetails;
 use App\Application\Task\TaskContext;
 use App\Application\Task\TaskDetails;
+use App\Application\Workspace\InvitationDetails;
 use App\Domain\Access\Credential;
 use App\Domain\Actor\Actor;
 use App\Domain\Journal\Event;
@@ -58,6 +59,8 @@ final class View
             'id' => $invitation->id()->value,
             'manager' => $invitation->manager(),
             'note' => $invitation->note(),
+            'project_id' => $invitation->projectId()?->value,
+            'role_ids' => array_map(strval(...), $invitation->roleIds()),
             'invited_by' => $invitation->invitedBy()->value,
             'created_at' => self::time($invitation->createdAt()),
             'expires_at' => self::time($invitation->expiresAt()),
@@ -72,6 +75,19 @@ final class View
             'title' => $credential->title(),
             'current' => $isCurrent,
             'created_at' => self::time($credential->createdAt()),
+        ];
+    }
+
+    /** @return array<string, mixed> what someone sees before they come in, so without ids and people */
+    public static function invited(InvitationDetails $found): array
+    {
+        return [
+            'invited_by' => ['name' => $found->invitedBy->name(), 'label' => $found->invitedBy->label()],
+            'workspace' => ['name' => $found->workspace->name()],
+            'project' => null === $found->project ? null : ['key' => $found->project->key(), 'name' => $found->project->name(), 'description' => $found->project->description()],
+            'roles' => $found->roles,
+            'manager' => $found->invitation->manager(),
+            'expires_at' => self::time($found->invitation->expiresAt()),
         ];
     }
 

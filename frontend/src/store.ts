@@ -14,6 +14,8 @@ export const state = reactive({
   isOffline: false,
   me: null as Me | null,
   workspaces: [] as Workspace[],
+  /** Those where I may create projects. */
+  managed: [] as Workspace[],
   projects: [] as Project[],
   project: null as Project | null,
   statuses: [] as Status[],
@@ -27,6 +29,7 @@ export const state = reactive({
   decisions: [] as Decision[],
   inbox: [] as InboxItem[],
   onlyMine: false,
+  isAccessOpen: false,
   /** Grows when the open task has changed somewhere else, so that the panel reads it again. */
   touched: 0,
 })
@@ -75,6 +78,7 @@ window.addEventListener('hashchange', () => {
 })
 export const openTask = (task: string, project = state.project?.id ?? ''): void => { location.hash = `#/${project}/${task}` }
 export const closeTask = (): void => { location.hash = `#/${state.project?.id ?? ''}` }
+export const closeAccess = (): void => { state.isAccessOpen = false }
 export const openProject = (project: string): void => { location.hash = `#/${project}` }
 
 export const can = (permission: string): boolean => {
@@ -116,14 +120,14 @@ export async function start(): Promise<void> {
 
 async function readProjects(): Promise<void> {
   const [workspaces, projects] = await Promise.all([get<Page<Workspace>>('/workspaces'), get<Page<Project>>('/projects')])
-  Object.assign(state, { workspaces: workspaces.items, projects: projects.items })
+  Object.assign(state, { workspaces: workspaces.items, managed: workspaces.items.filter((w) => w.manager), projects: projects.items })
 }
 
 export function signOut(): void {
   keepToken(null)
   clearTimeout(timer)
   location.hash = ''
-  Object.assign(state, { isSignedIn: false, me: null, project: null, projects: [], workspaces: [], tasks: new Map(), approvals: [], decisions: [], inbox: [], pending: [] })
+  Object.assign(state, { isSignedIn: false, isAccessOpen: false, me: null, project: null, projects: [], workspaces: [], managed: [], tasks: new Map(), approvals: [], decisions: [], inbox: [], pending: [] })
 }
 
 export async function forgetProject(): Promise<void> {
@@ -239,7 +243,7 @@ async function follow(): Promise<void> {
 export const refresh = (): Promise<void> => tick()
 
 /** An answer may come late, after a newer one. */
-function place(task: Task): void {
+export function place(task: Task): void {
   const known = state.tasks.get(task.id)
   if (!known || known.version <= task.version) state.tasks.set(task.id, task)
 }
@@ -259,8 +263,10 @@ export function changeTask(id: string, change: Record<string, unknown>, base?: n
 }
 
 async function send(id: string, change: Record<string, unknown>, base?: number): Promise<boolean> {
+  // What was on the screen when we asked. Another answer may replace it while we wait.
+  const known = state.tasks.get(id)
   try {
-    const { status, data } = await request<Task>('PATCH', '/tasks/' + id, { version: base ?? state.tasks.get(id)?.version, ...change })
+    const { status, data } = await request<Task>('PATCH', '/tasks/' + id, { version: base ?? known?.version, ...change })
     if (status === 202) {
       say(t('sentForApproval'))
       void refresh()
@@ -270,7 +276,6 @@ async function send(id: string, change: Record<string, unknown>, base?: number):
     return true
   } catch (error) {
     if (error instanceof ApiError && error.current) {
-      const known = state.tasks.get(id)
       place(error.current)
       // Someone changed another part of the task: there is nothing to argue about.
       if (base === undefined && known && known.version < error.current.version && isUntouched(change, known, error.current)) return send(id, change, error.current.version)

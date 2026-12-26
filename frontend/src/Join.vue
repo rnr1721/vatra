@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { ApiError, post } from './api'
 import { t } from './i18n'
+import Invited from './Invited.vue'
 import { refusal, route, start, state } from './store'
 
 /** Someone who is already here has opened a link with an invitation. */
@@ -14,9 +15,9 @@ onMounted(() => dialog.value?.showModal())
 async function join(): Promise<void> {
   isBusy.value = true
   try {
-    await post('/invitations/accept', { code: route.value.invitation })
+    const { project } = await post<{ project: { id: string } | null }>('/invitations/accept', { code: route.value.invitation })
     await start()
-    close()
+    location.hash = project ? '#/' + project.id : ''
   } catch (error) {
     problem.value = error instanceof ApiError && error.code !== 'offline' ? refusal(error) : t('offline')
   } finally {
@@ -29,6 +30,7 @@ async function join(): Promise<void> {
   <dialog ref="dialog" @close="close">
     <form @submit.prevent="join">
       <h2>{{ t('invitedTo') }}</h2>
+      <Invited :code="route.invitation ?? ''" />
       <p>{{ t('joinAs', { who: state.me!.name }) }}</p>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <div class="buttons"><button class="main" :disabled="isBusy">{{ t('join') }}</button><button type="button" class="quiet" @click="dialog?.close()">{{ t('cancel') }}</button></div>

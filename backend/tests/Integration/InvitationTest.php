@@ -33,12 +33,67 @@ final class InvitationTest extends ProjectApiTestCase
 
         $joined = $this->call(201, 'POST', '/invitations/accept', $this->bob, ['code' => $code]);
         self::assertSame([$this->bobId, true, null], [$joined['actor']['id'], $joined['manager'], $joined['token']]);
-        self::assertSame(['Main', 'Second'], array_column($this->call(200, 'GET', '/workspaces', $this->bob)['items'], 'name'));
+        self::assertSame(['Main' => false, 'Second' => true], array_column($this->call(200, 'GET', '/workspaces', $this->bob)['items'], 'manager', 'name'));
 
         $code = $this->invite()['code'];
         self::assertSame('already_a_member', $this->call(409, 'POST', '/invitations/accept', $this->bob, ['code' => $code])['code']);
         self::assertCount(1, $this->call(200, 'GET', $this->workspace.'/invitations', $this->owner)['items'], 'The invitation is not wasted.');
         $this->call(401, 'POST', '/invitations/accept', 'vatra_wrong', ['code' => $code]);
+    }
+
+    public function testInvitationLeadsRightIntoAProject(): void
+    {
+        $body = ['project_id' => substr($this->project, 10), 'role_ids' => [$this->roles['Contributor']]];
+        $code = $this->invite($body)['code'];
+        $look = self::json($this->request('POST', '/api/v1/invitations/look', null, ['code' => $code]));
+        self::assertSame(['Zoë', 'Main', 'WEB', ['Contributor']], [$look['invited_by']['name'], $look['workspace']['name'], $look['project']['name'], $look['roles']]);
+        self::assertStringNotContainsString($this->ownerId, json_encode($look, \JSON_THROW_ON_ERROR));
+
+        $joined = self::json($this->request('POST', '/api/v1/invitations/accept', null, ['code' => $code, 'name' => 'Rita']));
+        self::assertSame('WEB', $joined['project']['name']);
+        $mine = $this->call(200, 'GET', '/projects', $joined['token'])['items'];
+        self::assertSame(['WEB'], array_column($mine, 'name'));
+        self::assertContains('tasks.create', $mine[0]['my_permissions']);
+        $event = $this->events($this->project)[\count($this->events($this->project)) - 1];
+        self::assertSame(['member.added', $this->ownerId, $joined['actor']['id'], 'members.manage'], [$event['action'], $event['actor']['id'], $event['subject_id'], $event['permission']]);
+        self::assertSame(['membership'], array_column($this->call(200, 'GET', '/inbox', $joined['token'])['items'], 'reason'));
+        self::assertSame('invitation_closed', self::json($this->request('POST', '/api/v1/invitations/look', null, ['code' => $code]))['code']);
+
+        // Someone who is in the workspace but not in the project yet
+        [$guest] = $this->join('Guest', null);
+        $joined = $this->call(201, 'POST', '/invitations/accept', $guest, ['code' => $this->invite($body)['code']]);
+        self::assertSame(['WEB', null], [$joined['project']['name'], $joined['token']]);
+        self::assertSame('already_a_member', $this->call(409, 'POST', '/invitations/accept', $guest, ['code' => $this->invite($body)['code']])['code']);
+    }
+
+    public function testInvitationGivesNoMoreThanWhoeverInvitesHas(): void
+    {
+        $project = substr($this->project, 10);
+        $path = $this->workspace.'/invitations';
+        $this->call(200, 'PATCH', $this->workspace.'/members/'.$this->bobId, $this->owner, ['manager' => true]);
+        $wanted = ['project_id' => $project, 'role_ids' => [$this->roles['Contributor']]];
+        self::assertSame('permission_required', $this->call(403, 'POST', $path, $this->bob, $wanted)['code']);
+
+        $inviter = $this->call(201, 'POST', $this->project.'/roles', $this->owner, ['name' => 'Inviter', 'permissions' => ['members.manage']])['id'];
+        $this->call(200, 'PUT', $this->project.'/members/'.$this->bobId, $this->owner, ['role_ids' => [$inviter, $this->roles['Contributor']]]);
+        self::assertSame('beyond_own_permissions', $this->call(403, 'POST', $path, $this->bob, ['project_id' => $project, 'role_ids' => [$this->roles['Owner']]])['code']);
+        $reviewer = $this->call(201, 'POST', $this->project.'/roles', $this->owner, ['name' => 'Reviewer', 'permissions' => []])['id'];
+        $this->call(201, 'POST', $this->project.'/rules', $this->owner, ['name' => 'Review', 'effect' => 'approval', 'approver_role_id' => $reviewer, 'becomes' => ['status_class' => 'done']]);
+        self::assertSame('approver_role', $this->call(403, 'POST', $path, $this->bob, ['project_id' => $project, 'role_ids' => [$reviewer]])['code']);
+
+        // The word of whoever invited holds only while they could still say it.
+        $code = $this->call(201, 'POST', $path, $this->bob, $wanted)['code'];
+        $this->call(200, 'PUT', $this->project.'/members/'.$this->bobId, $this->owner, ['role_ids' => [$this->roles['Contributor']]]);
+        foreach (['look' => ['code' => $code], 'accept' => ['code' => $code, 'name' => 'Eve']] as $action => $body) {
+            $answer = $this->request('POST', '/api/v1/invitations/'.$action, null, $body);
+            self::assertSame([409, 'invitation_closed'], [$answer->getStatusCode(), self::json($answer)['code']], $action);
+        }
+        self::assertNotContains('Eve', array_column(array_column($this->call(200, 'GET', $this->workspace.'/members', $this->owner)['items'], 'actor'), 'name'), 'Nobody comes in halfway.');
+
+        self::assertSame('invalid_invitation', $this->call(422, 'POST', $path, $this->owner, ['project_id' => $project])['code']);
+        self::assertSame('invalid_invitation', $this->call(422, 'POST', $path, $this->owner, ['role_ids' => [$reviewer]])['code']);
+        $second = '/workspaces/'.$this->call(201, 'POST', '/workspaces', $this->owner, ['name' => 'Second'])['id'];
+        $this->call(404, 'POST', $second.'/invitations', $this->owner, $wanted);
     }
 
     public function testInvitationStopsWorking(): void

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { ApiError, type Me, get, keepToken, post } from './api'
+import Invited from './Invited.vue'
 import { refusal, route } from './store'
 import { type Language, language, languages, setLanguage, t } from './i18n'
 
@@ -77,6 +78,7 @@ async function copy(): Promise<void> {
     </form>
 
     <form v-else-if="way === 'invitation'" @submit.prevent="join">
+      <Invited :code="code" />
       <label>{{ t('invitationCode') }}<input v-model="code" autocomplete="off" required></label>
       <label>{{ t('yourName') }}<input v-model="name" autocomplete="name" maxlength="120" required></label>
       <p class="hint">{{ t('invitationHint') }}</p>

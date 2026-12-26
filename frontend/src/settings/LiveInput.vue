@@ -10,10 +10,11 @@ const text = ref(props.value ?? '')
 // Fresh data must not wipe what is being typed.
 watch([() => props.value, () => settings.round], () => { if (document.activeElement !== input.value) text.value = props.value ?? '' })
 
+/** Always sends, even what is on the screen: an earlier change may still be on its way, and then the screen is behind. */
 function send(): void {
   const typed = text.value.trim()
   if (typed === '' && props.isRequired) text.value = props.value ?? ''
-  else if (typed !== (props.value ?? '')) emit('change', typed)
+  else emit('change', typed)
 }
 </script>
 

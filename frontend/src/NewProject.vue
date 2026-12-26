@@ -6,7 +6,7 @@ import { openProject, refusal, start, state } from './store'
 
 const emit = defineEmits<{ close: [] }>()
 const dialog = ref<HTMLDialogElement>()
-const workspace = ref(state.workspaces[0]!.id)
+const workspace = ref(state.managed[0]!.id)
 const name = ref('')
 const key = ref('')
 const isKeyOwn = ref(false)
@@ -33,7 +33,7 @@ async function create(): Promise<void> {
   <dialog ref="dialog" @close="emit('close')">
     <form @submit.prevent="create">
       <h2>{{ t('newProject') }}</h2>
-      <label v-if="state.workspaces.length > 1"><select v-model="workspace"><option v-for="w in state.workspaces" :key="w.id" :value="w.id">{{ w.name }}</option></select></label>
+      <label v-if="state.managed.length > 1"><select v-model="workspace"><option v-for="w in state.managed" :key="w.id" :value="w.id">{{ w.name }}</option></select></label>
       <label>{{ t('projectName') }}<input v-model="name" maxlength="120" required></label>
       <label>{{ t('projectKey') }}<input v-model="key" maxlength="10" pattern="[A-Z][A-Z0-9]{1,9}" required @input="isKeyOwn = true; key = key.toUpperCase()"></label>
       <p class="hint">{{ t('projectKeyHint') }}</p>

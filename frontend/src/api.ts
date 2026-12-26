@@ -2,7 +2,7 @@
 
 export interface Person { id: string; name: string; label: string | null }
 export interface Me extends Person { can_create_workspaces: boolean }
-export interface Workspace { id: string; name: string }
+export interface Workspace { id: string; name: string; manager: boolean }
 export interface Project {
   id: string
   workspace_id: string
@@ -20,7 +20,9 @@ export type FieldValue = string | number | string[] | null
 export interface Field { id: string; key: string; name: string; type: FieldType; description: string | null; options: string[] | null }
 export interface Member { actor: Person; role_ids: string[] }
 export interface Colleague { actor: Person; manager: boolean }
-export interface Invitation { id: string; note: string | null; manager: boolean; expires_at: string }
+export interface Invited { invited_by: { name: string }; workspace: { name: string }; project: { name: string; description: string | null } | null; roles: string[] }
+export interface Token { id: string; title: string; created_at: string; current: boolean }
+export interface Invitation { id: string; project_id: string | null; note: string | null; manager: boolean; expires_at: string }
 export interface Role { id: string; name: string; permissions: string[] }
 export interface Condition { status_id?: string; status_class?: StatusClass; fields?: Record<string, string | number> }
 export interface Rule {

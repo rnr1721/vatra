@@ -1,20 +1,24 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import type { Colleague, Invitation, Member } from '../api'
+import CopyField from '../CopyField.vue'
 import { day, t } from '../i18n'
 import { complain, state } from '../store'
 import Sure from './Sure.vue'
 import { apply, applyHere, leave, readColleagues, settings, settle } from './store'
 
-defineProps<{ may: boolean }>()
+const props = defineProps<{ may: boolean }>()
 const workspace = computed(() => state.workspaces.find((w) => w.id === state.project!.workspace_id))
 const note = ref('')
 const asManager = ref(false)
+/** The role in this project, or nothing to let someone only into Vatra. */
+const place = ref<string | null>(null)
 const made = ref<{ code: string; link: string } | null>(null)
-const copied = ref('')
 /** The role with which someone will be added. By default not the one that may do everything. */
 const wished = reactive<Record<string, string>>({})
 const usual = computed(() => (settings.roles.find((r) => r.permissions.includes('tasks.change')) ?? settings.roles.find((r) => !r.permissions.includes('*')) ?? settings.roles[0])?.id ?? '')
+
+watch(usual, (role) => { place.value ??= props.may ? role : '' }, { immediate: true })
 
 const rolesOf = (id: string): string[] => state.members.find((m) => m.actor.id === id)?.role_ids ?? []
 const isIn = (person: Colleague): boolean => state.members.some((m) => m.actor.id === person.actor.id)
@@ -32,18 +36,13 @@ function manage(event: Event, id: string): void {
   void settle(event, apply('PATCH', inWorkspace('/members/' + id), () => ({ manager })), () => isManager(id))
 }
 async function invite(): Promise<void> {
-  const answer = await apply<{ code: string }>('POST', inWorkspace('/invitations'), () => ({ note: note.value.trim() || null, manager: asManager.value }))
+  const answer = await apply<{ code: string }>('POST', inWorkspace('/invitations'), () => ({ note: note.value.trim() || null, manager: asManager.value, ...(place.value ? { project_id: state.project!.id, role_ids: [place.value] } : {}) }))
   if (!answer) return
   made.value = { code: answer.code, link: `${location.origin}/#/join/${answer.code}` }
-  copied.value = note.value = ''
+  note.value = ''
   asManager.value = false
 }
 const revoke = (invitation: Invitation): Promise<unknown> => apply('DELETE', inWorkspace('/invitations/' + invitation.id))
-async function copy(text: string): Promise<void> {
-  // Outside https the browser gives no clipboard; the field can still be selected by hand.
-  await navigator.clipboard?.writeText(text)
-  if (navigator.clipboard) copied.value = text
-}
 
 let timer = 0
 onMounted(() => { timer = window.setInterval(() => { if (!document.hidden && !state.isOffline) readColleagues().catch(complain) }, 5000) })
@@ -70,20 +69,23 @@ onUnmounted(() => clearInterval(timer))
     <p class="hint">{{ t('inviteHint') }}</p>
     <form class="adding" @submit.prevent="invite">
       <label>{{ t('inviteFor') }}<input v-model="note" maxlength="120"></label>
+      <label>{{ t('inviteTo') }}<select v-model="place">
+        <template v-if="may"><option v-for="role in settings.roles" :key="role.id" :value="role.id">{{ state.project!.name }}: {{ role.name }}</option></template>
+        <option value="">{{ t('onlyWorkspace') }}</option>
+      </select></label>
       <label class="check"><input v-model="asManager" type="checkbox"> {{ t('isManager') }}</label>
       <button class="main">{{ t('createInvitation') }}</button>
     </form>
     <div v-if="made" class="made">
-      <label v-for="(text, what) in { invitationLink: made.link, invitationForProgram: made.code }" :key="what">{{ t(what) }}
-        <span class="inline"><input :value="text" readonly @focus="($event.target as HTMLInputElement).select()"><button type="button" class="plain" @click="copy(text)">{{ t(copied === text ? 'copied' : 'copy') }}</button></span>
-      </label>
+      <CopyField :label="t('invitationLink')" :value="made.link" />
+      <CopyField :label="t('invitationForProgram')" :value="made.code" />
       <p>{{ t('shownOnce') }}</p>
     </div>
     <template v-if="settings.invitations.length > 0">
       <h3>{{ t('openInvitations') }}</h3>
       <ul class="rows">
         <li v-for="invitation in settings.invitations" :key="invitation.id">
-          <p class="name">{{ invitation.note ?? t('withoutNote') }} <span class="hint">{{ t('worksUntil', { date: day(new Date(invitation.expires_at).toLocaleDateString('sv')) }) }}</span></p>
+          <p class="name">{{ invitation.note ?? t('withoutNote') }} <span class="hint"><template v-if="invitation.project_id">{{ t('leadsTo', { project: state.projects.find((p) => p.id === invitation.project_id)?.name ?? '…' }) }}, </template>{{ t('worksUntil', { date: day(new Date(invitation.expires_at).toLocaleDateString('sv')) }) }}</span></p>
           <Sure :label="t('revoke')" :question="t('revokeSure')" @yes="revoke(invitation)" />
         </li>
       </ul>

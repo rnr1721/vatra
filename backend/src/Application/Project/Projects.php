@@ -8,7 +8,6 @@ use App\Application\Journal\Journal;
 use App\Application\Shared\Clock;
 use App\Application\Shared\Transaction;
 use App\Application\Task\Departure;
-use App\Domain\Inbox\Reason;
 use App\Domain\Journal\Action;
 use App\Domain\Project\Membership;
 use App\Domain\Project\Permission;
@@ -41,6 +40,7 @@ final readonly class Projects
         private RuleRepository $rules,
         private Journal $journal,
         private Departure $departure,
+        private Appointment $appointment,
         private Transaction $transaction,
         private Clock $clock,
     ) {
@@ -168,19 +168,9 @@ final readonly class Projects
         return $this->transaction->run(function () use ($by, $id, $target, $roles, $workspace): Membership {
             // The workspace first, like everywhere: the target must not leave it meanwhile.
             $this->workspaces->lock($workspace);
-            $team = $this->lockedTeam($id);
-            $current = $team->find($target);
-            $before = null === $current ? [] : ['roles' => $team->roleNames($current)];
-            $this->assertMayAppoint($team, $by, $target, $roles);
-            $member = $team->assign($by, $target, $roles, $this->clock->now());
             $this->workspaces->team($workspace)->find($target);
-            if (null === $current) {
-                $this->projects->addMember($member);
-            }
-            $action = null === $current ? Action::MemberAdded : Action::MemberChanged;
-            $this->recordChange($this->project($id), $by, $action, Permission::ManageMembers, $target, $before, ['roles' => $team->roleNames($member)], [$target->value => Reason::Membership]);
 
-            return $member;
+            return $this->appointment->make($by, $id, $target, $roles);
         });
     }
 
@@ -191,25 +181,6 @@ final readonly class Projects
             $member = $team->remove($by, $target);
             $this->departure->complete($this->project($id), $team, $member, $by, $by->equals($target) ? null : Permission::ManageMembers);
         });
-    }
-
-    /**
-     * A role that approves changes gives power that permissions do not show. So it is given only by those
-     * who already have it or who decide about the rules anyway.
-     *
-     * @param list<Uuid> $roles
-     */
-    private function assertMayAppoint(ProjectTeam $team, Uuid $by, Uuid $target, array $roles): void
-    {
-        if ($team->permissionsOf($by)->has(Permission::ManageRules)) {
-            return;
-        }
-        $rules = $this->rules->ofProject($team->projectId());
-        foreach ($roles as $role) {
-            if (!$team->hasRole($target, $role) && !$team->hasRole($by, $role) && $rules->isApprover($role)) {
-                throw DomainError::forbidden('approver_role', 'This role approves changes. Only those who have it themselves or manage the rules can give it.');
-            }
-        }
     }
 
     private function lockedTeam(Uuid $id): ProjectTeam
@@ -227,13 +198,12 @@ final readonly class Projects
     /**
      * @param array<string, mixed> $before
      * @param array<string, mixed> $after
-     * @param array<string, Reason> $tell
      */
-    private function recordChange(Project $project, Uuid $by, Action $action, Permission $permission, Uuid $subject, array $before, array $after, array $tell = []): void
+    private function recordChange(Project $project, Uuid $by, Action $action, Permission $permission, Uuid $subject, array $before, array $after): void
     {
         $changes = Journal::diff($before, $after);
         if ([] !== $changes) {
-            $this->journal->record($project, $by, $action, $permission, $subject, $changes, tell: $tell);
+            $this->journal->record($project, $by, $action, $permission, $subject, $changes);
         }
     }
 

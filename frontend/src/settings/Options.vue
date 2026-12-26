@@ -15,7 +15,7 @@ const heirs = reactive<Record<string, string>>({})
 const now = (): string[] => state.fields.find((f) => f.id === props.field.id)?.options ?? []
 const change = (options: (old: string[]) => string[], replace?: Record<string, string>): Promise<unknown> =>
   applyHere('PATCH', '/fields/' + props.field.id, () => ({ options: options(now()), ...(replace && { replace_options: replace }) }))
-const rename = (old: string, name: string): Promise<unknown> => change((all) => all.map((o) => (o === old ? name : o)), { [old]: name })
+const rename = async (old: string, name: string): Promise<unknown> => name !== old && change((all) => all.map((o) => (o === old ? name : o)), { [old]: name })
 const move = (name: string, to: number): Promise<unknown> => change((all) => { const rest = all.filter((o) => o !== name); rest.splice(to, 0, name); return rest })
 const others = (name: string): string[] => (props.field.options ?? []).filter((o) => o !== name)
 const heir = (name: string): string => heirs[name] ?? others(name)[0] ?? ''

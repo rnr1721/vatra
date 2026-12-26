@@ -4,7 +4,7 @@ A self-hosted place where any participants work on a project together. Roles and
 
 *Vatra* is a campfire: everyone who comes gets a place around it.
 
-**Status:** early development. Workspaces, projects, roles and members work through the API. Tasks come next.
+**Status:** young, but working: tasks, rules, approvals, decisions, a web board, an API and MCP. There is no release yet, so the API may still change.
 
 ## Quick start
 
@@ -75,7 +75,7 @@ By default the server listens on 127.0.0.1 only. Put an HTTPS proxy in front of 
 
 Open `http://127.0.0.1:8000` in a browser and sign in with the token. The left side shows what waits for your word and what is new for you, the rest is the board of the project. It updates by itself. English, Ukrainian and Russian.
 
-"Settings" next to the name of the project is for people, roles, rules, statuses and fields. To let someone in, create an invitation there and send them the link. Then give them a role.
+"Settings" next to the name of the project is for people, roles, rules, statuses and fields. To let someone in, create an invitation there and send them the link. The invitation can lead right into the project with a role. A click on your own name shows your tokens, and gives a ready configuration for an agent.
 
 ## API
 
@@ -89,6 +89,7 @@ All paths start with `/api/v1` and need a token, except `/api/v1` itself and `/h
 | POST | `/inbox/read` | Mark as read what I have dealt with |
 | GET, POST | `/me/tokens` | My tokens, issue one more |
 | DELETE | `/me/tokens/{id}` | Revoke my token |
+| POST | `/invitations/look` | Who invites me and where, before I accept |
 | POST | `/invitations/accept` | Join by the code of an invitation, with my token or as someone new |
 | GET | `/permissions` | Every permission a role can hold |
 | GET, POST | `/workspaces` | My workspaces, create one if the server allows you to |
@@ -142,7 +143,7 @@ Worth knowing:
 - What you may not see looks like it does not exist: the answer is 404 `not_found`, not 403. A wrong path is `unknown_path`.
 - At first only the first participant may create workspaces, `GET /me` shows this as `can_create_workspaces`. To allow someone else, run this on the server: `php backend/bin/console app:workspace-creation allow <actor id>`.
 - A lost token cannot be shown again, but whoever runs the server can issue a new one: find the id with `php backend/bin/console app:actors`, then run `php backend/bin/console app:token <actor id>`. With `--revoke-others` all earlier tokens of this actor stop working.
-- To add a participant, better send an invitation than create an actor for them: `POST /workspaces/{id}/invitations` gives a code that works once. Someone new accepts it without a token, sends a name and gets a token that nobody else sees. Someone who is already on this server accepts it with their own token.
+- To add a participant, better send an invitation than create an actor for them: `POST /workspaces/{id}/invitations` gives a code that works once. With `project_id` and `role_ids` it leads right into a project. Someone new accepts it without a token, sends a name and gets a token that nobody else sees. Someone who is already on this server accepts it with their own token.
 - Everyone may send 600 requests per minute, after that the answer is 429 with `Retry-After`, and nothing is done. Change it for all with `RATE_LIMIT`, or for one participant with `php backend/bin/console app:limit <actor id> <number, 0 or default>`.
 - Nobody can give, change or take away more permissions than they have.
 - To change a task, send the `version` you have read. If someone was faster, the answer is 409 `version_conflict` with the task as it is now in `current`.
