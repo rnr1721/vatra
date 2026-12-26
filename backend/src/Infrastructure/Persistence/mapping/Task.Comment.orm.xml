@@ -8,6 +8,7 @@
         <field name="taskId" column="task_id" type="domain_uuid"/>
         <field name="authorId" column="author_id" type="domain_uuid"/>
         <field name="body" type="text"/>
+        <field name="searchText" column="search_text" type="text"/>
         <field name="createdAt" column="created_at" type="datetime_immutable"/>
         <field name="editedAt" column="edited_at" type="datetime_immutable" nullable="true"/>
     </entity>

@@ -12,6 +12,7 @@ use App\Domain\Shared\Uuid;
 class Comment
 {
     private string $body;
+    private string $searchText;
     private ?\DateTimeImmutable $editedAt = null;
 
     public function __construct(
@@ -69,5 +70,6 @@ class Comment
     private function write(string $body): void
     {
         $this->body = Text::required($body, 50000, 'invalid_comment', 'The comment');
+        $this->searchText = Text::fold($this->body);
     }
 }

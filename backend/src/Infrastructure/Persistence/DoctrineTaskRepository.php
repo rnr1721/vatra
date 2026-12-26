@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Persistence;
 
 use App\Domain\Project\Membership;
+use App\Domain\Project\Project;
 use App\Domain\Shared\Uuid;
 use App\Domain\Task\Comment;
 use App\Domain\Task\Field;
@@ -106,6 +107,18 @@ final readonly class DoctrineTaskRepository implements TaskRepository
         }
         if ($filter->withoutParent) {
             $query->andWhere('x.parentId IS NULL');
+        }
+        foreach ($filter->words as $i => $word) {
+            $found = [
+                "x.searchText LIKE :word$i ESCAPE '!'",
+                \sprintf("x.id IN (SELECT c%1\$d.taskId FROM %2\$s c%1\$d WHERE c%1\$d.searchText LIKE :word%1\$d ESCAPE '!')", $i, Comment::class),
+            ];
+            $query->setParameter("word$i", '%'.strtr($word, ['!' => '!!', '%' => '!%', '_' => '!_']).'%');
+            if (1 === preg_match('/^([a-z][a-z0-9]{1,9})-(\d{1,9})$/D', $word, $key)) {
+                $found[] = \sprintf('(x.number = :number%1$d AND x.projectId IN (SELECT p%1$d.id FROM %2$s p%1$d WHERE p%1$d.key = :key%1$d))', $i, Project::class);
+                $query->setParameter("number$i", (int) $key[2])->setParameter("key$i", strtoupper($key[1]));
+            }
+            $query->andWhere($query->expr()->orX(...$found));
         }
         if (null !== $filter->after) {
             $query->andWhere('x.id '.($filter->newestFirst ? '<' : '>').' :after')->setParameter('after', $filter->after, UuidType::NAME);

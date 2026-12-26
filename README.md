@@ -59,7 +59,7 @@ And if you would rather say it than click it, there is an [assistant](modules/as
 
 ## What is not there yet
 
-Vatra is young. There is no release, so the API may still change. Passwords and single sign-on, attachments, search by text and import from Jira do not exist yet. [The plan](docs/architecture.md#order-of-work).
+Vatra is young. There is no release, so the API may still change. Passwords and single sign-on, attachments and import from Jira do not exist yet. [The plan](docs/architecture.md#order-of-work).
 
 ## Read more
 
