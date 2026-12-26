@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping">
+    <!-- read-only: the repository writes the rows itself, because a changed value may need a different number of them -->
+    <entity name="App\Domain\Task\FieldValue" table="task_field_value" read-only="true">
+        <indexes>
+            <index name="task_field_value_text_idx" columns="field_id,text_value,task_id"/>
+            <index name="task_field_value_number_idx" columns="field_id,number_value,task_id"/>
+        </indexes>
+        <id name="taskId" column="task_id" type="domain_uuid"/>
+        <id name="fieldId" column="field_id" type="domain_uuid"/>
+        <id name="position" column="sort_order" type="integer"/>
+        <field name="text" column="text_value" length="500" nullable="true"/>
+        <field name="number" column="number_value" type="float" nullable="true"/>
+    </entity>
+</doctrine-mapping>

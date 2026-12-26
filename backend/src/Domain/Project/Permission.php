@@ -24,9 +24,9 @@ enum Permission: string
             self::ManageProject => 'Change the name, description and responsible party of the project.',
             self::ManageMembers => 'Add and remove members and give them roles.',
             self::ManageRoles => 'Create, change and delete roles.',
-            self::ManageWorkflow => 'Create, change, reorder and delete task statuses.',
+            self::ManageWorkflow => 'Create, change, reorder and delete task statuses and fields.',
             self::CreateTasks => 'Create tasks.',
-            self::ChangeTasks => 'Change tasks: text, status, assignee and parent.',
+            self::ChangeTasks => 'Change tasks: text, status, assignee, parent and fields.',
             self::CommentTasks => 'Comment on tasks and edit own comments.',
         };
     }

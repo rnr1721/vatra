@@ -17,14 +17,14 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/api/v1')]
 final readonly class TaskController
 {
-    private const array FILTERS = ['number', 'status', 'status_class', 'assignee', 'parent', 'limit', 'after'];
+    private const array FILTERS = ['number', 'status', 'status_class', 'assignee', 'parent', Query::FIELDS, 'limit', 'after'];
 
     public function __construct(private Tasks $tasks)
     {
     }
 
     /** Tasks of all my projects. With assignee=me this answers "what am I working on". */
-    #[Route('/tasks', methods: ['GET'], options: [IndexController::SUMMARY => 'Tasks of all my projects. Filters: assignee (id, me, none), status, status_class, parent (id, none), number. Pages: limit, after.'])]
+    #[Route('/tasks', methods: ['GET'], options: [IndexController::SUMMARY => 'Tasks of all my projects. Filters: assignee (id, me, none), status, status_class, parent (id, none), number, fields[key]=value, fields[key][from], fields[key][to], fields[key][set]=false. Pages: limit, after.'])]
     public function mine(Request $request, Actor $actor): ApiResponse
     {
         return $this->matching($request, $actor, null);
@@ -39,7 +39,7 @@ final readonly class TaskController
     #[Route('/projects/{project}/tasks', methods: ['POST'], options: [IndexController::SUMMARY => 'Create a task.'])]
     public function create(Uuid $project, Request $request, Actor $actor): ApiResponse
     {
-        $input = Input::of($request, ['title', 'description', 'status_id', 'assignee_id', 'parent_id']);
+        $input = Input::of($request, ['title', 'description', 'status_id', 'assignee_id', 'parent_id', 'fields']);
 
         return new ApiResponse(View::task($this->tasks->create(
             $actor->id(),
@@ -49,6 +49,7 @@ final readonly class TaskController
             $input->optionalUuid('status_id'),
             $input->optionalUuid('assignee_id'),
             $input->optionalUuid('parent_id'),
+            $input->object('fields'),
         )), 201);
     }
 
@@ -62,8 +63,8 @@ final readonly class TaskController
     #[Route('/tasks/{task}', methods: ['PATCH'], options: [IndexController::SUMMARY => 'Change a task. Send the version you have read, and a note to say why.'])]
     public function change(Uuid $task, Request $request, Actor $actor): ApiResponse
     {
-        $input = Input::of($request, ['version', 'title', 'description', 'status_id', 'assignee_id', 'parent_id', 'note']);
-        $change = [];
+        $input = Input::of($request, ['version', 'title', 'description', 'status_id', 'assignee_id', 'parent_id', 'fields', 'note']);
+        $change = ['fields' => $input->object('fields')];
         if ($input->has('title')) {
             $change['title'] = $input->string('title');
         }
@@ -110,7 +111,7 @@ final readonly class TaskController
             parent: \in_array($query->string('parent'), [null, 'none'], true) ? null : $this->id('parent', $query->string('parent'), 'an id or "none"'),
             withoutParent: 'none' === $query->string('parent'),
             after: $query->uuid('after'),
-        ));
+        ), $query->fields());
 
         return new ApiResponse(View::page($tasks, $limit, View::task(...), static fn (TaskDetails $d): string => $d->task->id()->value));
     }

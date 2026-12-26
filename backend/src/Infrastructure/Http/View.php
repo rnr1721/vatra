@@ -12,6 +12,8 @@ use App\Domain\Project\Project;
 use App\Domain\Project\ProjectAccess;
 use App\Domain\Project\Role;
 use App\Domain\Task\Comment;
+use App\Domain\Task\Field;
+use App\Domain\Task\FieldType;
 use App\Domain\Task\Status;
 use App\Domain\Workspace\Workspace;
 use App\Domain\Workspace\WorkspaceMember;
@@ -63,7 +65,7 @@ final class View
             'description' => $project->description(),
             'responsible' => $project->responsible(),
             'created_at' => self::time($project->createdAt()),
-            'links' => self::links('/projects/'.$project->id(), ['tasks', 'events', 'statuses', 'members', 'roles']),
+            'links' => self::links('/projects/'.$project->id(), ['tasks', 'events', 'statuses', 'fields', 'members', 'roles']),
         ];
     }
 
@@ -105,6 +107,20 @@ final class View
     }
 
     /** @return array<string, mixed> */
+    public static function field(Field $field): array
+    {
+        return [
+            'id' => $field->id()->value,
+            'key' => $field->key(),
+            'name' => $field->name(),
+            'type' => $field->type()->value,
+            'description' => $field->description(),
+            'options' => FieldType::Choice === $field->type() ? $field->options() : null,
+            'position' => $field->position(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
     public static function task(TaskDetails $details): array
     {
         $task = $details->task;
@@ -119,6 +135,7 @@ final class View
             'status' => ['id' => $details->status->id()->value, 'name' => $details->status->name(), 'class' => $details->status->class()->value],
             'assignee' => null === $details->assignee ? null : self::shortActor($details->assignee),
             'parent_id' => $task->parentId()?->value,
+            'fields' => (object) $details->fields,
             'version' => $task->version(),
             'created_by' => self::shortActor($details->createdBy),
             'created_at' => self::time($task->createdAt()),
