@@ -8,7 +8,7 @@
 # The server stays in the foreground. To run it in the background:
 #   ./start > access.json 2> vatra.log &
 #
-# Settings: HOST, PORT, PUBLIC_URL, ACTOR_NAME, ACTOR_LABEL, DATABASE_URL.
+# Settings: HOST, PORT, PUBLIC_URL, ACTOR_NAME, ACTOR_LABEL, DATABASE_URL, RATE_LIMIT.
 set -euo pipefail
 
 HOST="${HOST:-127.0.0.1}"

@@ -51,3 +51,6 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 45 | A short list of tools and one general request | Every tool takes a place in the attention of a model, and nothing should be out of reach |
 | 46 | The protocol is implemented here, without a library | Without sessions and streams it is one endpoint; the official clients are used to check it |
 | 47 | In the context decisions in force and proposed ones are separate lists, the closest to the task first | A general decision must not hide one about the task itself, and a proposal must not be taken for a decision |
+| 48 | A newcomer accepts an invitation in person | Nobody else sees their token, and nobody is added without agreeing |
+| 49 | Requests are counted for each participant outside the database | In the database every reading would become a writing |
+| 50 | If the counter breaks, work goes on without limits | It protects from a careless loop, not from an attacker, and must not stop everyone itself |

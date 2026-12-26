@@ -8,6 +8,7 @@ use App\Application\Decision\DecisionDetails;
 use App\Application\Rule\ApprovalDetails;
 use App\Application\Task\TaskContext;
 use App\Application\Task\TaskDetails;
+use App\Domain\Access\Credential;
 use App\Domain\Actor\Actor;
 use App\Domain\Journal\Event;
 use App\Domain\Project\Membership;
@@ -19,6 +20,7 @@ use App\Domain\Task\Comment;
 use App\Domain\Task\Field;
 use App\Domain\Task\FieldType;
 use App\Domain\Task\Status;
+use App\Domain\Workspace\Invitation;
 use App\Domain\Workspace\Workspace;
 use App\Domain\Workspace\WorkspaceMember;
 
@@ -45,6 +47,30 @@ final class View
             'id' => $workspace->id()->value,
             'name' => $workspace->name(),
             'created_at' => self::time($workspace->createdAt()),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function invitation(Invitation $invitation): array
+    {
+        return [
+            'id' => $invitation->id()->value,
+            'manager' => $invitation->manager(),
+            'note' => $invitation->note(),
+            'invited_by' => $invitation->invitedBy()->value,
+            'created_at' => self::time($invitation->createdAt()),
+            'expires_at' => self::time($invitation->expiresAt()),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function token(Credential $credential, bool $isCurrent): array
+    {
+        return [
+            'id' => $credential->id()->value,
+            'title' => $credential->title(),
+            'current' => $isCurrent,
+            'created_at' => self::time($credential->createdAt()),
         ];
     }
 

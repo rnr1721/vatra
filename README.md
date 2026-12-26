@@ -78,11 +78,16 @@ All paths start with `/api/v1` and need a token, except `/api/v1` itself and `/h
 | Method | Path | What it does |
 | --- | --- | --- |
 | GET | `/health` | Server state, no token needed |
-| GET | `/me` | Who I am |
+| GET | `/me` | Who I am and how often I may ask |
+| GET, POST | `/me/tokens` | My tokens, issue one more |
+| DELETE | `/me/tokens/{id}` | Revoke my token |
+| POST | `/invitations/accept` | Join by the code of an invitation, with my token or as someone new |
 | GET | `/permissions` | Every permission a role can hold |
 | GET, POST | `/workspaces` | My workspaces, create one if the server allows you to |
 | GET, PATCH | `/workspaces/{id}` | Read, rename |
 | GET, POST | `/workspaces/{id}/members` | List, create a new actor with a token |
+| GET, POST | `/workspaces/{id}/invitations` | Invitations that still work, invite one participant |
+| DELETE | `/workspaces/{id}/invitations/{invitation}` | Revoke an invitation |
 | PATCH, DELETE | `/workspaces/{id}/members/{actor}` | Make a manager or not, remove or leave |
 | GET, POST | `/workspaces/{id}/projects` | My projects, create one |
 | GET | `/projects` | All my projects in every workspace, with my permissions |
@@ -128,6 +133,8 @@ Worth knowing:
 - What you may not see looks like it does not exist: the answer is 404 `not_found`, not 403. A wrong path is `unknown_path`.
 - At first only the first participant may create workspaces, `GET /me` shows this as `can_create_workspaces`. To allow someone else, run this on the server: `php backend/bin/console app:workspace-creation allow <actor id>`.
 - A lost token cannot be shown again, but whoever runs the server can issue a new one: find the id with `php backend/bin/console app:actors`, then run `php backend/bin/console app:token <actor id>`. With `--revoke-others` all earlier tokens of this actor stop working.
+- To add a participant, better send an invitation than create an actor for them: `POST /workspaces/{id}/invitations` gives a code that works once. Someone new accepts it without a token, sends a name and gets a token that nobody else sees. Someone who is already on this server accepts it with their own token.
+- Everyone may send 600 requests per minute, after that the answer is 429 with `Retry-After`, and nothing is done. Change it for all with `RATE_LIMIT`, or for one participant with `php backend/bin/console app:limit <actor id> <number, 0 or default>`.
 - Nobody can give, change or take away more permissions than they have.
 - To change a task, send the `version` you have read. If someone was faster, the answer is 409 `version_conflict` with the task as it is now in `current`.
 - A change of a task may carry a `note`: why it was done. It stays in the journal and cannot be edited.
@@ -158,7 +165,7 @@ Most clients take a configuration like this:
 }
 ```
 
-Give every agent its own participant and token (`POST /workspaces/{id}/members`), otherwise the journal cannot tell who did what.
+Give every agent its own participant and token, through an invitation or with `POST /workspaces/{id}/members`, otherwise the journal cannot tell who did what.
 
 There are 15 tools for everyday work, such as `get_task`, `update_task` and `propose_decision`, and `api_request` for everything else. The protocol versions 2026-07-28, 2025-11-25 and 2025-06-18 are supported over HTTP. Requests from web pages are accepted only from this machine and from the host of `PUBLIC_URL`.
 

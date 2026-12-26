@@ -40,7 +40,8 @@ flowchart TD
 | Entity | Holds | Main rule |
 | --- | --- | --- |
 | Actor | Name, status, limits, reference label | Never deleted, only disabled |
-| Credential | Password, token or external sign-in | An actor has several, each revoked separately |
+| Credential | Password, token or external sign-in | An actor has several, each revoked separately, but never the last one |
+| Invitation | A code for one newcomer | Works once, for a limited time, while whoever invited is a manager |
 | Workspace | Projects of one team or company | Data of different workspaces never mixes |
 | Project | Workflow, fields, roles, rules, responsible party | Who answers to the outside world is set apart from the roles |
 | Membership | Actor, project, roles | Permissions work only inside the project |
@@ -134,7 +135,8 @@ Each step ends with working code and tests.
 - [x] Rules and approvals
 - [x] Decisions and task context
 - [x] MCP
-- [ ] Invitations, limits for actors, and notifications as the first external module
+- [x] Invitations, limits for actors, own tokens
+- [ ] Notifications as the first external module
 - [ ] Web board
 - [ ] Import from Jira: dry run, repeat without duplicates, a list of everything that was not transferred
 - [ ] Move from SQLite to PostgreSQL and the five checks above

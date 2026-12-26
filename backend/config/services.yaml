@@ -14,10 +14,15 @@ services:
     App\Domain\Actor\ActorRepository: '@App\Infrastructure\Persistence\DoctrineActorRepository'
     App\Domain\Access\CredentialRepository: '@App\Infrastructure\Persistence\DoctrineCredentialRepository'
     App\Domain\Workspace\WorkspaceRepository: '@App\Infrastructure\Persistence\DoctrineWorkspaceRepository'
+    App\Domain\Workspace\InvitationRepository: '@App\Infrastructure\Persistence\DoctrineInvitationRepository'
     App\Domain\Project\ProjectRepository: '@App\Infrastructure\Persistence\DoctrineProjectRepository'
     App\Domain\Task\TaskRepository: '@App\Infrastructure\Persistence\DoctrineTaskRepository'
     App\Domain\Rule\RuleRepository: '@App\Infrastructure\Persistence\DoctrineRuleRepository'
     App\Domain\Decision\DecisionRepository: '@App\Infrastructure\Persistence\DoctrineDecisionRepository'
     App\Domain\Journal\EventRepository: '@App\Infrastructure\Persistence\DoctrineEventRepository'
     App\Application\Shared\Transaction: '@App\Infrastructure\Persistence\DoctrineTransaction'
+    App\Application\Shared\RateLimiter: '@App\Infrastructure\Limit\FileRateLimiter'
+    App\Application\Access\Limits:
+        arguments:
+            $perMinuteByDefault: '%env(int:RATE_LIMIT)%'
     App\Application\Shared\Clock: '@App\Infrastructure\Time\SystemClock'
