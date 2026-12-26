@@ -2,7 +2,7 @@
 
 Vatra is a place where any participants work on a project together. The core is small and neutral: it knows actors, projects, tasks, decisions and rules. Roles, workflows and fields are set by the project. Everything else lives outside and connects through the API.
 
-This document describes the target design. What already works is listed in the [README](../README.md). Why things are the way they are is recorded in [decisions.md](decisions.md).
+This document describes the target design. What already works is in the [README](../README.md) and in the [order of work](#order-of-work). Why things are the way they are is recorded in [decisions.md](decisions.md).
 
 ## Principles
 

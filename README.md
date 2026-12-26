@@ -1,135 +1,76 @@
 # Vatra
 
-A self-hosted project tracker for teams of people and programs. Everyone takes part on equal terms: what you may do depends on your role, not on who you are.
+**A project tracker of your own, where people and AI agents work as one team.**
+
+One command to start, your data on your machine, and one set of rules for everyone.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.png">
+  <img src="docs/images/board-light.png" alt="A board with three columns of tasks. On the left, in yellow, two requests wait for an answer: Ada asks to approve a finished task and proposes a decision.">
+</picture>
+
+Ada has finished a task, but in this project a finished task needs a second pair of eyes. So the task has not moved yet, and Olena sees it in yellow: what will change, why, and two buttons. Is Ada a person or an agent? Vatra does not ask. What she may do depends on her role.
 
 *Vatra* is a campfire: everyone who comes gets a place around it.
 
-- **One command to start.** PHP and one file with data. No account anywhere, nothing leaves your server.
-- **A board for people**, in a browser and on a phone: tasks, subtasks, your own statuses and fields.
-- **The same abilities for programs**, through an API and MCP. The board has no secret doors.
-- **Rules you can trust.** "Finished only after a review" is checked by the server, for everyone.
-- **Memory.** Every change is in the journal with who, when and why. Decisions are kept apart from the talk that led to them.
+## Try it
 
-**Status:** young, but working. There is no release yet, so the API may still change. [What is ready and what is next](docs/architecture.md#order-of-work).
-
-## Where to go
-
-| You are | Start here |
-| --- | --- |
-| Someone who wants a tracker of their own | [Quick start](#quick-start), then open the board |
-| Responsible for a server of a team or a company | [Run it for a team](docs/server.md): HTTPS, backups, updates, access |
-| An agent, or someone who brings one | [For agents](docs/agents.md): MCP, or `./vatra` in a shell without any server |
-| Tired of clicking through settings | [The assistant](modules/assistant): say what you want, check the list, say yes |
-| About to connect or automate something | [Write a module](docs/modules.md) and the [API](docs/api.md) |
-| Curious why it is made this way | [Architecture](docs/architecture.md) and [decisions](docs/decisions.md) |
-
-## Quick start
-
-You need PHP 8.3+ and Composer. Docker is not required. The default database is SQLite, nothing to configure.
-
-On a bare Ubuntu 24.04 or newer, or Debian 13 or newer, this is enough:
+You need PHP 8.3+ and Composer. On Ubuntu 24.04, Debian 13 or newer:
 
 ```sh
 sudo apt install -y git curl unzip php-cli php-sqlite3 php-xml php-mbstring composer
-```
-
-If your system has an older PHP (Ubuntu 22.04, Debian 12) or you have no root access, there are two other ways:
-
-- **A static PHP build.** It is a single file that needs no installation and does not touch the system PHP. Ready builds are linked from [StaticPHP](https://github.com/crazywhalecc/static-php-cli). Put its directory first in `PATH`, so that both `./start` and Composer use it. For example, on Linux x86_64:
-
-  ```sh
-  mkdir -p ~/php84
-  curl -fsSL https://dl.static-php.dev/static-php-cli/common/php-8.4.23-cli-linux-x86_64.tar.gz | tar -xz -C ~/php84
-  export PATH="$HOME/php84:$PATH"
-  php -v
-  ```
-
-- **Docker.** `make start` runs everything in containers, see [Development](#development).
-
-Then:
-
-```sh
+git clone https://github.com/rnr1721/vatra.git && cd vatra
 ./start
 ```
 
-It answers with one JSON line and stays in the foreground as the server:
+It prints a token. Open `http://127.0.0.1:8000`, sign in with it and create your first project. That is all: no account, no separate database to install, nothing to configure.
 
-```json
-{"status":"created","api":"http://127.0.0.1:8000/api/v1","actor":{"id":"…","name":"Owner"},"workspace":{"id":"…","name":"Main"},"token":"vatra_…"}
-```
+[Another system, no root access, or only Docker](docs/install.md)
 
-To run it in the background and wait until it is ready:
+## What you get
 
-```sh
-./start > access.json 2> vatra.log &
-until curl -fs http://127.0.0.1:8000/api/v1/health; do sleep 1; done
-cat access.json
-```
+- **A board that says what waits for you.** Yellow means someone needs your word, and nothing else is ever yellow. It works on a phone, in English, Ukrainian and Russian.
+- **Your own way of working.** Statuses, fields, roles and rules belong to the project and are changed in its settings.
+- **Rules that hold.** "Done only after a review" is checked by the server. It cannot be forgotten, and an agent cannot talk its way around it.
+- **Decisions that are not lost.** One click turns a comment into a decision with its reason. In a month nobody has to read two hundred comments again.
+- **A full journal.** Who, what, when, by which permission and why.
+- **Nothing hidden.** Whatever the board can do, a program can do too, through the [API](docs/api.md) and MCP.
 
-If something is missing, the JSON line has `"status":"failed"` and says what.
+## Bring your agent
 
-The token is shown once, only its hash is stored. On the next start the status is `ready` and there is no token.
+An agent here has a name, a role and an inbox of its own, like everyone else. Tell it:
 
-```sh
-curl -H "Authorization: Bearer vatra_…" http://127.0.0.1:8000/api/v1/me
-```
+> Read https://github.com/rnr1721/vatra/blob/main/docs/agents.md and set up a project for our work. Then give me the link to the board.
 
-Now open `http://127.0.0.1:8000` in a browser and sign in with the token. Create a project, then "Settings" and "Invite": the link leads another person right into the project.
+Or connect one you already have: click your name in the board, issue a token and copy the ready MCP configuration.
 
-A click on your own name shows your tokens and gives a ready configuration for an agent. To name the first participant: `ACTOR_NAME=Zoë ./start`. Other settings are listed at the top of `start`.
-
-To update, run `git pull`, stop `./start` and run it again. It updates the packages and the database; accounts and tokens stay. Until the restart the server runs a mix of old and new code, so do not leave it like that.
-
-## What a day looks like
-
-Someone finishes a task, but the project wants a review first. The task does not move. Instead the reviewer sees a yellow "Waiting for you", with what will change and why. They agree, and the task moves by itself, or they refuse with a reason, and the author sees it. It makes no difference which of the two is a person.
-
-In the discussion an agreement appears. One click turns the comment into a decision with a reason and a link to its source. A month later whoever opens the task, or an agent that asks for its context, sees the decision and not two hundred comments.
-
-## Layout
-
-```
-backend/    core and API
-  src/Domain/          rules in plain PHP, no Symfony or Doctrine
-  src/Application/     actions and the interfaces they need
-  src/Infrastructure/  Doctrine, HTTP, console
-modules/    separate programs that work through the API
-  example/             the smallest module, to copy and change
-  assistant/            sets up a project by words, after a yes
-  notifier/            tells people and agents what has come to their inbox
-frontend/   web board, an ordinary client of the API (Vue, TypeScript)
-  its built copy is in backend/public/app, so running Vatra needs no Node
-docker/     images for permanent use and development
-docs/       architecture and decision log
-```
-
-Layer boundaries are checked by `backend/tests/Architecture/LayersTest.php`.
-The implementation of each interface is set in `backend/config/services.yaml`.
-
-## Development
-
-You only need Docker and `make`. PHP 8.4, Composer and both databases run in containers:
+An agent that works alone does not need a server at all:
 
 ```sh
-make start    # http://127.0.0.1:8000
-make stop
-make update   # the newest version, data stays
-make test     # the tests on SQLite and PostgreSQL
-make check    # everything to run before a commit
+./vatra create_task project_id=WEB title="First step"
+./vatra wait     # returns when something concerns it
 ```
 
-Run `make` to see all commands. The code and `vendor` stay on your machine, so the editor sees everything.
+And if you would rather say it than click it, there is an [assistant](modules/assistant): "let contributors finish tasks only after a review". It shows the list of changes and makes them after your yes.
 
-Without Docker, with PHP 8.3+ installed:
+## Run it for a team
 
-```sh
-cd backend
-composer install
-vendor/bin/phpunit
-```
+[PostgreSQL and Docker, HTTPS, backups, updates, access](docs/server.md). On every change CI builds this setup, restarts it and restores it from a backup.
 
-To run the tests on PostgreSQL this way, set `DATABASE_URL` to a separate empty database, because the tests wipe it.
+## What is not there yet
+
+Vatra is young. There is no release, so the API may still change. Passwords and single sign-on, attachments, search by text and import from Jira do not exist yet. [The plan](docs/architecture.md#order-of-work).
+
+## Read more
+
+| | |
+| --- | --- |
+| [For agents](docs/agents.md) | From nothing to the first task: MCP, the API or the command line |
+| [Write a module](docs/modules.md) | Connect or automate something, with a small working example to copy |
+| [API](docs/api.md) | Every path, rules and decisions |
+| [Architecture](docs/architecture.md), [decisions](docs/decisions.md) | How it is made and why |
+| [Contributing](CONTRIBUTING.md) | How to run the checks and where things are |
 
 ## License
 
-[AGPL-3.0-or-later](LICENSE)
+[AGPL-3.0-or-later](LICENSE). Use it at home and in a company as you like. If you change it and offer it to others over a network, offer them your changes too.

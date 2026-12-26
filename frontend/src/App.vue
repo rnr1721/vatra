@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch, watchEffect } from 'vue'
 import Board from './Board.vue'
 import Join from './Join.vue'
 import MyAccess from './MyAccess.vue'
@@ -17,6 +17,12 @@ const mayCreate = computed(() => state.managed.length > 0 || state.me?.can_creat
 /** On a narrow screen only one of the two fits. */
 const side = ref<'word' | 'board'>('board')
 watch(() => route.value.settings, () => (side.value = 'board'))
+/** Among twenty tabs a task is found by its name, and a number says that someone waits. */
+watchEffect(() => {
+  const task = route.value.task ? state.tasks.get(route.value.task) : undefined
+  const what = task ? `${task.key} ${task.title}` : route.value.settings ? `${t('settings')}, ${state.project?.name ?? ''}` : state.project?.name
+  document.title = (waiting.value > 0 ? `(${waiting.value}) ` : '') + (what ? `${what} | Vatra` : 'Vatra')
+})
 
 async function enter(): Promise<void> {
   try {
@@ -32,7 +38,7 @@ onMounted(() => { if (state.isSignedIn) void enter() })
   <SignIn v-if="!state.isSignedIn" @done="enter" />
   <div v-else-if="state.me" class="app" :data-side="side">
     <header class="top">
-      <svg class="mark" viewBox="0 0 24 26" aria-hidden="true"><path class="flame" d="M12 1c1 5 7 7 7 14a7 7 0 0 1-14 0c0-3 2-5 3-7 1 2 2 3 3 3 1-3 0-6 1-10z" /><path class="log" d="M3 24.5h18" /></svg>
+      <a class="home" :href="'#/' + (state.project?.id ?? '')" :title="t('backToBoard')" :aria-label="t('backToBoard')" @click="side = 'board'"><svg class="mark" viewBox="0 0 24 26" aria-hidden="true"><path class="flame" d="M12 1c1 5 7 7 7 14a7 7 0 0 1-14 0c0-3 2-5 3-7 1 2 2 3 3 3 1-3 0-6 1-10z" /><path class="log" d="M3 24.5h18" /></svg></a>
       <label v-if="state.project" class="project">
         <span class="hidden">{{ t('project') }}</span>
         <select :value="state.project.id" @change="openProject(($event.target as HTMLSelectElement).value)">

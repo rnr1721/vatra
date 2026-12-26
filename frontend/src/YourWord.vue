@@ -2,6 +2,7 @@
 import type { InboxItem } from './api'
 import Answer from './Answer.vue'
 import Changes from './Changes.vue'
+import Rich from './Rich.vue'
 import { moment, t, tOr } from './i18n'
 import { markRead, news, openTask, state, waiting } from './store'
 
@@ -28,14 +29,14 @@ function look(item: InboxItem): void {
         <p>{{ t('asksToChange', { who: approval.requested_by.name }) }}</p>
         <button class="link" @click="openTask(approval.task.id, approval.project_id)"><span class="key">{{ approval.task.key }}</span> {{ approval.task.title }}</button>
         <Changes :changes="approval.changes" />
-        <blockquote v-if="approval.note">{{ approval.note }}</blockquote>
+        <blockquote v-if="approval.note"><Rich :text="approval.note" /></blockquote>
         <Answer :path="'/approvals/' + approval.id" yes="approve" :who="approval.requested_by.name" />
       </article>
       <article v-for="decision in state.decisions" :key="decision.id">
         <p>{{ t('proposesDecision', { who: decision.proposed_by.name }) }}</p>
         <button v-if="decision.task" class="link" @click="openTask(decision.task.id, decision.project_id)"><span class="key">{{ decision.task.key }}</span> {{ decision.task.title }}</button>
         <p class="what">{{ decision.what }}</p>
-        <p class="why">{{ t('because', { why: decision.why }) }}</p>
+        <p class="why"><Rich :text="t('because', { why: decision.why })" /></p>
         <Answer :path="'/decisions/' + decision.id" yes="accept" :who="decision.proposed_by.name" />
       </article>
     </section>
