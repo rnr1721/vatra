@@ -24,19 +24,19 @@ final readonly class TaskController
     }
 
     /** Tasks of all my projects. With assignee=me this answers "what am I working on". */
-    #[Route('/tasks', methods: ['GET'])]
+    #[Route('/tasks', methods: ['GET'], options: [IndexController::SUMMARY => 'Tasks of all my projects. Filters: assignee (id, me, none), status, status_class, parent (id, none), number. Pages: limit, after.'])]
     public function mine(Request $request, Actor $actor): ApiResponse
     {
         return $this->matching($request, $actor, null);
     }
 
-    #[Route('/projects/{project}/tasks', methods: ['GET'])]
+    #[Route('/projects/{project}/tasks', methods: ['GET'], options: [IndexController::SUMMARY => 'Tasks of one project, with the same filters.'])]
     public function list(Uuid $project, Request $request, Actor $actor): ApiResponse
     {
         return $this->matching($request, $actor, $project);
     }
 
-    #[Route('/projects/{project}/tasks', methods: ['POST'])]
+    #[Route('/projects/{project}/tasks', methods: ['POST'], options: [IndexController::SUMMARY => 'Create a task.'])]
     public function create(Uuid $project, Request $request, Actor $actor): ApiResponse
     {
         $input = Input::of($request, ['title', 'description', 'status_id', 'assignee_id', 'parent_id']);
@@ -52,14 +52,14 @@ final readonly class TaskController
         )), 201);
     }
 
-    #[Route('/tasks/{task}', methods: ['GET'])]
+    #[Route('/tasks/{task}', methods: ['GET'], options: [IndexController::SUMMARY => 'One task.'])]
     public function get(Uuid $task, Actor $actor): ApiResponse
     {
         return new ApiResponse(View::task($this->tasks->get($actor->id(), $task)));
     }
 
     /** Fields that are not sent stay as they are. The version is the one the caller has read. */
-    #[Route('/tasks/{task}', methods: ['PATCH'])]
+    #[Route('/tasks/{task}', methods: ['PATCH'], options: [IndexController::SUMMARY => 'Change a task. Send the version you have read, and a note to say why.'])]
     public function change(Uuid $task, Request $request, Actor $actor): ApiResponse
     {
         $input = Input::of($request, ['version', 'title', 'description', 'status_id', 'assignee_id', 'parent_id', 'note']);

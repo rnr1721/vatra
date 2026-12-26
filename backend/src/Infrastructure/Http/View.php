@@ -19,6 +19,8 @@ use App\Domain\Workspace\WorkspaceMember;
 /** How the core looks from the outside. One place, so the same thing is always described the same way. */
 final class View
 {
+    public const string API = '/api/v1';
+
     /** @return array<string, mixed> */
     public static function actor(Actor $actor): array
     {
@@ -61,6 +63,7 @@ final class View
             'description' => $project->description(),
             'responsible' => $project->responsible(),
             'created_at' => self::time($project->createdAt()),
+            'links' => self::links('/projects/'.$project->id(), ['tasks', 'events', 'statuses', 'members', 'roles']),
         ];
     }
 
@@ -120,6 +123,7 @@ final class View
             'created_by' => self::shortActor($details->createdBy),
             'created_at' => self::time($task->createdAt()),
             'updated_at' => self::time($task->updatedAt()),
+            'links' => self::links('/tasks/'.$task->id(), ['comments', 'events']),
         ];
     }
 
@@ -150,6 +154,18 @@ final class View
             'note' => $event->note(),
             'created_at' => self::time($event->createdAt()),
         ];
+    }
+
+    /**
+     * What else there is about this object, so that nobody has to guess the path.
+     *
+     * @param list<string> $names
+     *
+     * @return array<string, string>
+     */
+    private static function links(string $path, array $names): array
+    {
+        return array_combine($names, array_map(static fn (string $name): string => self::API.$path.'/'.$name, $names));
     }
 
     /**

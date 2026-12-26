@@ -19,7 +19,7 @@ final readonly class CommentController
     {
     }
 
-    #[Route('/tasks/{task}/comments', methods: ['GET'])]
+    #[Route('/tasks/{task}/comments', methods: ['GET'], options: [IndexController::SUMMARY => 'Comments on a task, oldest first.'])]
     public function list(Uuid $task, Request $request, Actor $actor): ApiResponse
     {
         $query = Query::of($request, ['limit', 'after']);
@@ -35,7 +35,7 @@ final readonly class CommentController
         ));
     }
 
-    #[Route('/tasks/{task}/comments', methods: ['POST'])]
+    #[Route('/tasks/{task}/comments', methods: ['POST'], options: [IndexController::SUMMARY => 'Write a comment.'])]
     public function add(Uuid $task, Request $request, Actor $actor): ApiResponse
     {
         $body = Input::of($request, ['body'])->string('body');
@@ -43,7 +43,7 @@ final readonly class CommentController
         return new ApiResponse(View::comment($this->comments->add($actor->id(), $task, $body), $actor), 201);
     }
 
-    #[Route('/comments/{comment}', methods: ['PATCH'])]
+    #[Route('/comments/{comment}', methods: ['PATCH'], options: [IndexController::SUMMARY => 'Edit my own comment.'])]
     public function edit(Uuid $comment, Request $request, Actor $actor): ApiResponse
     {
         $body = Input::of($request, ['body'])->string('body');

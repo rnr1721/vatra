@@ -19,5 +19,8 @@ interface ActorRepository
      */
     public function findMany(array $ids): array;
 
+    /** @return list<Actor> in the order they appeared */
+    public function all(): array;
+
     public function isEmpty(): bool;
 }

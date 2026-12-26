@@ -24,13 +24,13 @@ final readonly class WorkspaceController
     ) {
     }
 
-    #[Route('', methods: ['GET'])]
+    #[Route('', methods: ['GET'], options: [IndexController::SUMMARY => 'My workspaces.'])]
     public function list(Actor $actor): ApiResponse
     {
         return new ApiResponse(View::items(array_map(View::workspace(...), $this->repository->ofActor($actor->id()))));
     }
 
-    #[Route('', methods: ['POST'])]
+    #[Route('', methods: ['POST'], options: [IndexController::SUMMARY => 'Create a workspace, if the server allows me to.'])]
     public function create(Request $request, Actor $actor): ApiResponse
     {
         $input = Input::of($request, ['name']);
@@ -38,13 +38,13 @@ final readonly class WorkspaceController
         return new ApiResponse(View::workspace($this->workspaces->create($actor, $input->string('name'))), 201);
     }
 
-    #[Route('/{workspace}', methods: ['GET'])]
+    #[Route('/{workspace}', methods: ['GET'], options: [IndexController::SUMMARY => 'One workspace.'])]
     public function get(Uuid $workspace, Actor $actor): ApiResponse
     {
         return new ApiResponse(View::workspace($this->workspaces->get($actor->id(), $workspace)));
     }
 
-    #[Route('/{workspace}', methods: ['PATCH'])]
+    #[Route('/{workspace}', methods: ['PATCH'], options: [IndexController::SUMMARY => 'Rename a workspace.'])]
     public function rename(Uuid $workspace, Request $request, Actor $actor): ApiResponse
     {
         $input = Input::of($request, ['name']);
@@ -52,7 +52,7 @@ final readonly class WorkspaceController
         return new ApiResponse(View::workspace($this->workspaces->rename($actor->id(), $workspace, $input->string('name'))));
     }
 
-    #[Route('/{workspace}/members', methods: ['GET'])]
+    #[Route('/{workspace}/members', methods: ['GET'], options: [IndexController::SUMMARY => 'Members of a workspace.'])]
     public function members(Uuid $workspace, Actor $actor): ApiResponse
     {
         $members = $this->workspaces->members($actor->id(), $workspace);
@@ -64,7 +64,7 @@ final readonly class WorkspaceController
         )));
     }
 
-    #[Route('/{workspace}/members', defaults: [IdempotencyListener::SECRET => 'token'], methods: ['POST'])]
+    #[Route('/{workspace}/members', defaults: [IdempotencyListener::SECRET => 'token'], methods: ['POST'], options: [IndexController::SUMMARY => 'Create a new actor. The token is shown only in this answer.'])]
     public function addMember(Uuid $workspace, Request $request, Actor $actor): ApiResponse
     {
         $input = Input::of($request, ['name', 'label', 'manager']);
@@ -80,7 +80,7 @@ final readonly class WorkspaceController
         return new ApiResponse([...View::workspaceMember($new->member, $new->actor), 'token' => $new->token->plain], 201);
     }
 
-    #[Route('/{workspace}/members/{member}', methods: ['PATCH'])]
+    #[Route('/{workspace}/members/{member}', methods: ['PATCH'], options: [IndexController::SUMMARY => 'Make a member a manager or not.'])]
     public function changeMember(Uuid $workspace, Uuid $member, Request $request, Actor $actor): ApiResponse
     {
         $input = Input::of($request, ['manager']);
@@ -89,7 +89,7 @@ final readonly class WorkspaceController
         return new ApiResponse(View::workspaceMember($changed, $this->actors->findMany([$member])[$member->value]));
     }
 
-    #[Route('/{workspace}/members/{member}', methods: ['DELETE'])]
+    #[Route('/{workspace}/members/{member}', methods: ['DELETE'], options: [IndexController::SUMMARY => 'Remove a member or leave.'])]
     public function removeMember(Uuid $workspace, Uuid $member, Actor $actor): Response
     {
         $this->workspaces->removeMember($actor->id(), $workspace, $member);

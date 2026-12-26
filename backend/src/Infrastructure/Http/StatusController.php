@@ -19,13 +19,13 @@ final readonly class StatusController
     {
     }
 
-    #[Route('', methods: ['GET'])]
+    #[Route('', methods: ['GET'], options: [IndexController::SUMMARY => 'Statuses of a project in the order of its workflow.'])]
     public function list(Uuid $project, Actor $actor): ApiResponse
     {
         return new ApiResponse(View::items(array_map(View::status(...), $this->workflows->statuses($actor->id(), $project))));
     }
 
-    #[Route('', methods: ['POST'])]
+    #[Route('', methods: ['POST'], options: [IndexController::SUMMARY => 'Add a status.'])]
     public function add(Uuid $project, Request $request, Actor $actor): ApiResponse
     {
         $input = Input::of($request, ['name', 'class', 'position']);
@@ -40,7 +40,7 @@ final readonly class StatusController
     }
 
     /** Fields that are not sent stay as they are. */
-    #[Route('/{status}', methods: ['PATCH'])]
+    #[Route('/{status}', methods: ['PATCH'], options: [IndexController::SUMMARY => 'Rename, reorder or change the class of a status.'])]
     public function change(Uuid $project, Uuid $status, Request $request, Actor $actor): ApiResponse
     {
         $input = Input::of($request, ['name', 'class', 'position']);
@@ -55,7 +55,7 @@ final readonly class StatusController
         )));
     }
 
-    #[Route('/{status}', methods: ['DELETE'])]
+    #[Route('/{status}', methods: ['DELETE'], options: [IndexController::SUMMARY => 'Delete a status. Its tasks go to ?replace_with=<status id>.'])]
     public function remove(Uuid $project, Uuid $status, Request $request, Actor $actor): Response
     {
         $this->workflows->remove($actor->id(), $project, $status, Query::of($request, ['replace_with'])->uuid('replace_with'));

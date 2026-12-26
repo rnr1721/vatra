@@ -35,6 +35,11 @@ final readonly class DoctrineActorRepository implements ActorRepository
         return $actors;
     }
 
+    public function all(): array
+    {
+        return $this->em->getRepository(Actor::class)->findBy([], ['createdAt' => 'ASC', 'id' => 'ASC']);
+    }
+
     public function isEmpty(): bool
     {
         return 0 === $this->em->getRepository(Actor::class)->count([]);
