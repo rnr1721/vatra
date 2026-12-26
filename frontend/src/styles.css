@@ -176,6 +176,52 @@ dialog form { display: grid; gap: 12px; }
 .toast { padding: 11px 16px; border-radius: 4px; background: var(--spruce); color: var(--mist); overflow-wrap: anywhere; }
 .toast.bad { background: var(--berry); color: light-dark(#fff, #33000a); }
 
+.settings { overflow-y: auto; padding: 20px 24px 60px; }
+.narrow { max-width: 720px; }
+.back { color: var(--moss); text-underline-offset: 3px; display: inline-block; margin-bottom: 8px; }
+.settings .views { margin: 16px 0 20px; flex-wrap: wrap; gap: 0 20px; }
+a.quiet { text-decoration: none; }
+.views a { padding: 6px 0; margin-bottom: -1px; color: var(--moss); text-decoration: none; border-bottom: 2px solid transparent; font-weight: 620; font-variation-settings: 'FLAR' 100; }
+.views a:hover, .views a[aria-current] { color: var(--spruce); }
+.views a[aria-current] { border-color: var(--spruce); }
+.settings section + section { margin-top: 40px; }
+.settings h3 { margin: 20px 0 0; font-size: 15px; font-weight: 560; }
+.lead { margin-bottom: 12px; max-width: 62ch; }
+.rows > li { display: grid; gap: 10px; justify-items: start; padding: 16px 0; border-bottom: 1px solid var(--frost); }
+.rows > li > *, .options { width: 100%; }
+.rows > li > .quiet { width: auto; padding: 2px 0; }
+.name { font-weight: 560; overflow-wrap: anywhere; }
+.name .hint { font-weight: 400; margin-left: 6px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.checks.tall { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.line > .live { flex: 1 1 200px; }
+.line > select { width: auto; }
+.line > .quiet { padding: 2px 0; }
+.line > .sure { flex-basis: 100%; }
+.live > .hint { display: block; margin-top: 3px; }
+.order { display: inline-flex; gap: 2px; }
+.order button { width: 32px; height: 32px; text-align: center; border-radius: 4px; }
+.order button:hover:not(:disabled) { background: var(--frost); }
+.order button:disabled { opacity: .3; }
+.sure { display: grid; gap: 8px; padding-left: 12px; border-left: 2px solid var(--berry); }
+.adding.rule, form.adding { display: grid; gap: 12px; justify-items: start; }
+.settings .rows + .adding { margin-top: 32px; padding: 0; }
+form.adding > label:not(.check), form.adding > fieldset, form.adding > .pair { width: 100%; }
+.adding legend, .options legend { color: var(--moss); margin-bottom: 4px; padding: 0; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 16px; }
+.made { display: grid; gap: 12px; margin-top: 16px; padding: 14px 16px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--moss); }
+.made .plain { flex: none; }
+.options li { padding: 3px 0; }
+.options > .hint { margin-top: 6px; }
+.options .inline { max-width: 340px; margin-top: 8px; }
+.facts-list { display: grid; grid-template-columns: max-content 1fr; gap: 2px 16px; }
+.facts-list dt { color: var(--moss); }
+.facts-list dd { overflow-wrap: anywhere; }
+.acts { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.acts > .sure { flex-basis: 100%; }
+.stack { display: grid; gap: 16px; }
+
 @media (max-width: 860px) {
   .app { grid-template: auto auto 1fr / 100%; }
   .top { padding: 6px 16px; gap: 6px 14px; flex-wrap: wrap; }
@@ -193,6 +239,8 @@ dialog form { display: grid; gap: 12px; }
   .board h1 { display: none; }
   .columns { overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px; padding: 0 16px; scroll-padding: 16px; }
   .columns > section { flex: 0 0 84vw; scroll-snap-align: start; overflow-y: auto; }
+  .settings { padding: 14px 16px 60px; }
+  .checks.tall { grid-template-columns: 1fr; }
   .panel { padding: 16px 16px 60px; border: 0; }
   .close { right: 16px; top: 10px; }
   input:not([type='checkbox']), textarea, select { font-size: 16px; } /* Otherwise iOS zooms the page in. */

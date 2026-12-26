@@ -140,7 +140,7 @@ Each step ends with working code and tests.
 - [x] Invitations, limits for actors, own tokens
 - [x] Notifications as the first external module
 - [x] Web board: projects, tasks, decisions, approvals, inbox
-- [ ] Web board: people, roles, rules, statuses and fields
+- [x] Web board: people, roles, rules, statuses and fields
 - [ ] Import from Jira: dry run, repeat without duplicates, a list of everything that was not transferred
 - [ ] Move from SQLite to PostgreSQL and the five checks above
 

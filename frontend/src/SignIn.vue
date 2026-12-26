@@ -1,22 +1,28 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { ApiError, type Me, get, keepToken, post } from './api'
+import { refusal, route } from './store'
 import { type Language, language, languages, setLanguage, t } from './i18n'
 
 const emit = defineEmits<{ done: [] }>()
-const way = ref<'token' | 'invitation' | 'saved'>('token')
+const way = ref<'token' | 'invitation' | 'saved'>(route.value.invitation ? 'invitation' : 'token')
 const token = ref('')
-const code = ref('')
+const code = ref(route.value.invitation ?? '')
 const name = ref('')
 const remember = ref(true)
 const problem = ref('')
 const isBusy = ref(false)
 const isCopied = ref(false)
 
+// The link may be opened in a window that is already here.
+watch(() => route.value.invitation, (invitation) => {
+  if (invitation) [way.value, code.value] = ['invitation', invitation]
+})
+
 function explain(error: unknown): string {
   if (!(error instanceof ApiError)) return String(error)
   if (error.status === 401) return t('wrongToken')
-  return error.code === 'offline' ? t('offline') : error.message
+  return error.code === 'offline' ? t('offline') : refusal(error)
 }
 
 async function signIn(): Promise<void> {
@@ -41,6 +47,7 @@ async function join(): Promise<void> {
   try {
     token.value = (await post<{ token: string }>('/invitations/accept', { code: code.value.trim(), name: name.value })).token
     way.value = 'saved'
+    location.hash = '' // The invitation has been used.
   } catch (error) {
     problem.value = explain(error)
   } finally {

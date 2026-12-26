@@ -2,7 +2,7 @@
 import { onMounted, ref, watch } from 'vue'
 import { ApiError, type Project, post } from './api'
 import { t } from './i18n'
-import { openProject, start, state } from './store'
+import { openProject, refusal, start, state } from './store'
 
 const emit = defineEmits<{ close: [] }>()
 const dialog = ref<HTMLDialogElement>()
@@ -24,7 +24,7 @@ async function create(): Promise<void> {
     await start()
     emit('close')
   } catch (error) {
-    problem.value = error instanceof ApiError && error.code !== 'offline' ? error.message : t('offline')
+    problem.value = error instanceof ApiError && error.code !== 'offline' ? refusal(error) : t('offline')
   }
 }
 </script>
