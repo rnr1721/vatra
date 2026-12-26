@@ -141,18 +141,18 @@ Each step ends with working code and tests.
 - [x] Notifications as the first external module
 - [x] Web board: projects, tasks, decisions, approvals, inbox
 - [x] Web board: people, roles, rules, statuses and fields
-- [ ] An assistant that sets up a project by words, as a module
+- [x] An assistant that sets up a project by words, as a module
 - [ ] Import from Jira: dry run, repeat without duplicates, a list of everything that was not transferred
 - [ ] Move from SQLite to PostgreSQL and the five checks above
 
-## An assistant that sets things up
+## The assistant
 
-"Let contributors finish tasks only after a review, and add a status for testing" is easier to say than to click. So one of the next modules is an assistant. It is not a part of the core and gets no special rights:
+"Let contributors finish tasks only after a review, and add a status for testing" is easier to say than to click. The [assistant](../modules/assistant) does this. It is a module and not a part of the core:
 
-- It is a participant with a role, and it can do only what that role allows. The journal shows what it has done.
-- It works with the same tools that MCP gives to every agent, so it needs no abilities of its own.
-- Before it changes the settings, it shows the list of what it is going to do, and does it only after a yes. Changing roles and rules by mistake is worse than doing nothing.
-- The same module can be a tool instead: asked to summarise a discussion or suggest a description, it gives a text to whoever asked and changes nothing.
+- It is a participant with a role, and the journal shows what it has done.
+- Before it changes something, it shows the list, written by the program and not by the model, and waits for a yes.
+- It does only what whoever asks could do without it. Otherwise an assistant with a strong role would be a back door for everyone who can write a comment. This is checked by code, before the list is shown and after the yes.
+- It can be just a tool as well: asked to summarise a discussion, it answers and changes nothing.
 - Models and their keys live in the module. Without it, or when the provider is down, Vatra works as before.
 
 ## Later

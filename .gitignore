@@ -4,7 +4,7 @@
 /backend/phpunit.xml
 /frontend/node_modules/
 /modules/*/config.json
-/modules/*/config.json.state*
+/modules/*/config.json.*
 
 /modules/example/example.json*
 /.env

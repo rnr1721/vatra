@@ -1,0 +1,12 @@
+{
+  "vatra": "http://127.0.0.1:8000",
+  "name": "Assistant",
+  "every_seconds": 5,
+  "answers_per_hour": 10,
+  "model": {
+    "provider": "deepseek",
+    "model": "deepseek-v4-pro",
+    "api_key": "sk-…",
+    "extra": {}
+  }
+}

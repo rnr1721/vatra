@@ -108,6 +108,9 @@ jobs:
       - name: The example module joins by an invitation and reacts
         run: bash modules/example/check.sh access.json
 
+      - name: The assistant asks for a yes and goes around nothing
+        run: php modules/assistant/tests/run.php access.json
+
   # Every promise of docs/server.md: start, restart, backup, restore on a clean machine.
   server:
     runs-on: ubuntu-latest
