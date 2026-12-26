@@ -111,7 +111,8 @@ final readonly class ToolCaller
     /** @param array<string, mixed>|null $body */
     private function send(Actor $actor, string $method, string $uri, ?array $body, ?string $key): Response
     {
-        $request = Request::create($uri, $method, content: null === $body ? null : json_encode((object) $body, \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION));
+        // Never null: Symfony would then read the body of the outer request, the whole JSON-RPC message.
+        $request = Request::create($uri, $method, content: null === $body ? '' : json_encode((object) $body, \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION));
         if (null !== $key) {
             $request->headers->set(IdempotencyListener::HEADER, $key);
         }
