@@ -1,6 +1,8 @@
 import { ref } from 'vue'
+import * as settings from './settings/words'
 
 const en = {
+  ...settings.en,
   signIn: 'Sign in',
   signInHint: 'Paste your token. It was shown when Vatra started for the first time, or when you accepted an invitation.',
   token: 'Token',
@@ -122,6 +124,7 @@ export type Key = keyof typeof en
 type Words = Record<Key, string>
 
 const uk: Words = {
+  ...settings.uk,
   signIn: 'Увійти',
   signInHint: 'Встав свій токен. Його показали, коли Vatra запустилась уперше або під час входу за запрошенням.',
   token: 'Токен',
@@ -240,6 +243,7 @@ const uk: Words = {
 }
 
 const ru: Words = {
+  ...settings.ru,
   signIn: 'Войти',
   signInHint: 'Вставь свой токен. Его показали, когда Vatra запустилась впервые или при входе по приглашению.',
   token: 'Токен',
@@ -378,9 +382,11 @@ export function t(key: Key, values: Record<string, string> = {}): string {
   return all[language.value][key].replace(/\{(\w+)\}/g, (_, name: string) => values[name] ?? '')
 }
 
+export const isKnown = (key: string): key is Key => key in en
+
 /** For names that come from the server: a newer Vatra may know more of them than this page. */
 export function tOr(key: string, otherwise: Key, values: Record<string, string> = {}): string {
-  return t((key in en ? key : otherwise) as Key, values)
+  return t(isKnown(key) ? key : otherwise, values)
 }
 
 /** A calendar day, "2026-12-31". Read as local, otherwise west of Greenwich it would be the day before. */

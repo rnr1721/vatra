@@ -19,11 +19,20 @@ async function window_(token, options = {}) {
   const page = await context.newPage()
   page.setDefaultTimeout(12000)
   page.on('pageerror', (e) => problems.push(String(e)))
-  page.on('console', (m) => { if (m.type() === 'error' && !/status of (401|403|409|422)|ERR_INTERNET_DISCONNECTED/.test(m.text())) problems.push(m.text()) })
+  page.on('console', (m) => { if (m.type() === 'error' && !/status of (401|403|404|409|422)|ERR_INTERNET_DISCONNECTED/.test(m.text())) problems.push(m.text()) })
   await page.goto(site)
   return page
 }
 const column = (page, name) => page.locator('.columns > section').filter({ has: page.locator('h2', { hasText: name }) })
+const names = async (what) => (await api(access.token, 'GET', `/projects/${project}/${what}`)).items.map((i) => i.name)
+const options = async (key) => (await api(access.token, 'GET', `/projects/${project}/fields`)).items.find((f) => f.key === key).options
+async function until(check) {
+  for (let i = 0; i < 40; i++) {
+    if (await check()) return
+    await new Promise((resolve) => setTimeout(resolve, 200))
+  }
+  assert.fail('did not happen: ' + check)
+}
 const step = (text) => console.log('  ' + text)
 
 // Someone comes for the first time
@@ -41,26 +50,106 @@ await owner.getByRole('dialog').getByRole('button', { name: 'Create project' }).
 await owner.getByRole('heading', { name: 'Bike shop' }).waitFor()
 step('signs in and creates a project')
 
-// Someone else joins by an invitation and gets a place in the project
-const code = (await api(access.token, 'POST', `/workspaces/${access.workspace.id}/invitations`, {})).code
+// Someone else joins by a link and gets a place in the project. All of it with the mouse.
+const row = (page, name) => page.locator('.rows > li').filter({ hasText: name })
+await owner.getByRole('link', { name: 'Settings' }).click()
+await owner.getByLabel('For whom').fill('Ada, tests')
+await owner.getByRole('button', { name: 'Create an invitation' }).click()
+const link = await owner.getByLabel('Send this link').inputValue()
+await row(owner, 'Ada, tests').waitFor()
+let asked = 0
+const count = () => asked++
+owner.on('request', count)
+await owner.waitForTimeout(5500)
+owner.off('request', count)
+assert.ok(asked < 25, `an open page asks a little, not ${asked} times in 5 seconds`)
 const ada = await window_(null)
-await ada.getByRole('button', { name: 'I have an invitation' }).click()
-await ada.getByLabel('Invitation code').fill(code)
+await ada.goto(link)
 await ada.getByLabel('Your name').fill('Ada')
 await ada.getByRole('button', { name: 'Join' }).click()
 const adaToken = await ada.getByLabel('This is your token').inputValue()
 await ada.getByRole('button', { name: 'I have saved it' }).click()
 await ada.getByText('You are not in any project yet').waitFor()
-const project = (await api(access.token, 'GET', '/projects')).items[0].id
-const roles = Object.fromEntries((await api(access.token, 'GET', `/projects/${project}/roles`)).items.map((r) => [r.name, r.id]))
-const adaId = (await api(adaToken, 'GET', '/me')).id
-await api(access.token, 'PUT', `/projects/${project}/members/${adaId}`, { role_ids: [roles.Contributor] })
-const reviewer = (await api(access.token, 'POST', `/projects/${project}/roles`, { name: 'Reviewer', permissions: [] })).id
-await api(access.token, 'PUT', `/projects/${project}/members/${access.actor.id}`, { role_ids: [roles.Owner, reviewer] })
-await api(access.token, 'POST', `/projects/${project}/rules`, { name: 'Review', effect: 'approval', approver_role_id: reviewer, by_role_ids: [roles.Contributor], becomes: { status_class: 'done' } })
-await ada.reload()
+const everyone = owner.locator('section').filter({ hasText: 'Everyone in' })
+await row(everyone, 'Ada').getByText('not in this project').waitFor()
+await row(everyone, 'Ada').getByRole('button', { name: 'Add to the project' }).click()
 await ada.getByRole('heading', { name: 'Bike shop' }).waitFor()
-step('joins by an invitation')
+const project = (await api(access.token, 'GET', '/projects')).items[0].id
+step('invites someone, and they are in the project without reloading')
+
+// A role and a rule
+await owner.getByRole('link', { name: 'Roles' }).click()
+await owner.getByLabel('Name of the role').last().fill('Reviewer')
+await owner.getByRole('button', { name: 'Add', exact: true }).click()
+await owner.locator('[data-name=Reviewer]').waitFor()
+await owner.getByRole('link', { name: 'Rules' }).click()
+await owner.getByRole('button', { name: 'New rule' }).click()
+await owner.getByLabel('Status').selectOption('any status "Done"')
+await owner.getByRole('group', { name: 'Whose changes' }).getByLabel('Contributor').check()
+await owner.getByLabel('Whose approval').selectOption('Reviewer')
+assert.equal(await owner.getByLabel('Name, people see').inputValue(), 'a task moves to any status "Done"')
+await owner.getByLabel('Name, people see').fill('Review')
+await owner.getByRole('button', { name: 'Save' }).click()
+await owner.getByText('there is no one to approve').waitFor()
+await owner.getByRole('link', { name: 'People' }).click()
+const me = owner.locator('.settings section').first().locator('li').filter({ hasText: 'Leave the project' })
+await me.getByRole('checkbox', { name: 'Reviewer' }).check()
+await owner.getByText('Saved').waitFor()
+await me.getByRole('checkbox', { name: 'Owner' }).click()
+await owner.getByText('At least one member must be able to do everything').waitFor()
+await until(() => me.getByRole('checkbox', { name: 'Owner' }).isChecked()) // A refused change is not shown as done.
+await owner.getByRole('link', { name: 'Rules' }).click()
+await owner.getByText('It needs approval of the role "Reviewer"').waitFor()
+assert.equal(await owner.getByText('there is no one to approve').count(), 0)
+const [rule] = (await api(access.token, 'GET', `/projects/${project}/rules`)).items
+assert.deepEqual([rule.effect, rule.becomes, rule.by_role_ids.length, rule.own_approval], ['approval', { status_class: 'done' }, 1, true])
+await owner.getByRole('button', { name: 'Edit' }).click()
+await owner.getByLabel('Name, people see').fill('Review of everything')
+await owner.getByRole('button', { name: 'Save' }).click()
+await owner.locator('[data-name="Review of everything"]').waitFor()
+assert.deepEqual((await api(access.token, 'GET', `/projects/${project}/rules`)).items[0].becomes, { status_class: 'done' }, 'a condition nobody touched stays')
+step('makes a role and a rule')
+
+// Statuses and fields
+await owner.getByRole('link', { name: 'Statuses' }).click()
+await owner.getByLabel('Name of the status').last().fill('Testing')
+await owner.getByRole('button', { name: 'Add', exact: true }).click()
+await owner.locator('[data-name=Testing]').waitFor()
+assert.deepEqual(await names('statuses'), ['To do', 'In progress', 'Testing', 'Done'])
+await owner.getByRole('button', { name: 'Move "Testing" up' }).click()
+await until(async () => (await names('statuses'))[1] === 'Testing')
+const testing = owner.locator('[data-name=Testing]')
+await testing.getByRole('textbox').fill('Check')
+await testing.getByRole('textbox').press('Enter')
+await column(ada, 'Check').waitFor()
+await owner.getByRole('button', { name: 'Delete the status "Check"' }).click()
+await owner.getByRole('button', { name: 'Delete', exact: true }).first().click()
+await owner.locator('[data-name=Check]').waitFor({ state: 'detached' })
+await column(ada, 'Check').waitFor({ state: 'detached' })
+await owner.getByRole('link', { name: 'Fields' }).click()
+const priority = owner.locator('[data-name=Priority]')
+await priority.getByLabel('New option').fill('Fire')
+await priority.getByRole('button', { name: 'Add' }).click()
+await priority.getByRole('button', { name: 'Move "Fire" up' }).waitFor()
+await priority.getByLabel('Option', { exact: true }).last().fill('Fire!')
+await priority.getByLabel('Option', { exact: true }).last().press('Enter')
+await owner.getByRole('button', { name: 'Delete the option "Fire!"' }).click()
+await priority.getByRole('button', { name: 'Delete', exact: true }).first().click()
+await until(async () => !(await options('priority')).includes('Fire!'))
+assert.ok(!(await options('priority')).includes('Fire'))
+await owner.getByLabel('Name of the field').last().fill('Место')
+assert.match(await owner.getByLabel('Key for programs').inputValue(), /^field_\d+$/)
+await owner.getByLabel('Name of the field').last().fill('Sprint 1')
+await owner.getByRole('button', { name: 'Add', exact: true }).last().click()
+await owner.locator('[data-name="Sprint 1"]').waitFor()
+assert.ok((await api(access.token, 'GET', `/projects/${project}/fields`)).items.some((f) => f.key === 'sprint_1' && f.type === 'text'))
+await ada.getByRole('link', { name: 'Settings' }).click()
+await ada.getByRole('link', { name: 'Fields' }).click()
+await ada.getByText('You can look here but not change').waitFor()
+assert.equal(await ada.locator('.settings').locator('input:enabled, button:enabled').count(), 0)
+await ada.getByRole('link', { name: 'To the board' }).click()
+await owner.getByRole('link', { name: 'To the board' }).click()
+step('changes statuses and fields, and a contributor only looks')
 
 // A task appears in the other window by itself, and dangerous text stays a text
 const nasty = 'Pay by card <img src=x onerror=alert(1)>'
@@ -170,11 +259,34 @@ await column(ada, 'To do').getByText('While you were away').waitFor()
 await ada.getByText('No connection to Vatra').waitFor({ state: 'detached' })
 step('survives a lost connection')
 
+// Someone who is already here opens an invitation
+const second = await api(access.token, 'POST', `/workspaces/${access.workspace.id}/invitations`, {})
+await ada.goto(`${site}/#/join/${second.code}`)
+await ada.getByText('Join as Ada?').waitFor()
+await ada.getByRole('button', { name: 'Join' }).click()
+await ada.getByRole('dialog').getByText('You are already here').waitFor()
+await ada.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+await ada.getByRole('heading', { name: 'Bike shop' }).waitFor()
+step('opens an invitation while signed in')
+
+// Someone is removed while they look
+await owner.getByRole('link', { name: 'Settings' }).click()
+await row(owner.locator('.settings section').first(), 'Ada').getByRole('button', { name: 'Remove from the project' }).click()
+await row(owner.locator('.settings section').first(), 'Ada').getByRole('button', { name: 'Remove from the project' }).click()
+await ada.getByText('You are not in any project yet').waitFor()
+step('leaves when removed')
+
 // A telephone
 const phone = await window_(access.token, { viewport: { width: 360, height: 700 }, hasTouch: true, isMobile: true, locale: 'uk-UA' })
 await phone.getByRole('button', { name: 'Чекають на тебе' }).click()
 await phone.getByText('Ніхто на тебе не чекає.').waitFor()
 assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 360)
+for (const page of ['people', 'roles', 'rules', 'statuses', 'fields', 'project']) {
+  await phone.goto(`${site}/#/${project}/settings/${page}`)
+  await phone.locator('.settings .views').waitFor()
+  await phone.waitForTimeout(300)
+  assert.ok(await phone.evaluate(() => { const s = document.querySelector('.settings'); return s.scrollWidth <= s.clientWidth && document.documentElement.scrollWidth === 360 }), page + ' fits')
+}
 step('fits a telephone and speaks Ukrainian')
 
 assert.deepEqual(problems, [])

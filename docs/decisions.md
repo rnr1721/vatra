@@ -61,3 +61,5 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 55 | The built board is kept in the repository, and CI checks that it matches the code | Running Vatra needs only PHP |
 | 56 | The board follows the journal by number instead of a permanent connection | It misses nothing after a break, and works on any hosting |
 | 57 | The flame colour means only "someone waits for you" | A colour that is everywhere says nothing |
+| 58 | Everyone in a project sees its settings, even if they may not change them | A rule that stops someone must not be a secret |
+| 59 | The code of an invitation stands after # in the link | A browser does not send that part, so the code stays out of the logs of servers and proxies |

@@ -75,7 +75,7 @@ By default the server listens on 127.0.0.1 only. Put an HTTPS proxy in front of 
 
 Open `http://127.0.0.1:8000` in a browser and sign in with the token. The left side shows what waits for your word and what is new for you, the rest is the board of the project. It updates by itself. English, Ukrainian and Russian.
 
-People, roles, rules, statuses and fields are set up through the API so far.
+"Settings" next to the name of the project is for people, roles, rules, statuses and fields. To let someone in, create an invitation there and send them the link. Then give them a role.
 
 ## API
 

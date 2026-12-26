@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import Board from './Board.vue'
+import Join from './Join.vue'
 import NewProject from './NewProject.vue'
+import Settings from './settings/Settings.vue'
 import SignIn from './SignIn.vue'
 import TaskPanel from './TaskPanel.vue'
 import YourWord from './YourWord.vue'
@@ -11,6 +13,7 @@ import { complain, openProject, route, signOut, start, state, toast, waiting } f
 const isCreating = ref(false)
 /** On a narrow screen only one of the two fits. */
 const side = ref<'word' | 'board'>('board')
+watch(() => route.value.settings, () => (side.value = 'board'))
 
 async function enter(): Promise<void> {
   try {
@@ -34,8 +37,9 @@ onMounted(() => { if (state.isSignedIn) void enter() })
         </select>
       </label>
       <button v-if="state.project && state.workspaces.length > 0" class="quiet" @click="isCreating = true">{{ t('newProject') }}</button>
+      <a v-if="state.project" class="quiet" :href="`#/${state.project.id}/settings/people`">{{ t('settings') }}</a>
       <span class="gap" />
-      <label v-if="state.project" class="check"><input v-model="state.onlyMine" type="checkbox"> {{ t('onlyMine') }}</label>
+      <label v-if="state.project && !route.settings" class="check"><input v-model="state.onlyMine" type="checkbox"> {{ t('onlyMine') }}</label>
       <label class="language">
         <span class="hidden">{{ t('language') }}</span>
         <select :value="language" @change="setLanguage(($event.target as HTMLSelectElement).value as Language)">
@@ -52,7 +56,8 @@ onMounted(() => { if (state.isSignedIn) void enter() })
     </nav>
 
     <YourWord class="left" />
-    <Board v-if="state.project" class="right" />
+    <Settings v-if="state.project && route.settings" class="right" />
+    <Board v-else-if="state.project" class="right" />
     <main v-else-if="!state.isLoading" class="right alone">
       <h1>{{ t('noProjects') }}</h1>
       <p>{{ state.workspaces.length > 0 ? t('noProjectsHint') : t('noProjectsCannot') }}</p>
@@ -60,6 +65,7 @@ onMounted(() => { if (state.isSignedIn) void enter() })
     </main>
 
     <TaskPanel v-if="route.task && state.project" :id="route.task" :key="route.task" />
+    <Join v-if="route.invitation" />
     <NewProject v-if="isCreating" @close="isCreating = false" />
   </div>
   <div class="toasts" role="status">

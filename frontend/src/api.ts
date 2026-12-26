@@ -9,6 +9,7 @@ export interface Project {
   key: string
   name: string
   description: string | null
+  responsible: string | null
   last_event: number
   my_permissions: string[]
 }
@@ -17,7 +18,21 @@ export interface Status { id: string; name: string; class: StatusClass; position
 export type FieldType = 'text' | 'number' | 'date' | 'choice' | 'tags'
 export type FieldValue = string | number | string[] | null
 export interface Field { id: string; key: string; name: string; type: FieldType; description: string | null; options: string[] | null }
-export interface Member { actor: Person }
+export interface Member { actor: Person; role_ids: string[] }
+export interface Colleague { actor: Person; manager: boolean }
+export interface Invitation { id: string; note: string | null; manager: boolean; expires_at: string }
+export interface Role { id: string; name: string; permissions: string[] }
+export interface Condition { status_id?: string; status_class?: StatusClass; fields?: Record<string, string | number> }
+export interface Rule {
+  id: string
+  name: string
+  effect: 'approval' | 'deny'
+  approver_role_id: string | null
+  own_approval: boolean
+  by_role_ids: string[]
+  becomes: Condition
+  changed: string[]
+}
 export interface Task {
   id: string
   key: string

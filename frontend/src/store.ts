@@ -3,7 +3,7 @@ import {
   ApiError, type Approval, type Change, type Decision, type Field, type InboxItem, type JournalEvent, type Me, type Member,
   type Page, type Project, type Status, type Task, type Workspace, get, getAll, hasToken, keepToken, post, request,
 } from './api'
-import { day, language, t } from './i18n'
+import { day, isKnown, language, t } from './i18n'
 
 const DONE_AT_ONCE = 30
 const EVERY = 5000
@@ -47,18 +47,27 @@ export function complain(error: unknown): void {
       state.isOffline = true
       return
     }
-    say(error.message, true)
+    say(refusal(error), true)
   } else {
     console.error(error)
     say(String(error), true)
   }
 }
 
+/** The server explains refusals in English. Common ones are said in the language of the person. */
+export function refusal(error: ApiError): string {
+  const key = 'error.' + error.code
+  return isKnown(key) ? t(key, { name: /"(.+)"/.exec(error.message)?.[1] ?? '' }) : error.message
+}
+
 // The address says what is open, so a link to a task can be sent to someone else.
 export const route = shallowRef(readRoute())
-function readRoute(): { project: string | null; task: string | null } {
-  const [, project, task] = location.hash.split('/')
-  return { project: project || null, task: task || null }
+function readRoute(): { project: string | null; task: string | null; settings: string | null; invitation: string | null } {
+  const [, first, second, third] = location.hash.split('/')
+  const nothing = { project: null, task: null, settings: null, invitation: null }
+  if (first === 'join') return { ...nothing, invitation: second || null }
+  if (second === 'settings') return { ...nothing, project: first || null, settings: third || 'people' }
+  return { ...nothing, project: first || null, task: second || null }
 }
 window.addEventListener('hashchange', () => {
   route.value = readRoute()
@@ -96,15 +105,18 @@ function urgency(task: Task): number {
 export async function start(): Promise<void> {
   state.isLoading = true
   try {
-    ;[state.me, state.workspaces, state.projects] = await Promise.all([
-      get<Me>('/me'), get<Page<Workspace>>('/workspaces').then((p) => p.items), get<Page<Project>>('/projects').then((p) => p.items),
-    ])
+    await Promise.all([get<Me>('/me').then((me) => (state.me = me)), readProjects()])
     state.isSignedIn = true
     await Promise.all([followRoute(), readMine()])
   } finally {
     state.isLoading = false
   }
   schedule()
+}
+
+async function readProjects(): Promise<void> {
+  const [workspaces, projects] = await Promise.all([get<Page<Workspace>>('/workspaces'), get<Page<Project>>('/projects')])
+  Object.assign(state, { workspaces: workspaces.items, projects: projects.items })
 }
 
 export function signOut(): void {
@@ -114,7 +126,14 @@ export function signOut(): void {
   Object.assign(state, { isSignedIn: false, me: null, project: null, projects: [], workspaces: [], tasks: new Map(), approvals: [], decisions: [], inbox: [], pending: [] })
 }
 
-async function followRoute(): Promise<void> {
+export async function forgetProject(): Promise<void> {
+  await readProjects()
+  state.project = null
+  location.hash = ''
+  await followRoute()
+}
+
+export async function followRoute(): Promise<void> {
   if (!state.isSignedIn || state.projects.length === 0) return
   const wanted = route.value.project ?? localStorage.getItem('vatra.project')
   const project = state.projects.find((p) => p.id === wanted) ?? state.projects[0]!
@@ -140,6 +159,7 @@ export async function loadProject(id: string): Promise<void> {
     project, statuses: statuses.items, fields: fields.items, members: members.items, pending,
     tasks: new Map([...waitingTasks, ...activeTasks, ...done.items].map((task) => [task.id, task])), moreDone: done.next,
   })
+  state.projects = state.projects.map((p) => (p.id === id ? project : p))
   localStorage.setItem('vatra.project', id)
 }
 
@@ -155,6 +175,11 @@ export async function readMine(): Promise<void> {
     get<Page<Approval>>('/approvals?waiting_for=me'), get<Page<Decision>>('/decisions?waiting_for=me'), getAll<InboxItem>('/inbox', 200),
   ])
   Object.assign(state, { approvals: approvals.items, decisions: decisions.items, inbox })
+  // Someone has just added me to a project I do not know yet.
+  if (inbox.some((item) => item.reason === 'membership' && !state.projects.some((p) => p.id === item.project.id))) {
+    await readProjects()
+    await followRoute()
+  }
 }
 
 let timer = 0
@@ -186,7 +211,15 @@ async function tick(): Promise<void> {
 async function follow(): Promise<void> {
   const project = state.project
   if (!project) return
-  const events = await getAll<JournalEvent>(`/projects/${project.id}/events?after=${project.last_event}`)
+  let events: JournalEvent[]
+  try {
+    events = await getAll<JournalEvent>(`/projects/${project.id}/events?after=${project.last_event}`)
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 404) throw error
+    // I am not in this project any more.
+    await forgetProject()
+    return
+  }
   if (events.length === 0 || state.project?.id !== project.id) return
   const ids = [...new Set(events.filter((e) => e.action.startsWith('task.')).map((e) => e.task_id!))]
   if (ids.length > 20 || events.some((e) => /^(status|field|member|role|project)\./.test(e.action))) {
