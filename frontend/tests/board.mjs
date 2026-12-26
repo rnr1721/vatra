@@ -336,6 +336,24 @@ for (const page of ['people', 'roles', 'rules', 'statuses', 'fields', 'project']
 }
 step('fits a telephone and speaks Ukrainian')
 
+// Someone who may create workspaces but has none, as after an update from the very first version
+const heir = await api(access.token, 'POST', `/workspaces/${access.workspace.id}/members`, { name: 'Heir', manager: true })
+const everything = (await api(access.token, 'GET', `/projects/${project}/roles`)).items.find((r) => r.permissions.includes('*')).id
+await api(access.token, 'PUT', `/projects/${project}/members/${heir.actor.id}`, { role_ids: [everything] })
+await api(access.token, 'DELETE', `/workspaces/${access.workspace.id}/members/${access.actor.id}`)
+await owner.goto(site)
+await owner.reload()
+await owner.getByText('Create the first one').waitFor()
+await owner.getByRole('button', { name: 'Create project' }).click()
+await owner.getByLabel('Team or company').fill('Mine')
+await owner.getByLabel('Name', { exact: true }).fill('Alone')
+await owner.getByRole('dialog').getByRole('button', { name: 'Create project' }).click()
+await owner.getByRole('heading', { name: 'Alone' }).waitFor()
+assert.deepEqual((await api(access.token, 'GET', '/workspaces')).items.map((w) => w.name), ['Mine'])
+await owner.getByRole('link', { name: 'Settings' }).click()
+await owner.getByText('Everyone in "Mine"').waitFor()
+step('starts from nothing again')
+
 assert.deepEqual(problems, [])
 await browser.close()
 console.log('The board works.')
