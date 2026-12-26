@@ -98,6 +98,8 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
+      - run: node tests/markdown.mjs
+        working-directory: frontend
       - name: The built board in the repository is made from this code
         run: git add -A backend/public/app && git diff --cached --exit-code --stat
       - name: Use it in a browser

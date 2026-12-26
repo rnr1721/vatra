@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
 import type { Status, Task } from './api'
-import Rich from './Rich.vue'
+import { Rich } from './Rich'
 import { day, t } from './i18n'
 import { can, changeTask, closeTask, complain, createTask, loadMoreDone, openTask, route, state, tasksOf } from './store'
 
