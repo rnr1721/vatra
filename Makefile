@@ -18,7 +18,7 @@ RUN = $(COMPOSE) --progress quiet run --rm $$([ -t 0 ] && [ -t 1 ] || echo -T)
 PG_URL := postgresql://postgres:vatra@db:5432/vatra_test?serverVersion=17&charset=utf8
 URL = http://127.0.0.1:$(PORT)
 
-.PHONY: help start stop restart status logs token urls reset clean build \
+.PHONY: help board board-dev start stop restart status logs token urls reset clean build \
 	files image install update composer console migrate migration shell db-shell \
 	test test-sqlite test-pgsql audit check
 
@@ -98,6 +98,13 @@ shell: image ## Open a shell in the container
 db-shell: ## Open psql in the test database
 	@$(COMPOSE) up -d --wait db
 	@$(COMPOSE) exec db psql -U postgres vatra_test
+
+##@ Board
+board: ## Build the web board after a change in frontend/
+	@docker run --rm --init -u $(DEV_UID):$(DEV_GID) -e HOME=/tmp -v $(CURDIR):/app -w /app/frontend node:22 sh -c 'npm ci --no-fund --no-audit && npm run build'
+
+board-dev: ## Work on the board with instant updates, Vatra must be running (make start)
+	@docker run --rm --init -it --network host -u $(DEV_UID):$(DEV_GID) -e HOME=/tmp -e VATRA=$(URL) -v $(CURDIR):/app -w /app/frontend node:22 sh -c 'npm ci --no-fund --no-audit && npm run dev'
 
 ##@ Cleanup
 build: ## Rebuild the image, for example after a new PHP release

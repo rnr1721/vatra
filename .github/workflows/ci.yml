@@ -76,3 +76,31 @@ jobs:
           cat vatra.log
           token=$(grep -o '"token":"[^"]*"' access.json | cut -d'"' -f4)
           curl -fsS -H "Authorization: Bearer $token" http://127.0.0.1:8000/api/v1/workspaces
+
+  board:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_sqlite
+          coverage: none
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: frontend
+      - run: npm audit
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - name: The built board in the repository is made from this code
+        run: git add -A backend/public/app && git diff --cached --exit-code --stat
+      - name: Use it in a browser
+        env:
+          PHP_CLI_SERVER_WORKERS: 4
+        run: |
+          ./start > access.json &
+          for _ in $(seq 60); do curl -fs http://127.0.0.1:8000/api/v1/health && break; sleep 2; done
+          node frontend/tests/board.mjs access.json

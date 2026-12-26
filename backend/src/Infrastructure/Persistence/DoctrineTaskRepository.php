@@ -89,7 +89,7 @@ final readonly class DoctrineTaskRepository implements TaskRepository
         $query = $this->select(Task::class)
             ->join(Membership::class, 'm', 'WITH', 'm.projectId = x.projectId AND m.actorId = :me')
             ->setParameter('me', $filter->visibleTo, UuidType::NAME)
-            ->orderBy('x.id')->setMaxResults($filter->limit);
+            ->orderBy('x.id', $filter->newestFirst ? 'DESC' : 'ASC')->setMaxResults($filter->limit);
         foreach (['projectId' => $filter->project, 'statusId' => $filter->status, 'assigneeId' => $filter->assignee, 'parentId' => $filter->parent] as $field => $value) {
             if (null !== $value) {
                 $query->andWhere("x.$field = :$field")->setParameter($field, $value, UuidType::NAME);
@@ -108,7 +108,7 @@ final readonly class DoctrineTaskRepository implements TaskRepository
             $query->andWhere('x.parentId IS NULL');
         }
         if (null !== $filter->after) {
-            $query->andWhere('x.id > :after')->setParameter('after', $filter->after, UuidType::NAME);
+            $query->andWhere('x.id '.($filter->newestFirst ? '<' : '>').' :after')->setParameter('after', $filter->after, UuidType::NAME);
         }
 
         foreach ($conditions as $i => $group) {

@@ -1,0 +1,69 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import Board from './Board.vue'
+import NewProject from './NewProject.vue'
+import SignIn from './SignIn.vue'
+import TaskPanel from './TaskPanel.vue'
+import YourWord from './YourWord.vue'
+import { type Language, language, languages, setLanguage, t } from './i18n'
+import { complain, openProject, route, signOut, start, state, toast, waiting } from './store'
+
+const isCreating = ref(false)
+/** On a narrow screen only one of the two fits. */
+const side = ref<'word' | 'board'>('board')
+
+async function enter(): Promise<void> {
+  try {
+    await start()
+  } catch (error) {
+    complain(error)
+  }
+}
+onMounted(() => { if (state.isSignedIn) void enter() })
+</script>
+
+<template>
+  <SignIn v-if="!state.isSignedIn" @done="enter" />
+  <div v-else-if="state.me" class="app" :data-side="side">
+    <header class="top">
+      <svg class="mark" viewBox="0 0 24 26" aria-hidden="true"><path class="flame" d="M12 1c1 5 7 7 7 14a7 7 0 0 1-14 0c0-3 2-5 3-7 1 2 2 3 3 3 1-3 0-6 1-10z" /><path class="log" d="M3 24.5h18" /></svg>
+      <label v-if="state.project" class="project">
+        <span class="hidden">{{ t('project') }}</span>
+        <select :value="state.project.id" @change="openProject(($event.target as HTMLSelectElement).value)">
+          <option v-for="project in state.projects" :key="project.id" :value="project.id">{{ project.name }}</option>
+        </select>
+      </label>
+      <button v-if="state.project && state.workspaces.length > 0" class="quiet" @click="isCreating = true">{{ t('newProject') }}</button>
+      <span class="gap" />
+      <label v-if="state.project" class="check"><input v-model="state.onlyMine" type="checkbox"> {{ t('onlyMine') }}</label>
+      <label class="language">
+        <span class="hidden">{{ t('language') }}</span>
+        <select :value="language" @change="setLanguage(($event.target as HTMLSelectElement).value as Language)">
+          <option v-for="(name, code) in languages" :key="code" :value="code">{{ name }}</option>
+        </select>
+      </label>
+      <span class="me">{{ state.me.name }}</span>
+      <button class="quiet" @click="signOut">{{ t('signOut') }}</button>
+    </header>
+
+    <nav class="sides">
+      <button :aria-pressed="side === 'word'" :class="{ lit: waiting > 0 }" @click="side = 'word'">{{ t('yourWord') }}<b v-if="waiting > 0">{{ waiting }}</b></button>
+      <button :aria-pressed="side === 'board'" @click="side = 'board'">{{ state.project?.name ?? t('project') }}</button>
+    </nav>
+
+    <YourWord class="left" />
+    <Board v-if="state.project" class="right" />
+    <main v-else-if="!state.isLoading" class="right alone">
+      <h1>{{ t('noProjects') }}</h1>
+      <p>{{ state.workspaces.length > 0 ? t('noProjectsHint') : t('noProjectsCannot') }}</p>
+      <button v-if="state.workspaces.length > 0" class="main" @click="isCreating = true">{{ t('createProject') }}</button>
+    </main>
+
+    <TaskPanel v-if="route.task && state.project" :id="route.task" :key="route.task" />
+    <NewProject v-if="isCreating" @close="isCreating = false" />
+  </div>
+  <div class="toasts" role="status">
+    <p v-if="state.isOffline && state.isSignedIn" class="toast bad">{{ t('offline') }}</p>
+    <p v-if="toast" class="toast" :class="{ bad: toast.isBad }">{{ toast.text }}</p>
+  </div>
+</template>
