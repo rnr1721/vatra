@@ -71,3 +71,4 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 65 | An invitation that does not hold now is shown and not closed | Whoever wrote it may get the right back, so it must be possible to revoke it |
 | 66 | Texts are searched in a prepared copy, made in PHP | SQLite does not know capital letters beyond Latin, and both databases must find the same |
 | 67 | The first statuses and fields speak the language of whoever creates the project | They belong to the project, and people read them every day. Keys and classes are for programs |
+| 68 | `wait` has a limit unless someone asks for forever, and an empty return has its own exit code | An agent that waits forever has hung, and nobody can tell it from one that works |

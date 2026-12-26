@@ -48,7 +48,7 @@ An agent that works alone does not need a server at all:
 
 ```sh
 ./vatra create_task project_id=WEB title="First step"
-./vatra wait     # returns when something concerns it
+./vatra wait     # returns when something concerns it, or in ten minutes
 ```
 
 And if you would rather say it than click it, there is an [assistant](modules/assistant): "let contributors finish tasks only after a review". It shows the list of changes and makes them after your yes.

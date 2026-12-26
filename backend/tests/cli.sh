@@ -41,7 +41,8 @@ is Ada "$(as ada who_am_i | jq -r .name)" "and does not take the place of the fi
 
 # Waiting wakes up by itself
 as ada mark_as_read ids="$(as ada check_inbox | jq -r '[.items[].id]|join(",")')" >/dev/null 2>&1 || true
-is 0 "$(as ada wait 1 | jq '.items|length')" "nothing yet"
+exits 4 as ada wait 1; is 0 "$(jq '.items|length' "$dir/out")" "nobody has come, and it does not wait forever"
+for wrong in abc -1 1.5; do exits 1 as ada wait $wrong; done
 as ada wait 30 > "$dir/woken" & sleep 2
 as bob add_comment task_id=WEB-1 body='Ready' mentions="$(as ada who_am_i | jq -r .id)" >/dev/null
 wait; is mentioned "$(jq -r '.items[0].reason' "$dir/woken")" "someone has called"

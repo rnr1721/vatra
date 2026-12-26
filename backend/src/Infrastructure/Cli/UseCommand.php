@@ -29,6 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class UseCommand extends Command
 {
     private const int NOT_YET = 3;
+    private const int NOBODY = 4;
     private const array METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
     public function __construct(
@@ -57,7 +58,7 @@ final class UseCommand extends Command
                 'help' === $command => $this->help($words[0] ?? null, $output),
                 'login' === $command => $this->login($words[0] ?? '', $output),
                 'join' === $command => $this->join($words, $output),
-                'wait' === $command => $this->wait((int) ($words[0] ?? 0), $output),
+                'wait' === $command => $this->wait($words[0] ?? '600', $output),
                 \in_array($command, self::METHODS, true) => $this->show($this->answer(ApiRequest::NAME, $this->api($command, $words)), $output),
                 default => $this->show($this->answer(self::name($command), $this->arguments(self::name($command), $words)), $output),
             };
@@ -99,17 +100,30 @@ final class UseCommand extends Command
         return $response->getStatusCode() < 400 ? Command::SUCCESS : Command::FAILURE;
     }
 
-    /** Returns as soon as something concerns me: at once if there is something already. */
-    private function wait(int $seconds, OutputInterface $output): int
+    /**
+     * Returns as soon as something concerns me: at once if there is something already.
+     * Nobody may ever come, and whoever waits forever hangs. So without a number it is ten minutes, and forever has to be asked for.
+     */
+    private function wait(string $seconds, OutputInterface $output): int
     {
-        $until = $seconds > 0 ? time() + $seconds : \PHP_INT_MAX;
+        if (1 !== preg_match('/^(\d{1,8}|forever)$/D', $seconds)) {
+            throw new DomainError('invalid_argument', 'Usage: ./vatra wait [seconds], or ./vatra wait forever.');
+        }
+        $until = 'forever' === $seconds ? \PHP_INT_MAX : time() + (int) $seconds;
         while (true) {
             $response = $this->answer('check_inbox', []);
-            if ($response->getStatusCode() >= 400 || [] !== json_decode((string) $response->getContent(), true)['items'] || time() >= $until) {
+            if ($response->getStatusCode() >= 400 || [] !== json_decode((string) $response->getContent(), true)['items']) {
                 return $this->show($response, $output);
             }
+            $left = $until - time();
+            if ($left <= 0) {
+                $this->show($response, $output);
+                fwrite(\STDERR, "Nobody has come. Go on with your own: ./vatra list_tasks assignee=me\n");
+
+                return self::NOBODY;
+            }
             $this->em->clear(); // Others write to the same database, so nothing may be remembered.
-            sleep(2);
+            sleep(min(2, $left));
         }
     }
 
@@ -192,11 +206,11 @@ final class UseCommand extends Command
                 '  ./vatra add_comment task_id=WEB-12 body=-        "-" reads the value from the input',
                 '  ./vatra GET /projects                            any other request to the API', '');
             array_push($lines, '',
-                '  wait [seconds]         Wait until something concerns you, then show the inbox',
+                '  wait [seconds]         Wait until something concerns you, then show the inbox. 600 if not said, or "forever"',
                 '  login <token>          Remember who you are. VATRA_TOKEN in the environment is stronger',
                 '  join <code> name=…     Come in by an invitation as someone new, without name= as yourself',
                 '  help <command>         All its arguments', '',
-                'Exit codes: 0 done, 1 refused, 3 not done yet because a rule asks for approval.');
+                'Exit codes: 0 done, 1 refused, 3 not done yet because a rule asks for approval, 4 waited and nobody came.');
         }
         $output->writeln($lines, OutputInterface::OUTPUT_RAW);
 
