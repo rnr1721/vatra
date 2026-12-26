@@ -1,0 +1,14 @@
+{
+  "vatra": "http://127.0.0.1:8000",
+  "every_seconds": 15,
+  "subscribers": [
+    {
+      "token": "vatra_…",
+      "to": {"type": "telegram", "bot_token": "123456:ABC…", "chat_id": "123456789"}
+    },
+    {
+      "token": "vatra_…",
+      "to": {"type": "webhook", "url": "https://example.com/hook", "headers": {"Authorization": "Bearer …"}}
+    }
+  ]
+}

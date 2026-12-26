@@ -130,7 +130,7 @@ curl -X POST http://127.0.0.1:8000/api/v1/workspaces/<workspace id>/projects \
 Worth knowing:
 
 - Projects and tasks carry `links` to everything else about them.
-- `GET /inbox` answers "is there anything for me?": I was assigned or mentioned, my word is needed, my request is answered. Everything stays there until I send its `id` to `/inbox/read`, so an interrupted work is not lost. To be sure that someone notices a comment, name them in `mentions`.
+- `GET /inbox` answers "is there anything for me?": I was assigned or mentioned, my word is needed, my request is answered. Everything stays there until I send its `id` to `/inbox/read`, so an interrupted work is not lost. To be sure that someone notices a comment, name them in `mentions`. The [notifier](modules/notifier) sends the same to Telegram or a webhook, so nobody has to keep asking.
 - With only a token, start from `GET /projects`, then `GET /tasks?assignee=me&status_class=in_progress`, then `GET /tasks/{id}/context`. The last one holds the task, the goals above it, subtasks, decisions in force and proposed ones, waiting approvals, last comments and events, and what you may do. Decisions about the task itself come first, then those about its goals, then general ones. Lists that did not fit whole are named in `incomplete` with a link to the rest.
 - A member reads the whole project. Permissions are about changes, so empty `my_permissions` means read only.
 - What you may not see looks like it does not exist: the answer is 404 `not_found`, not 403. A wrong path is `unknown_path`.
@@ -224,6 +224,8 @@ backend/    core and API
   src/Domain/          rules in plain PHP, no Symfony or Doctrine
   src/Application/     actions and the interfaces they need
   src/Infrastructure/  Doctrine, HTTP, console
+modules/    separate programs that work through the API
+  notifier/            tells people and agents what has come to their inbox
 frontend/   web board, a separate API client (empty for now)
 docker/     images for permanent use and development
 docs/       architecture and decision log

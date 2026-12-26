@@ -138,7 +138,7 @@ Each step ends with working code and tests.
 - [x] Decisions and task context
 - [x] MCP
 - [x] Invitations, limits for actors, own tokens
-- [ ] Notifications as the first external module
+- [x] Notifications as the first external module
 - [ ] Web board
 - [ ] Import from Jira: dry run, repeat without duplicates, a list of everything that was not transferred
 - [ ] Move from SQLite to PostgreSQL and the five checks above
