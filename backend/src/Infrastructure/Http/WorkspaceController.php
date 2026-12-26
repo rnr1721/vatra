@@ -8,6 +8,7 @@ use App\Application\Workspace\Workspaces;
 use App\Domain\Actor\Actor;
 use App\Domain\Actor\ActorRepository;
 use App\Domain\Shared\Uuid;
+use App\Domain\Workspace\Workspace;
 use App\Domain\Workspace\WorkspaceMember;
 use App\Domain\Workspace\WorkspaceRepository;
 use Symfony\Component\HttpFoundation\Request;
@@ -24,10 +25,14 @@ final readonly class WorkspaceController
     ) {
     }
 
-    #[Route('', methods: ['GET'], options: [IndexController::SUMMARY => 'My workspaces.'])]
+    #[Route('', methods: ['GET'], options: [IndexController::SUMMARY => 'My workspaces, and whether I manage them: managers create projects and invite.'])]
     public function list(Actor $actor): ApiResponse
     {
-        return new ApiResponse(View::items(array_map(View::workspace(...), $this->repository->ofActor($actor->id()))));
+        // Only managers create projects and invite, so everyone sees at once whether it is worth trying.
+        return new ApiResponse(View::items(array_map(
+            fn (Workspace $w): array => [...View::workspace($w), 'manager' => $this->repository->team($w->id())->isManager($actor->id())],
+            $this->repository->ofActor($actor->id()),
+        )));
     }
 
     #[Route('', methods: ['POST'], options: [IndexController::SUMMARY => 'Create a workspace, if the server allows me to.'])]

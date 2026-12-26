@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import Board from './Board.vue'
 import Join from './Join.vue'
+import MyAccess from './MyAccess.vue'
 import NewProject from './NewProject.vue'
 import Settings from './settings/Settings.vue'
 import SignIn from './SignIn.vue'
@@ -11,6 +12,8 @@ import { type Language, language, languages, setLanguage, t } from './i18n'
 import { complain, openProject, route, signOut, start, state, toast, waiting } from './store'
 
 const isCreating = ref(false)
+/** Projects are created by managers of a workspace. Nobody else should be offered it. */
+const mayCreate = computed(() => state.managed.length > 0)
 /** On a narrow screen only one of the two fits. */
 const side = ref<'word' | 'board'>('board')
 watch(() => route.value.settings, () => (side.value = 'board'))
@@ -36,7 +39,7 @@ onMounted(() => { if (state.isSignedIn) void enter() })
           <option v-for="project in state.projects" :key="project.id" :value="project.id">{{ project.name }}</option>
         </select>
       </label>
-      <button v-if="state.project && state.workspaces.length > 0" class="quiet" @click="isCreating = true">{{ t('newProject') }}</button>
+      <button v-if="state.project && mayCreate" class="quiet" @click="isCreating = true">{{ t('newProject') }}</button>
       <a v-if="state.project" class="quiet" :href="`#/${state.project.id}/settings/people`">{{ t('settings') }}</a>
       <span class="gap" />
       <label v-if="state.project && !route.settings" class="check"><input v-model="state.onlyMine" type="checkbox"> {{ t('onlyMine') }}</label>
@@ -46,7 +49,7 @@ onMounted(() => { if (state.isSignedIn) void enter() })
           <option v-for="(name, code) in languages" :key="code" :value="code">{{ name }}</option>
         </select>
       </label>
-      <span class="me">{{ state.me.name }}</span>
+      <button class="me" :title="t('myAccess')" @click="state.isAccessOpen = true">{{ state.me.name }}</button>
       <button class="quiet" @click="signOut">{{ t('signOut') }}</button>
     </header>
 
@@ -60,12 +63,13 @@ onMounted(() => { if (state.isSignedIn) void enter() })
     <Board v-else-if="state.project" class="right" />
     <main v-else-if="!state.isLoading" class="right alone">
       <h1>{{ t('noProjects') }}</h1>
-      <p>{{ state.workspaces.length > 0 ? t('noProjectsHint') : t('noProjectsCannot') }}</p>
-      <button v-if="state.workspaces.length > 0" class="main" @click="isCreating = true">{{ t('createProject') }}</button>
+      <p>{{ t(mayCreate ? 'noProjectsHint' : 'noProjectsWait') }}</p>
+      <button v-if="mayCreate" class="main" @click="isCreating = true">{{ t('createProject') }}</button>
     </main>
 
     <TaskPanel v-if="route.task && state.project" :id="route.task" :key="route.task" />
     <Join v-if="route.invitation" />
+    <MyAccess v-if="state.isAccessOpen" />
     <NewProject v-if="isCreating" @close="isCreating = false" />
   </div>
   <div class="toasts" role="status">

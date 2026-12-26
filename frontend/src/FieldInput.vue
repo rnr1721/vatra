@@ -12,9 +12,9 @@ const text = ref(current.value)
 // Someone else may change the task while a person is typing here. Their words must not disappear.
 watch([current, () => props.round], () => { if (document.activeElement !== input.value || props.field.type === 'choice') text.value = current.value })
 
+/** Always sends, even what is on the screen: an earlier change may still be on its way, and then the screen is behind. */
 function send(): void {
   const typed = String(text.value).trim()
-  if (typed === current.value) return
   emit('change', typed === '' ? null
     : props.field.type === 'number' ? Number(typed)
       : props.field.type === 'tags' ? typed.split(',').map((tag) => tag.trim()).filter((tag) => tag !== '')
