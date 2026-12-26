@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration;
 
+use App\Domain\Inbox\Reason;
+use App\Domain\Journal\Action;
+use App\Infrastructure\Mcp\Toolbox;
 use App\Application\Access\RecoverAccess;
 use App\Domain\Shared\Uuid;
 
@@ -56,5 +59,19 @@ final class DiscoveryTest extends ProjectApiTestCase
         $this->call(401, 'GET', '/me', $second);
         self::assertSame($this->ownerId, $this->call(200, 'GET', '/me', $third)['id']);
         $this->call(200, 'GET', '/me', $this->bob);
+    }
+
+    /** Someone who writes a module or connects an agent has only the documentation. */
+    public function testDocumentationNamesEverythingThatMayCome(): void
+    {
+        $docs = \dirname(__DIR__, 3).'/docs/';
+        $modules = (string) file_get_contents($docs.'modules.md');
+        foreach ([...Action::cases(), ...Reason::cases()] as $name) {
+            self::assertStringContainsString('`'.$name->value.'`', $modules);
+        }
+        $agents = (string) file_get_contents($docs.'agents.md');
+        foreach ((new Toolbox())->definitions() as $tool) {
+            self::assertStringContainsString('`'.$tool['name'].'`', $agents);
+        }
     }
 }

@@ -86,7 +86,7 @@ final class InvitationTest extends ProjectApiTestCase
         $this->call(200, 'PUT', $this->project.'/members/'.$this->bobId, $this->owner, ['role_ids' => [$this->roles['Contributor']]]);
         foreach (['look' => ['code' => $code], 'accept' => ['code' => $code, 'name' => 'Eve']] as $action => $body) {
             $answer = $this->request('POST', '/api/v1/invitations/'.$action, null, $body);
-            self::assertSame([409, 'invitation_closed'], [$answer->getStatusCode(), self::json($answer)['code']], $action);
+            self::assertSame([409, 'invitation_not_valid'], [$answer->getStatusCode(), self::json($answer)['code']], $action);
         }
         self::assertNotContains('Eve', array_column(array_column($this->call(200, 'GET', $this->workspace.'/members', $this->owner)['items'], 'actor'), 'name'), 'Nobody comes in halfway.');
 
@@ -111,7 +111,13 @@ final class InvitationTest extends ProjectApiTestCase
         $this->call(200, 'PATCH', $this->workspace.'/members/'.$this->bobId, $this->owner, ['manager' => true]);
         $orphan = $this->invite([], $this->bob);
         $this->call(200, 'PATCH', $this->workspace.'/members/'.$this->bobId, $this->owner, ['manager' => false]);
-        self::assertSame('invitation_closed', $accept($orphan['code'])['code'], 'It holds while whoever invited is a manager.');
+        self::assertSame('invitation_not_valid', $accept($orphan['code'])['code'], 'It holds while whoever invited is a manager.');
+        $works = static fn (array $list): array => array_column($list['items'], 'works', 'id');
+        self::assertSame([$orphan['id'] => false], $works($this->call(200, 'GET', $this->workspace.'/invitations', $this->owner)), 'Managers see it and can revoke it.');
+        $this->call(200, 'PATCH', $this->workspace.'/members/'.$this->bobId, $this->owner, ['manager' => true]);
+        self::assertSame([$orphan['id'] => true], $works($this->call(200, 'GET', $this->workspace.'/invitations', $this->owner)));
+        $this->call(204, 'DELETE', $this->workspace.'/invitations/'.$orphan['id'], $this->owner);
+        $this->call(200, 'PATCH', $this->workspace.'/members/'.$this->bobId, $this->owner, ['manager' => false]);
 
         self::assertSame('not_found', $accept('vatra_invite_nonsense')['code']);
         self::assertCount(2, $this->call(200, 'GET', $this->workspace.'/members', $this->owner)['items']);

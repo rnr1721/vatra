@@ -45,6 +45,50 @@ If the module was down for a week, it simply goes on from its number. Nobody has
 
 If a module works for one participant and not for a project, follow `GET /api/v1/inbox` instead. This is what the [notifier](../modules/notifier) does.
 
+## What comes back
+
+`POST /invitations/accept` with `code` and `name` answers:
+
+```json
+{"workspace": {"id": "…", "name": "Main"}, "actor": {"id": "…", "name": "Example module", "label": null}, "manager": false,
+ "project": {"id": "…", "key": "WEB", "name": "Website", "last_event": 41}, "token": "vatra_…"}
+```
+
+`project` is `null` if the invitation leads only into the workspace, and `token` is `null` if you came with your own.
+A project always has `last_event`, the number of the newest event. Start from it to leave the past alone, or from 0 to read everything.
+
+An event:
+
+```json
+{"number": 42, "action": "task.changed", "actor": {"id": "…", "name": "Rita", "label": null}, "permission": "tasks.change",
+ "subject_id": "…", "task_id": "…", "changes": {"status": {"from": {"id": "…", "name": "To do", "class": "not_started"}, "to": {"id": "…", "name": "Done", "class": "done"}}},
+ "note": "Why", "approval_id": null, "created_at": "2026-12-26T12:00:00+00:00"}
+```
+
+- `number` is unique inside a project, so an event is known by the project and the number together.
+- `subject_id` is what the event is about: the task, the comment, the role. `task_id` is the task it belongs to, or `null`.
+- `changes` holds only what has changed, each with `from` and `to`. In something new `from` is `null`. Fields of tasks look like `fields.priority`, the text of a comment is `body`, and those who were mentioned are in `mentions`.
+- `approval_id` is there when the change went through an approval.
+
+A page of events is `{"items": […], "next": 42}`. Send `next` as `after`. When it is `null`, you have read everything there is for now.
+
+| `action` | |
+| --- | --- |
+| `task.created`, `task.changed` | |
+| `comment.created`, `comment.changed` | The task is in `task_id` |
+| `approval.requested`, `approval.approved`, `approval.rejected`, `approval.cancelled` | The change itself comes as `task.changed` after the last needed word |
+| `decision.proposed`, `decision.accepted`, `decision.rejected`, `decision.withdrawn`, `decision.replaced` | |
+| `status.created`, `status.changed`, `status.deleted` | |
+| `field.created`, `field.changed`, `field.deleted` | |
+| `role.created`, `role.changed`, `role.deleted` | |
+| `rule.created`, `rule.changed`, `rule.deleted` | |
+| `member.added`, `member.changed`, `member.removed` | |
+| `project.created`, `project.changed` | |
+
+An item of the inbox is `{"id": "…", "reason": "mentioned", "project": {…}, "task": {…} or null, "event": {…}}`. The `reason` is one of `mentioned`, `assigned`, `unassigned`, `commented`, `task_changed`, `approval_needed`, `approval_answered`, `decision_needed`, `decision_answered`, `decision_made`, `membership`.
+
+New actions and reasons may appear later, so ignore what you do not know. Those in this list are never renamed.
+
 ## Other systems
 
 A module that connects Vatra with a chat, a repository or a calendar translates between the two and keeps the names of the other system to itself. The core never learns them.

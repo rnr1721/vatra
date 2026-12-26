@@ -7,6 +7,7 @@ namespace App\Infrastructure\Http;
 use App\Application\Workspace\Invitations;
 use App\Domain\Actor\Actor;
 use App\Domain\Shared\Uuid;
+use App\Domain\Workspace\Invitation;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -20,10 +21,13 @@ final readonly class InvitationController
     {
     }
 
-    #[Route('/workspaces/{workspace}/invitations', methods: ['GET'], options: [IndexController::SUMMARY => 'Invitations that still work.'])]
+    #[Route('/workspaces/{workspace}/invitations', methods: ['GET'], options: [IndexController::SUMMARY => 'Invitations nobody has used yet. With works=false whoever wrote it may not invite like this now.'])]
     public function list(Uuid $workspace, Actor $actor): ApiResponse
     {
-        return new ApiResponse(View::items(array_map(View::invitation(...), $this->invitations->open($actor->id(), $workspace))));
+        return new ApiResponse(View::items(array_map(
+            fn (Invitation $i): array => [...View::invitation($i), 'works' => $this->invitations->holds($i)],
+            $this->invitations->open($actor->id(), $workspace),
+        )));
     }
 
     #[Route('/workspaces/{workspace}/invitations', defaults: [IdempotencyListener::SECRET => 'code'], methods: ['POST'], options: [IndexController::SUMMARY => 'Invite one participant: note, expires_in_days, manager, and project_id with role_ids to lead them right into a project. The code is shown only in this answer.'])]

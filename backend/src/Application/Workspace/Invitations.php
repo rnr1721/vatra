@@ -11,9 +11,7 @@ use App\Application\Shared\Transaction;
 use App\Domain\Access\AccessToken;
 use App\Domain\Actor\Actor;
 use App\Domain\Actor\ActorRepository;
-use App\Domain\Project\Membership;
 use App\Domain\Project\ProjectRepository;
-use App\Domain\Project\ProjectTeam;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Uuid;
 use App\Domain\Workspace\Invitation;
@@ -61,13 +59,33 @@ final readonly class Invitations
         });
     }
 
-    /** @return list<Invitation> those that still work */
+    /** @return list<Invitation> not used, not revoked and not expired */
     public function open(Uuid $by, Uuid $workspace): array
     {
         $this->workspaces->team($workspace)->requireManager($by);
         $now = $this->clock->now();
 
         return array_values(array_filter($this->invitations->ofWorkspace($workspace), static fn (Invitation $i): bool => $i->isOpen($now)));
+    }
+
+    /**
+     * An invitation is the word of whoever wrote it. While they could not say it themselves, it does not work.
+     * It is not closed: they may get the permission back, so managers still see it and can revoke it.
+     */
+    public function holds(Invitation $invitation): bool
+    {
+        if (!$this->workspaces->team($invitation->workspaceId())->isManager($invitation->invitedBy())) {
+            return false;
+        }
+        if (null !== $invitation->projectId()) {
+            try {
+                $this->appointment->assertPossible($invitation->invitedBy(), $invitation->projectId(), $invitation->roleIds());
+            } catch (DomainError) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function revoke(Uuid $by, Uuid $workspace, Uuid $id): void
@@ -87,13 +105,16 @@ final readonly class Invitations
     public function look(#[\SensitiveParameter] string $code): InvitationDetails
     {
         $invitation = $this->invitations->findByCodeHash(AccessToken::hash($code)) ?? throw DomainError::notFound('Invitation');
-        if (!$invitation->isOpen($this->clock->now()) || !$this->workspaces->team($invitation->workspaceId())->isManager($invitation->invitedBy())) {
+        if (!$invitation->isOpen($this->clock->now())) {
             throw Invitation::closed();
+        }
+        if (!$this->holds($invitation)) {
+            throw Invitation::notNow();
         }
         $roles = [];
         $project = $invitation->projectId();
         if (null !== $project) {
-            $team = $this->orClosed(fn (): ProjectTeam => $this->appointment->assertPossible($invitation->invitedBy(), $project, $invitation->roleIds()));
+            $team = $this->projects->team($project);
             $roles = array_map(static fn (Uuid $role): string => $team->role($role)->name(), $invitation->roleIds());
         }
 
@@ -104,24 +125,6 @@ final readonly class Invitations
             null === $project ? null : $this->projects->find($project),
             $roles,
         );
-    }
-
-    /**
-     * The invitation is the word of whoever wrote it. If they could not give these roles today, it does not hold any more.
-     *
-     * @template T
-     *
-     * @param callable(): T $act
-     *
-     * @return T
-     */
-    private function orClosed(callable $act): mixed
-    {
-        try {
-            return $act();
-        } catch (DomainError) {
-            throw Invitation::closed();
-        }
     }
 
     /**
@@ -138,9 +141,8 @@ final readonly class Invitations
             $this->workspaces->lock($workspace);
             $invitation = $this->invitations->find($id) ?? throw DomainError::notFound('Invitation');
             $team = $this->workspaces->team($workspace);
-            // An invitation is the word of a manager, so it holds while they are one.
-            if (!$team->isManager($invitation->invitedBy())) {
-                throw Invitation::closed();
+            if (!$this->holds($invitation)) {
+                throw $invitation->isOpen($this->clock->now()) ? Invitation::notNow() : Invitation::closed();
             }
             $now = $this->clock->now();
             $project = $invitation->projectId();
@@ -160,7 +162,7 @@ final readonly class Invitations
                 $this->workspaces->addMember($member);
             }
             if (null !== $project) {
-                $this->orClosed(fn (): Membership => $this->appointment->make($invitation->invitedBy(), $project, $actor->id(), $invitation->roleIds()));
+                $this->appointment->make($invitation->invitedBy(), $project, $actor->id(), $invitation->roleIds());
             }
 
             return new Joined($this->workspaces->find($workspace) ?? throw DomainError::notFound('Workspace'), $actor, $member, $token, null === $project ? null : $this->projects->find($project));
