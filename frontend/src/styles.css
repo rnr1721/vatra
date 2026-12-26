@@ -85,7 +85,9 @@ blockquote { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 12px;
 .top { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 8px 24px; border-bottom: 1px solid var(--frost); }
 .top select { width: auto; border-color: transparent; background: transparent; padding: 6px 4px; }
 .top option { background: var(--snow); }
-.mark { width: 22px; flex: none; }
+.mark { width: 22px; flex: none; display: block; }
+.home { padding: 4px; margin: -4px; border-radius: 4px; }
+.home:hover { background: var(--frost); }
 .project select { font-weight: 620; max-width: 260px; }
 .gap { flex: 1; }
 .me { font-weight: 560; white-space: nowrap; }
@@ -117,6 +119,12 @@ button.item:hover .about { text-decoration: underline; text-underline-offset: 3p
 .after .quiet { padding: 2px 0; }
 
 .board { overflow: auto; padding: 20px 24px 0; display: flex; flex-direction: column; gap: 16px; }
+.about { color: var(--moss); max-width: 72ch; margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.first { display: grid; gap: 10px; max-width: 520px; padding: 8px 0 16px; }
+.first a { color: var(--spruce); text-underline-offset: 3px; }
+.new::before { content: '+'; margin-right: 7px; font-weight: 620; }
+.about a, .text a, .body a, .what a, .why a, blockquote a { color: var(--needle); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.ref { font: inherit; color: var(--needle); text-decoration: underline; text-underline-offset: 3px; }
 .columns { display: flex; gap: 28px; align-items: stretch; flex: 1; }
 .columns > section { flex: 1 0 236px; max-width: 420px; padding-bottom: 40px; }
 .columns > section.over { box-shadow: 0 0 0 8px var(--frost); background: var(--frost); }
@@ -242,6 +250,7 @@ form.adding > label:not(.check), form.adding > fieldset, form.adding > .pair { w
   .fireside, .news { padding-inline: 16px; }
   .board { padding: 14px 0 0; }
   .board h1 { display: none; }
+  .board > header, .first { padding-inline: 16px; }
   .columns { overflow-x: auto; scroll-snap-type: x mandatory; gap: 14px; padding: 0 16px; scroll-padding: 16px; }
   .columns > section { flex: 0 0 84vw; scroll-snap-align: start; overflow-y: auto; }
   .settings { padding: 14px 16px 60px; }

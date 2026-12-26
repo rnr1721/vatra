@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ApiError, type Comment, type Context, type FieldValue, type JournalEvent, get, post } from './api'
 import Answer from './Answer.vue'
 import Changes from './Changes.vue'
+import Rich from './Rich.vue'
 import FieldInput from './FieldInput.vue'
 import { moment, t, tOr } from './i18n'
 import { answer, can, changeTask, closeTask, complain, createTask, markRead, openTask, place, refresh, state } from './store'
@@ -141,7 +142,7 @@ const mayAnswer = (list: { id: string }[], id: string): boolean => list.some((it
       <article v-for="approval in context.waiting_approvals" :key="approval.id" class="waits" :class="{ lit: mayAnswer(state.approvals, approval.id) }">
         <p>{{ t('waitingChange', { who: approval.requested_by.name, role: approval.waits_for.map((w) => w.role).join(', ') }) }}</p>
         <Changes :changes="approval.changes" />
-        <blockquote v-if="approval.note">{{ approval.note }}</blockquote>
+        <blockquote v-if="approval.note"><Rich :text="approval.note" /></blockquote>
         <Answer v-if="mayAnswer(state.approvals, approval.id)" :path="'/approvals/' + approval.id" yes="approve" :who="approval.requested_by.name" />
         <button v-else-if="approval.requested_by.id === state.me!.id" class="plain" @click="answer(`/approvals/${approval.id}/cancel`)">{{ t('takeBack') }}</button>
       </article>
@@ -158,7 +159,11 @@ const mayAnswer = (list: { id: string }[], id: string): boolean => list.some((it
         <textarea v-model="draft" class="draft" rows="8" :aria-label="t('description')" @keydown.esc.prevent="editing = null" @keydown.ctrl.enter="save" />
         <div class="buttons"><button class="main">{{ t('save') }}</button><button type="button" class="quiet" @click="editing = null">{{ t('cancel') }}</button></div>
       </form>
-      <button v-else class="text" :disabled="!mayChange" :class="{ hint: !task.description }" @click="edit('description')">{{ task.description ?? t('noDescription') }}</button>
+      <template v-else-if="task.description">
+        <p class="text"><Rich :text="task.description" /></p>
+        <button v-if="mayChange" class="quiet" @click="edit('description')">{{ t('edit') }}</button>
+      </template>
+      <button v-else class="text hint" :disabled="!mayChange" @click="edit('description')">{{ t('noDescription') }}</button>
 
       <template v-if="context.subtasks.length > 0 || can('tasks.create')">
         <h2>{{ t('subtasks') }}</h2>
@@ -170,9 +175,9 @@ const mayAnswer = (list: { id: string }[], id: string): boolean => list.some((it
 
       <h2>{{ t('decisions') }}</h2>
       <ul class="decisions">
-        <li v-for="decision in context.decisions" :key="decision.id"><p class="what">{{ decision.what }}</p><p class="why">{{ t('because', { why: decision.why }) }}</p></li>
+        <li v-for="decision in context.decisions" :key="decision.id"><p class="what"><Rich :text="decision.what" /></p><p class="why"><Rich :text="t('because', { why: decision.why })" /></p></li>
         <li v-for="decision in context.proposed_decisions" :key="decision.id" class="proposed">
-          <p class="what">{{ decision.what }}</p><p class="why">{{ t('because', { why: decision.why }) }}</p><p class="hint">{{ t('proposedNotAccepted') }}</p>
+          <p class="what"><Rich :text="decision.what" /></p><p class="why"><Rich :text="t('because', { why: decision.why })" /></p><p class="hint">{{ t('proposedNotAccepted') }}</p>
           <Answer v-if="mayAnswer(state.decisions, decision.id)" :path="'/decisions/' + decision.id" yes="accept" :who="decision.proposed_by.name" />
           <button v-else-if="decision.proposed_by.id === state.me!.id" class="plain" @click="answer(`/decisions/${decision.id}/withdraw`)">{{ t('takeBack') }}</button>
         </li>
@@ -194,7 +199,7 @@ const mayAnswer = (list: { id: string }[], id: string): boolean => list.some((it
         <ol class="talk">
           <li v-for="said in context.comments" :key="said.id">
             <p class="said"><b>{{ said.author.name }}</b> <time :datetime="said.created_at">{{ moment(said.created_at) }}</time> <span v-if="said.edited_at">{{ t('edited') }}</span></p>
-            <p class="body">{{ said.body }}</p>
+            <p class="body"><Rich :text="said.body" /></p>
             <button v-if="can('decisions.propose')" class="quiet" @click="decide(said)">{{ t('writeDecision') }}</button>
           </li>
         </ol>
@@ -211,7 +216,7 @@ const mayAnswer = (list: { id: string }[], id: string): boolean => list.some((it
           <li v-for="event in [...context.events].reverse()" :key="event.number">
             <p class="said">{{ sentence(event) }} <time :datetime="event.created_at">{{ moment(event.created_at) }}</time></p>
             <Changes v-if="event.action !== 'task.created'" :changes="event.changes" />
-            <blockquote v-if="event.note">{{ event.note }}</blockquote>
+            <blockquote v-if="event.note"><Rich :text="event.note" /></blockquote>
           </li>
         </ol>
         <p v-if="context.incomplete.events" class="hint">{{ t('earlierHidden') }}</p>

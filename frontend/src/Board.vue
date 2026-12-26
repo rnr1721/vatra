@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
 import type { Status, Task } from './api'
+import Rich from './Rich.vue'
 import { day, t } from './i18n'
-import { can, changeTask, complain, createTask, loadMoreDone, openTask, route, state, tasksOf } from './store'
+import { can, changeTask, closeTask, complain, createTask, loadMoreDone, openTask, route, state, tasksOf } from './store'
 
 const title = ref('')
 const addingTo = ref<string | null>(null)
@@ -30,6 +31,10 @@ async function add(status: Status): Promise<void> {
   if (wanted === '') return
   if (await createTask({ title: wanted, status_id: status.id })) title.value = ''
 }
+/** A click beside the tasks closes the open one. */
+function leave(event: MouseEvent): void {
+  if (route.value.task && !(event.target as HTMLElement).closest('a, button, input, form')) closeTask()
+}
 async function drop(status: Status): Promise<void> {
   const task = dragged.value
   dragged.value = over.value = null
@@ -38,8 +43,16 @@ async function drop(status: Status): Promise<void> {
 </script>
 
 <template>
-  <main class="board">
-    <h1>{{ state.project!.name }}</h1>
+  <main class="board" @click="leave">
+    <header>
+      <h1>{{ state.project!.name }}</h1>
+      <p v-if="state.project!.description" class="about"><Rich :text="state.project!.description" /></p>
+    </header>
+    <section v-if="state.tasks.size === 0 && can('tasks.create')" class="first">
+      <h2>{{ t('firstTask') }}</h2>
+      <form class="inline" @submit.prevent="add(state.statuses[0]!)"><input v-model="title" :placeholder="t('taskTitle')" :aria-label="t('taskTitle')" maxlength="255"><button class="main" :disabled="title.trim() === ''">{{ t('add') }}</button></form>
+      <p class="hint">{{ t('firstTaskNext') }} <a :href="`#/${state.project!.id}/settings/people`">{{ t('firstTaskInvite') }}</a></p>
+    </section>
     <div class="columns">
       <section
         v-for="status in state.statuses" :key="status.id" :class="{ over: over === status.id && dragged?.status.id !== status.id }"
@@ -50,7 +63,7 @@ async function drop(status: Status): Promise<void> {
           <label><span class="hidden">{{ t('taskTitle') }}</span><input ref="field" v-model="title" :placeholder="t('taskTitle')" maxlength="255" @keydown.esc="addingTo = null"></label>
           <div class="buttons"><button class="main" :disabled="title.trim() === ''">{{ t('add') }}</button><button type="button" class="quiet" @click="addingTo = null">{{ t('cancel') }}</button></div>
         </form>
-        <button v-else-if="status.class !== 'done' && can('tasks.create')" class="quiet wide" @click="startAdding(status)">{{ t('newTask') }}</button>
+        <button v-else-if="status.class !== 'done' && can('tasks.create')" class="quiet wide new" @click="startAdding(status)">{{ t('newTask') }}</button>
         <ul>
           <li v-for="task in tasksOf(status)" :key="task.id">
             <a
@@ -68,7 +81,7 @@ async function drop(status: Status): Promise<void> {
             </a>
           </li>
         </ul>
-        <p v-if="tasksOf(status).length === 0" class="hint">{{ t('emptyColumn') }}</p>
+        <p v-if="tasksOf(status).length === 0 && state.tasks.size > 0" class="hint">{{ t('emptyColumn') }}</p>
         <button v-if="status.class === 'done' && state.moreDone" class="quiet wide" @click="loadMoreDone().catch(complain)">{{ t('showMore') }}</button>
       </section>
     </div>
