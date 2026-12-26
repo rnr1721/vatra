@@ -81,6 +81,11 @@ abstract class ApiTestCase extends TestCase
             $request->headers->set('Authorization', 'Bearer '.$token);
         }
 
+        return $this->handle($request);
+    }
+
+    protected function handle(Request $request): Response
+    {
         return $this->kernel->handle($request);
     }
 

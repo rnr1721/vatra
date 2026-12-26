@@ -1,3 +1,6 @@
 api:
     resource: ../src/Infrastructure/Http/
     type: attribute
+mcp:
+    resource: ../src/Infrastructure/Mcp/
+    type: attribute
