@@ -28,6 +28,11 @@ enum Action: string
     case ApprovalApproved = 'approval.approved';
     case ApprovalRejected = 'approval.rejected';
     case ApprovalCancelled = 'approval.cancelled';
+    case DecisionProposed = 'decision.proposed';
+    case DecisionAccepted = 'decision.accepted';
+    case DecisionRejected = 'decision.rejected';
+    case DecisionWithdrawn = 'decision.withdrawn';
+    case DecisionReplaced = 'decision.replaced';
     case TaskCreated = 'task.created';
     case TaskChanged = 'task.changed';
     case CommentCreated = 'comment.created';

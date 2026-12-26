@@ -18,6 +18,8 @@ enum Permission: string
     case CreateTasks = 'tasks.create';
     case ChangeTasks = 'tasks.change';
     case CommentTasks = 'tasks.comment';
+    case ProposeDecisions = 'decisions.propose';
+    case AcceptDecisions = 'decisions.accept';
 
     public function description(): string
     {
@@ -30,6 +32,8 @@ enum Permission: string
             self::CreateTasks => 'Create tasks.',
             self::ChangeTasks => 'Change tasks: text, status, assignee, parent and fields.',
             self::CommentTasks => 'Comment on tasks and edit own comments.',
+            self::ProposeDecisions => 'Propose decisions.',
+            self::AcceptDecisions => 'Have the last word about decisions: accept or reject them.',
         };
     }
 }
