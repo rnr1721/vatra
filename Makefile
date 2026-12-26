@@ -125,7 +125,7 @@ reset: ## Delete the local database and start from zero (asks first; yes=1 skips
 		[[ "$$answer" == [yY] ]] || { echo "Nothing was deleted."; exit 1; }; \
 	fi
 	@$(MAKE) clean
-	@rm -f backend/var/vatra.db*
+	@rm -rf backend/var/vatra.db* backend/var/cli backend/var/cli.version
 	@echo "Clean. Run: make start"
 
 help: ## Show this help

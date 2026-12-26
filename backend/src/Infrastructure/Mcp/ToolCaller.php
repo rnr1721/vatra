@@ -30,16 +30,13 @@ final readonly class ToolCaller
      */
     public function call(Actor $actor, string $name, array $arguments): ?array
     {
-        $tool = $this->toolbox->find($name);
-        if (null === $tool && ApiRequest::NAME !== $name) {
-            return null;
-        }
         try {
-            $key = $this->text($arguments, Tool::KEY, false);
-            unset($arguments[Tool::KEY]);
-            $response = null === $tool ? $this->any($actor, $arguments, $key) : $this->known($actor, $tool, $arguments, $key);
+            $response = $this->request($actor, $name, $arguments);
         } catch (DomainError $error) {
-            return self::result(json_encode(['code' => $error->errorCode, 'detail' => $error->getMessage()], \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE), true);
+            return self::result(self::refusal($error), true);
+        }
+        if (null === $response) {
+            return null;
         }
 
         $status = $response->getStatusCode();
@@ -49,6 +46,71 @@ final readonly class ToolCaller
         }
 
         return self::result('' === $body ? 'Done.' : $body, $status >= 400);
+    }
+
+    /**
+     * The same for those who want the answer of the API itself.
+     *
+     * @param array<string, mixed> $arguments
+     *
+     * @throws DomainError when the arguments make no sense
+     */
+    public function request(Actor $actor, string $name, array $arguments): ?Response
+    {
+        $tool = $this->toolbox->find($name);
+        if (null === $tool && ApiRequest::NAME !== $name) {
+            return null;
+        }
+        $key = $this->text($arguments, Tool::KEY, false);
+        unset($arguments[Tool::KEY]);
+
+        return null === $tool ? $this->any($actor, $arguments, $key) : $this->known($actor, $tool, $this->withIds($actor, $tool, $arguments), $key);
+    }
+
+    public static function refusal(DomainError $error): string
+    {
+        return json_encode(['code' => $error->errorCode, 'detail' => $error->getMessage()], \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * People and models talk about WEB-12, and that is what they write first. So a key is as good as an id.
+     *
+     * @param array<string, mixed> $arguments
+     *
+     * @return array<string, mixed>
+     */
+    private function withIds(Actor $actor, Tool $tool, array $arguments): array
+    {
+        foreach (array_intersect(Tool::PROJECTS, array_keys($tool->properties)) as $name) {
+            if (\is_string($arguments[$name] ?? null) && 1 === preg_match('/^[A-Z][A-Z0-9]{1,9}$/D', $arguments[$name])) {
+                $arguments[$name] = $this->projectId($actor, $arguments[$name]);
+            }
+        }
+        foreach (array_intersect(Tool::TASKS, array_keys($tool->properties)) as $name) {
+            if (\is_string($arguments[$name] ?? null) && 1 === preg_match('/^([A-Z][A-Z0-9]{1,9})-([1-9]\d{0,8})$/D', $arguments[$name], $m)) {
+                $path = View::API.'/projects/'.$this->projectId($actor, $m[1]).'/tasks?number='.$m[2];
+                $arguments[$name] = $this->read($actor, $path)[0]['id'] ?? throw DomainError::notFound('Task '.$arguments[$name]);
+            }
+        }
+
+        return $arguments;
+    }
+
+    private function projectId(Actor $actor, string $key): string
+    {
+        $found = array_values(array_filter($this->read($actor, View::API.'/projects'), static fn (array $p): bool => $p['key'] === $key));
+
+        return match (\count($found)) {
+            0 => throw DomainError::notFound('Project '.$key),
+            1 => $found[0]['id'],
+            default => throw DomainError::conflict('ambiguous_key', \sprintf('You have several projects with the key %s in different workspaces. Use the id.', $key)),
+        };
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function read(Actor $actor, string $path): array
+    {
+        return json_decode((string) $this->send($actor, 'GET', $path, null, null)->getContent(), true, flags: \JSON_THROW_ON_ERROR)['items'];
     }
 
     /** @param array<string, mixed> $arguments */
@@ -78,7 +140,7 @@ final readonly class ToolCaller
                 throw new DomainError('invalid_field', \sprintf('The argument "%s" must be one of: %s.', $name, implode(', ', $allowed)));
             }
             if (null !== $value && null === $allowed && 1 !== preg_match('/^[0-9a-f-]{36}$/iD', $value)) {
-                throw new DomainError('invalid_id', \sprintf('The argument "%s" must be the id, not the key or the name. Lists return it as "id". For WEB-12 use list_tasks with the project and "number": 12.', $name));
+                throw new DomainError('invalid_id', \sprintf('The argument "%s" must be an id. Lists return it as "id". For tasks and projects a key like WEB-12 or WEB works too.', $name));
             }
             $path = str_replace('{'.$name.'}', (string) $value, $path);
             unset($arguments[$name]);

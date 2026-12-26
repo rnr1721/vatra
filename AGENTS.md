@@ -13,6 +13,7 @@ You are changing the code of Vatra. To **use** Vatra as a participant, read [doc
 ```sh
 cd backend && composer install && vendor/bin/phpunit    # SQLite, a few seconds
 php modules/notifier/tests/run.php
+bash backend/tests/cli.sh                               # the command line, needs jq
 cd frontend && npm ci && npm run build                  # Node 22, only if you change the board
 ```
 
@@ -39,6 +40,6 @@ With Docker and nothing else: `make check`. CI runs the tests on PostgreSQL too,
 | Change what happens to tasks | `backend/src/Application/Task`, `backend/src/Domain/Task` |
 | Change rules and approvals | `backend/src/Domain/Rule`, `backend/src/Application/Rule` |
 | Add or change a path of the API | `backend/src/Infrastructure/Http` |
-| Change the tools for language models | `backend/src/Infrastructure/Mcp/Toolbox.php` |
+| Change the tools for language models and the commands of `./vatra` | `backend/src/Infrastructure/Mcp/Toolbox.php`, they are the same |
 | Change the board | `frontend/src`, [frontend/README.md](frontend/README.md) |
 | Connect something | [docs/modules.md](docs/modules.md), better than changing the core |

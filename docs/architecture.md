@@ -9,7 +9,7 @@ This document describes the target design. What already works is listed in the [
 1. **One kind of actor.** The core sees an actor, a role and permissions. Who stands behind the actor is a label in the profile, for reference only. No logic reads it.
 2. **Actor or tool.** Whoever acts on their own is an actor. Whatever answers a call is a tool: it has no role, and the actor who called it is responsible for the result. The same AI model can be either.
 3. **Mechanics, not worldview.** Roles, statuses, fields and approvals are project data. The core contains no models, providers or prompts.
-4. **API first.** The web board, MCP and modules share one contract. The interface has no hidden abilities.
+4. **API first.** The web board, MCP, the command line and modules share one contract. The interface has no hidden abilities.
 5. **A module may fail, the core may not.** Everything optional runs as a separate process.
 6. **Empty is not zero.** A missing estimate or rate is shown as missing and never enters a calculation as zero.
 7. **Few dependencies.** We take a library when the thing is hard to write and dangerous to get wrong: cryptography, dates, database drivers. Small things we write ourselves.
@@ -137,6 +137,7 @@ Each step ends with working code and tests.
 - [x] Rules and approvals
 - [x] Decisions and task context
 - [x] MCP
+- [x] A command line for those on the same machine, without a server
 - [x] Invitations, limits for actors, own tokens
 - [x] Notifications as the first external module
 - [x] Web board: projects, tasks, decisions, approvals, inbox

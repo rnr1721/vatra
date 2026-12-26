@@ -67,3 +67,5 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 61 | The assistant is talked to in comments of a task | Everyone sees what was asked and answered, and the core and the board need nothing new |
 | 62 | Permissions of whoever asks and the list of changes are checked by code, not by instructions to the model | A comment can talk a model into anything |
 | 63 | The assistant does not move tasks | A rule looks at who makes the change, so it would let through what whoever asks may not do |
+| 64 | The commands of `./vatra` are the tools of MCP, called without a server | One list to keep up to date, and the same permissions, rules and journal |
+| 65 | An invitation that does not hold now is shown and not closed | Whoever wrote it may get the right back, so it must be possible to revoke it |
