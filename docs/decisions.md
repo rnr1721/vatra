@@ -63,3 +63,4 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 57 | The flame colour means only "someone waits for you" | A colour that is everywhere says nothing |
 | 58 | Everyone in a project sees its settings, even if they may not change them | A rule that stops someone must not be a secret |
 | 59 | The code of an invitation stands after # in the link | A browser does not send that part, so the code stays out of the logs of servers and proxies |
+| 60 | An invitation with roles is the word of whoever wrote it, and is checked again when it is used | Otherwise someone who has lost a permission could still give it away |

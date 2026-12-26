@@ -100,11 +100,8 @@ final class ProjectTeam
      */
     public function assign(Uuid $by, Uuid $target, array $roleIds, \DateTimeImmutable $now): Membership
     {
-        $own = $this->require($by, Permission::ManageMembers);
-        if ([] === $roleIds) {
-            throw new DomainError('role_required', 'A member needs at least one role.');
-        }
-        $this->assertCovers($own, $this->union($roleIds));
+        $this->assertMayGive($by, $roleIds);
+        $own = $this->permissionsOf($by);
 
         $member = $this->find($target);
         if (null === $member) {
@@ -115,6 +112,16 @@ final class ProjectTeam
         $this->assertOwned();
 
         return $member;
+    }
+
+    /** @param list<Uuid> $roleIds */
+    public function assertMayGive(Uuid $by, array $roleIds): void
+    {
+        $own = $this->require($by, Permission::ManageMembers);
+        if ([] === $roleIds) {
+            throw new DomainError('role_required', 'A member needs at least one role.');
+        }
+        $this->assertCovers($own, $this->union($roleIds));
     }
 
     /** Anyone may leave. Removing others takes a permission. */

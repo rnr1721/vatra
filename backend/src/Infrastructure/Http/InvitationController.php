@@ -26,16 +26,18 @@ final readonly class InvitationController
         return new ApiResponse(View::items(array_map(View::invitation(...), $this->invitations->open($actor->id(), $workspace))));
     }
 
-    #[Route('/workspaces/{workspace}/invitations', defaults: [IdempotencyListener::SECRET => 'code'], methods: ['POST'], options: [IndexController::SUMMARY => 'Invite one participant: manager, note, expires_in_days. The code is shown only in this answer.'])]
+    #[Route('/workspaces/{workspace}/invitations', defaults: [IdempotencyListener::SECRET => 'code'], methods: ['POST'], options: [IndexController::SUMMARY => 'Invite one participant: note, expires_in_days, manager, and project_id with role_ids to lead them right into a project. The code is shown only in this answer.'])]
     public function invite(Uuid $workspace, Request $request, Actor $actor): ApiResponse
     {
-        $input = Input::of($request, ['manager', 'note', 'expires_in_days']);
+        $input = Input::of($request, ['manager', 'note', 'expires_in_days', 'project_id', 'role_ids']);
         [$invitation, $code] = $this->invitations->invite(
             $actor->id(),
             $workspace,
             $input->bool('manager', false),
             $input->optionalString('note'),
             $input->optionalInt('expires_in_days') ?? self::DAYS,
+            $input->optionalUuid('project_id'),
+            $input->has('role_ids') ? $input->uuids('role_ids') : [],
         );
 
         return new ApiResponse([...View::invitation($invitation), 'code' => $code], 201);
@@ -47,6 +49,13 @@ final readonly class InvitationController
         $this->invitations->revoke($actor->id(), $workspace, $invitation);
 
         return new Response(status: 204);
+    }
+
+    /** POST, because the code must not stay in the logs together with the address. */
+    #[Route('/invitations/look', defaults: ['_public' => true], methods: ['POST'], options: [IndexController::SUMMARY => 'Who invites me and where, by the code. Nothing is accepted yet. No token needed.'])]
+    public function look(Request $request): ApiResponse
+    {
+        return new ApiResponse(View::invited($this->invitations->look(Input::of($request, ['code'])->string('code'))));
     }
 
     /** With a token whoever owns it joins. Without one a new participant appears and gets a token. */
@@ -64,6 +73,7 @@ final readonly class InvitationController
         return new ApiResponse([
             'workspace' => View::workspace($joined->workspace),
             ...View::workspaceMember($joined->member, $joined->actor),
+            'project' => null === $joined->project ? null : View::project($joined->project),
             'token' => $joined->token?->plain,
         ], 201);
     }

@@ -89,6 +89,7 @@ blockquote { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 12px;
 .project select { font-weight: 620; max-width: 260px; }
 .gap { flex: 1; }
 .me { font-weight: 560; white-space: nowrap; }
+.me:hover { text-decoration: underline; text-underline-offset: 3px; }
 .sides { display: none; }
 .alone { display: grid; align-content: center; justify-items: start; gap: 12px; padding: 40px; max-width: 520px; }
 
@@ -211,7 +212,12 @@ form.adding > label:not(.check), form.adding > fieldset, form.adding > .pair { w
 .adding legend, .options legend { color: var(--moss); margin-bottom: 4px; padding: 0; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 16px; }
 .made { display: grid; gap: 12px; margin-top: 16px; padding: 14px 16px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--moss); }
-.made .plain { flex: none; }
+.copying { display: flex; align-items: end; gap: 8px; }
+.copying label { flex: 1; min-width: 0; }
+.copying textarea { font: 13px/1.4 ui-monospace, monospace; }
+.invited { padding-left: 12px; border-left: 2px solid var(--needle); }
+.access { width: min(560px, 100% - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }
+.access .adding { margin-top: 16px; }
 .options li { padding: 3px 0; }
 .options > .hint { margin-top: 6px; }
 .options .inline { max-width: 340px; margin-top: 8px; }
@@ -225,7 +231,6 @@ form.adding > label:not(.check), form.adding > fieldset, form.adding > .pair { w
 @media (max-width: 860px) {
   .app { grid-template: auto auto 1fr / 100%; }
   .top { padding: 6px 16px; gap: 6px 14px; flex-wrap: wrap; }
-  .top .me { display: none; }
   .project select { max-width: 44vw; }
   .sides { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--frost); }
   .sides button { padding: 11px 16px; text-align: center; color: var(--moss); font-weight: 560; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
