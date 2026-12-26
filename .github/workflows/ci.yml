@@ -104,3 +104,13 @@ jobs:
           ./start > access.json &
           for _ in $(seq 60); do curl -fs http://127.0.0.1:8000/api/v1/health && break; sleep 2; done
           node frontend/tests/board.mjs access.json
+
+      - name: The example module joins by an invitation and reacts
+        run: bash modules/example/check.sh access.json
+
+  # Every promise of docs/server.md: start, restart, backup, restore on a clean machine.
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash docker/check.sh
