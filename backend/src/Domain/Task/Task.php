@@ -117,6 +117,16 @@ class Task
         $this->parentId = $parent;
     }
 
+    /** Becomes like a prepared copy of itself. */
+    public function takeFrom(self $draft): void
+    {
+        $this->title = $draft->title;
+        $this->description = $draft->description;
+        $this->statusId = $draft->statusId;
+        $this->assigneeId = $draft->assigneeId;
+        $this->parentId = $draft->parentId;
+    }
+
     public function markChanged(\DateTimeImmutable $now): void
     {
         ++$this->version;

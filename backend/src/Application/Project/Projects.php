@@ -17,8 +17,10 @@ use App\Domain\Project\ProjectAccess;
 use App\Domain\Project\ProjectRepository;
 use App\Domain\Project\ProjectTeam;
 use App\Domain\Project\Role;
+use App\Domain\Rule\RuleRepository;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Uuid;
+use App\Domain\Task\FieldSet;
 use App\Domain\Task\TaskRepository;
 use App\Domain\Task\Workflow;
 use App\Domain\Workspace\WorkspaceRepository;
@@ -28,15 +30,17 @@ final readonly class Projects
     /** A new project is ready to use. After that the roles belong to the project. */
     private const array STANDARD_ROLES = [
         'Owner' => [PermissionSet::ALL],
-        'Contributor' => ['tasks.create', 'tasks.change', 'tasks.comment'],
+        'Contributor' => ['tasks.create', 'tasks.change', 'tasks.comment', 'decisions.propose'],
     ];
 
     public function __construct(
         private ProjectRepository $projects,
         private WorkspaceRepository $workspaces,
         private TaskRepository $tasks,
+        private RuleRepository $rules,
         private Journal $journal,
         private Departure $departure,
+        private Appointment $appointment,
         private Transaction $transaction,
         private Clock $clock,
     ) {
@@ -63,6 +67,9 @@ final readonly class Projects
             $this->projects->addMember(new Membership($project->id(), $by, [$roles['Owner']->id()], $now));
             foreach (Workflow::standard($project->id(), $now)->statuses() as $status) {
                 $this->tasks->addStatus($status);
+            }
+            foreach (FieldSet::standard($project->id(), $now)->fields() as $field) {
+                $this->tasks->addField($field);
             }
             $this->journal->record($project, $by, Action::ProjectCreated, null, $project->id(), Journal::diff([], self::state($project)));
 
@@ -147,6 +154,7 @@ final readonly class Projects
     {
         $this->transaction->run(function () use ($by, $id, $role): void {
             $removed = $this->lockedTeam($id)->removeRole($by, $role);
+            $this->rules->ofProject($id)->assertRoleIsFree($role);
             $this->projects->removeRole($removed);
             $this->recordChange($this->project($id), $by, Action::RoleDeleted, Permission::ManageRoles, $role, self::roleState($removed), []);
         });
@@ -160,18 +168,9 @@ final readonly class Projects
         return $this->transaction->run(function () use ($by, $id, $target, $roles, $workspace): Membership {
             // The workspace first, like everywhere: the target must not leave it meanwhile.
             $this->workspaces->lock($workspace);
-            $team = $this->lockedTeam($id);
-            $current = $team->find($target);
-            $before = null === $current ? [] : ['roles' => $team->roleNames($current)];
-            $member = $team->assign($by, $target, $roles, $this->clock->now());
             $this->workspaces->team($workspace)->find($target);
-            if (null === $current) {
-                $this->projects->addMember($member);
-            }
-            $action = null === $current ? Action::MemberAdded : Action::MemberChanged;
-            $this->recordChange($this->project($id), $by, $action, Permission::ManageMembers, $target, $before, ['roles' => $team->roleNames($member)]);
 
-            return $member;
+            return $this->appointment->make($by, $id, $target, $roles);
         });
     }
 

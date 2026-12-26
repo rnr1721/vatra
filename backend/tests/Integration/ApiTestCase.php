@@ -26,7 +26,7 @@ abstract class ApiTestCase extends TestCase
         $this->kernel->boot();
         $connection = $this->service(Connection::class);
         // Children first, foreign keys are on.
-        foreach (['idempotency_key', 'event', 'task_comment', 'task', 'project_status', 'project_member', 'project_role', 'project', 'workspace_member', 'workspace', 'credential', 'actor'] as $table) {
+        foreach (['idempotency_key', 'inbox', 'event', 'approval', 'project_rule', 'decision', 'task_comment', 'task_field_value', 'task', 'project_field', 'project_status', 'project_member', 'project_role', 'invitation', 'project', 'workspace_member', 'workspace', 'credential', 'actor'] as $table) {
             $connection->executeStatement('DELETE FROM '.$table);
         }
     }
@@ -81,6 +81,11 @@ abstract class ApiTestCase extends TestCase
             $request->headers->set('Authorization', 'Bearer '.$token);
         }
 
+        return $this->handle($request);
+    }
+
+    protected function handle(Request $request): Response
+    {
         return $this->kernel->handle($request);
     }
 

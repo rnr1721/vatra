@@ -8,6 +8,7 @@
         <field name="canCreateWorkspaces" column="can_create_workspaces" type="boolean">
             <options><option name="default">0</option></options>
         </field>
+        <field name="requestsPerMinute" column="requests_per_minute" type="integer" nullable="true"/>
         <field name="createdAt" column="created_at" type="datetime_immutable"/>
     </entity>
 </doctrine-mapping>

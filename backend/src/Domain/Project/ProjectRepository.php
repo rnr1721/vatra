@@ -27,6 +27,13 @@ interface ProjectRepository
      */
     public function keys(array $ids): array;
 
+    /**
+     * @param list<string> $actors ids
+     *
+     * @return list<string> those of them who are members
+     */
+    public function membersAmong(Uuid $project, array $actors): array;
+
     public function keyExists(Uuid $workspace, string $key): bool;
 
     /**

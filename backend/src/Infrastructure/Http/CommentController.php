@@ -19,7 +19,7 @@ final readonly class CommentController
     {
     }
 
-    #[Route('/tasks/{task}/comments', methods: ['GET'])]
+    #[Route('/tasks/{task}/comments', methods: ['GET'], options: [IndexController::SUMMARY => 'Comments on a task, oldest first.'])]
     public function list(Uuid $task, Request $request, Actor $actor): ApiResponse
     {
         $query = Query::of($request, ['limit', 'after']);
@@ -35,15 +35,16 @@ final readonly class CommentController
         ));
     }
 
-    #[Route('/tasks/{task}/comments', methods: ['POST'])]
+    #[Route('/tasks/{task}/comments', methods: ['POST'], options: [IndexController::SUMMARY => 'Write a comment. With mentions, a list of member ids, they will notice it for sure.'])]
     public function add(Uuid $task, Request $request, Actor $actor): ApiResponse
     {
-        $body = Input::of($request, ['body'])->string('body');
+        $input = Input::of($request, ['body', 'mentions']);
+        $comment = $this->comments->add($actor->id(), $task, $input->string('body'), $input->has('mentions') ? $input->uuids('mentions') : []);
 
-        return new ApiResponse(View::comment($this->comments->add($actor->id(), $task, $body), $actor), 201);
+        return new ApiResponse(View::comment($comment, $actor), 201);
     }
 
-    #[Route('/comments/{comment}', methods: ['PATCH'])]
+    #[Route('/comments/{comment}', methods: ['PATCH'], options: [IndexController::SUMMARY => 'Edit my own comment.'])]
     public function edit(Uuid $comment, Request $request, Actor $actor): ApiResponse
     {
         $body = Input::of($request, ['body'])->string('body');

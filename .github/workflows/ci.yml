@@ -40,6 +40,7 @@ jobs:
       - run: composer install --no-interaction --no-progress
       - run: composer audit
       - run: vendor/bin/phpunit
+      - run: php ../modules/notifier/tests/run.php
 
   start:
     runs-on: ubuntu-latest
@@ -59,6 +60,9 @@ jobs:
           for _ in $(seq 60); do curl -fs http://127.0.0.1:8000/api/v1/health && break; sleep 2; done
           curl -fsS -H "Authorization: Bearer $(jq -r .token access.json)" http://127.0.0.1:8000/api/v1/me
 
+      - name: The command line works without a server
+        run: bash backend/tests/cli.sh
+
   # Exactly what the README promises for a bare machine or a sandbox of an agent.
   bare-machine:
     runs-on: ubuntu-latest
@@ -75,3 +79,54 @@ jobs:
           cat vatra.log
           token=$(grep -o '"token":"[^"]*"' access.json | cut -d'"' -f4)
           curl -fsS -H "Authorization: Bearer $token" http://127.0.0.1:8000/api/v1/workspaces
+
+  board:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_sqlite
+          coverage: none
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: frontend
+      - run: npm audit
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - name: The built board in the repository is made from this code
+        run: git add -A backend/public/app && git diff --cached --exit-code --stat
+      - name: Use it in a browser
+        env:
+          PHP_CLI_SERVER_WORKERS: 4
+        run: |
+          ./start > access.json &
+          for _ in $(seq 60); do curl -fs http://127.0.0.1:8000/api/v1/health && break; sleep 2; done
+          node frontend/tests/board.mjs access.json
+
+      - name: A clean Vatra for the modules
+        env:
+          PHP_CLI_SERVER_WORKERS: 4
+          DATABASE_URL: sqlite:////tmp/modules.db
+          PORT: 8001
+        run: |
+          kill $(pgrep -f 'php -S 127.0.0.1:8000')
+          ./start > modules.json &
+          for _ in $(seq 60); do curl -fs http://127.0.0.1:8001/api/v1/health && break; sleep 2; done
+
+      - name: The example module joins by an invitation and reacts
+        run: bash modules/example/check.sh modules.json
+
+      - name: The assistant asks for a yes and goes around nothing
+        run: php modules/assistant/tests/run.php modules.json
+
+  # Every promise of docs/server.md: start, restart, backup, restore on a clean machine.
+  server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash docker/check.sh

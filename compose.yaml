@@ -10,6 +10,7 @@ services:
       DATABASE_URL: postgresql://vatra:${DB_PASSWORD:?set DB_PASSWORD}@db:5432/vatra?serverVersion=17&charset=utf8
       PUBLIC_URL: ${PUBLIC_URL:-http://127.0.0.1:8000}
       ACTOR_NAME: ${ACTOR_NAME:-Owner}
+      RATE_LIMIT: ${RATE_LIMIT:-600}
     ports:
       - "${BIND:-127.0.0.1:8000}:80"
     depends_on:

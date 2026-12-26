@@ -34,3 +34,38 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 28 | An idempotency key is saved in one transaction with the change, and secrets are never saved with it | After a lost connection a repeat must be safe, and a token must not appear in the database |
 | 29 | Tasks are never deleted, a deleted status hands its tasks over to another one | History refers to them |
 | 30 | A member who leaves loses unfinished tasks and keeps finished ones | No work waits for someone who cannot open it, and finished work keeps its author |
+| 31 | The API lists its own paths, and objects carry links | Someone who comes with only an address and a token must not guess |
+| 32 | Lost access is restored from the server's console, not through the API | Whoever can run the console already has the database, so this opens nothing new |
+| 33 | The key and the type of a field never change | Clients and history rely on them; a different type is a different field |
+| 34 | Field values are rows with an index, not one JSON document in the task | Filters stay fast and work the same in both databases |
+| 35 | When an option or a field goes away, every task that had it gets its own record in the journal | A mass change must be as visible as a single one |
+| 36 | A rule looks at the change and at the roles, and applies to holders of `*` too | A hidden exception would make every approval doubtful; whoever needs an exception writes it in the rule |
+| 37 | The approved change is made by the core at once, not by the requester later | What was approved is exactly what happens |
+| 38 | Whose word is needed is worked out from the current rules and roles every time | An answer of someone who has lost the role must not count |
+| 39 | An approving role is given only by those who have it or manage the rules | It is a power that the list of permissions does not show |
+| 40 | A role, status, field or option named in a rule cannot be deleted | Otherwise the rule would silently stop protecting |
+| 41 | A decision must have a reason | Without it a month later nobody knows whether it still makes sense |
+| 42 | Who accepts decisions is a permission, not a rule | One question, "who has the last word", needs one simple answer; rules are for changes of tasks |
+| 43 | The context of a task comes in one answer and says what did not fit | Someone who sees the task for the first time must not guess how many requests are enough |
+| 44 | A tool of MCP is an inner request to the API as the same actor | One set of permissions, rules and errors; a second implementation would drift apart |
+| 45 | A short list of tools and one general request | Every tool takes a place in the attention of a model, and nothing should be out of reach |
+| 46 | The protocol is implemented here, without a library | Without sessions and streams it is one endpoint; the official clients are used to check it |
+| 47 | In the context decisions in force and proposed ones are separate lists, the closest to the task first | A general decision must not hide one about the task itself, and a proposal must not be taken for a decision |
+| 48 | A newcomer accepts an invitation in person | Nobody else sees their token, and nobody is added without agreeing |
+| 49 | Requests are counted for each participant outside the database | In the database every reading would become a writing |
+| 50 | If the counter breaks, work goes on without limits | It protects from a careless loop, not from an attacker, and must not stop everyone itself |
+| 51 | There is no separate queue for modules, they read the journal by number | It already has the order, no gaps and no expiry; a second list could only differ from it |
+| 52 | The core knows whom an event concerns, modules only deliver it | The rules depend on roles and tasks, and the ways of delivery change all the time |
+| 53 | A request leaves the inbox of every approver once someone has answered it | Nobody should run to a closed door |
+| 54 | The board is Vue and TypeScript, without other libraries in the browser | It is one screen; every library would have to be kept up to date by someone |
+| 55 | The built board is kept in the repository, and CI checks that it matches the code | Running Vatra needs only PHP |
+| 56 | The board follows the journal by number instead of a permanent connection | It misses nothing after a break, and works on any hosting |
+| 57 | The flame colour means only "someone waits for you" | A colour that is everywhere says nothing |
+| 58 | Everyone in a project sees its settings, even if they may not change them | A rule that stops someone must not be a secret |
+| 59 | The code of an invitation stands after # in the link | A browser does not send that part, so the code stays out of the logs of servers and proxies |
+| 60 | An invitation with roles is the word of whoever wrote it, and is checked again when it is used | Otherwise someone who has lost a permission could still give it away |
+| 61 | The assistant is talked to in comments of a task | Everyone sees what was asked and answered, and the core and the board need nothing new |
+| 62 | Permissions of whoever asks and the list of changes are checked by code, not by instructions to the model | A comment can talk a model into anything |
+| 63 | The assistant does not move tasks | A rule looks at who makes the change, so it would let through what whoever asks may not do |
+| 64 | The commands of `./vatra` are the tools of MCP, called without a server | One list to keep up to date, and the same permissions, rules and journal |
+| 65 | An invitation that does not hold now is shown and not closed | Whoever wrote it may get the right back, so it must be possible to revoke it |

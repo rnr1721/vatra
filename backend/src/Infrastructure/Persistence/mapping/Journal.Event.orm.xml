@@ -18,6 +18,7 @@
         <field name="taskId" column="task_id" type="domain_uuid" nullable="true"/>
         <field name="changes" type="json"/>
         <field name="note" type="text" nullable="true"/>
+        <field name="approvalId" column="approval_id" type="domain_uuid" nullable="true"/>
         <field name="createdAt" column="created_at" type="datetime_immutable"/>
     </entity>
 </doctrine-mapping>

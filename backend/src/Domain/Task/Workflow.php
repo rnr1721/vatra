@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Task;
 
 use App\Domain\Shared\DomainError;
+use App\Domain\Shared\Order;
 use App\Domain\Shared\Uuid;
 
 /**
@@ -99,15 +100,7 @@ final class Workflow
 
     private function place(Status $status, ?int $position): void
     {
-        if (null === $position) {
-            return;
-        }
-        if ($position < 0 || $position >= \count($this->statuses)) {
-            throw new DomainError('invalid_position', \sprintf('The position must be from 0 to %d.', \count($this->statuses) - 1));
-        }
-        $others = array_values(array_filter($this->statuses, static fn (Status $s): bool => $s !== $status));
-        array_splice($others, $position, 0, [$status]);
-        $this->statuses = $others;
+        $this->statuses = Order::move($this->statuses, $status, $position);
         $this->renumber();
     }
 

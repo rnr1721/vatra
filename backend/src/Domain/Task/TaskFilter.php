@@ -21,7 +21,8 @@ final readonly class TaskFilter
         public bool $withoutAssignee = false,
         public ?Uuid $parent = null,
         public bool $withoutParent = false,
-        /** Continue after this task. */
+        public bool $newestFirst = false,
+        /** Continue after this task, in the chosen order. */
         public ?Uuid $after = null,
     ) {
     }

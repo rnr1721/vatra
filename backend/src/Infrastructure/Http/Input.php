@@ -101,6 +101,22 @@ final readonly class Input
         return $value;
     }
 
+    /** @return array<string, mixed> empty when the field is not sent */
+    public function object(string $field): array
+    {
+        $value = $this->data[$field] ?? [];
+
+        return \is_array($value) && ([] === $value || !array_is_list($value)) ? $value : throw $this->wrongType($field, 'an object');
+    }
+
+    /** @return array<string, string> empty when the field is not sent */
+    public function stringMap(string $field): array
+    {
+        $value = $this->object($field);
+
+        return $value === array_filter($value, \is_string(...)) ? $value : throw $this->wrongType($field, 'an object with texts');
+    }
+
     /** @return list<Uuid> */
     public function uuids(string $field): array
     {

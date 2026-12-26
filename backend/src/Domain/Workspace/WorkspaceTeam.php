@@ -33,6 +33,16 @@ final class WorkspaceTeam
         return $this->members[$actor->value] ?? throw DomainError::notFound('Workspace');
     }
 
+    public function has(Uuid $actor): bool
+    {
+        return isset($this->members[$actor->value]);
+    }
+
+    public function isManager(Uuid $actor): bool
+    {
+        return $this->has($actor) && $this->members[$actor->value]->isManager();
+    }
+
     public function requireManager(Uuid $actor): void
     {
         if (!$this->requireMember($actor)->isManager()) {

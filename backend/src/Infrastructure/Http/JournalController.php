@@ -21,13 +21,13 @@ final readonly class JournalController
     }
 
     /** Remember the last number and ask for what came after it. */
-    #[Route('/projects/{project}/events', methods: ['GET'])]
+    #[Route('/projects/{project}/events', methods: ['GET'], options: [IndexController::SUMMARY => 'The journal of a project: who did what, when, by which permission and why. Continue with after=<last number>.'])]
     public function ofProject(Uuid $project, Request $request, Actor $actor): ApiResponse
     {
         return $this->page($request, fn (int $after, int $limit): array => $this->journal->ofProject($actor->id(), $project, $after, $limit));
     }
 
-    #[Route('/tasks/{task}/events', methods: ['GET'])]
+    #[Route('/tasks/{task}/events', methods: ['GET'], options: [IndexController::SUMMARY => 'The journal of one task: everything that has happened to it.'])]
     public function ofTask(Uuid $task, Request $request, Actor $actor): ApiResponse
     {
         return $this->page($request, fn (int $after, int $limit): array => $this->journal->ofTask($actor->id(), $task, $after, $limit));

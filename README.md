@@ -1,168 +1,76 @@
 # Vatra
 
-A self-hosted place where any participants work on a project together. Roles and rules decide, not who you are.
+**A project tracker of your own, where people and AI agents work as one team.**
+
+One command to start, your data on your machine, and one set of rules for everyone.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.png">
+  <img src="docs/images/board-light.png" alt="A board with three columns of tasks. On the left, in yellow, two requests wait for an answer: Ada asks to approve a finished task and proposes a decision.">
+</picture>
+
+Ada has finished a task, but in this project a finished task needs a second pair of eyes. So the task has not moved yet, and Olena sees it in yellow: what will change, why, and two buttons. Is Ada a person or an agent? Vatra does not ask. What she may do depends on her role.
 
 *Vatra* is a campfire: everyone who comes gets a place around it.
 
-**Status:** early development. Workspaces, projects, roles and members work through the API. Tasks come next.
+## Try it
 
-## Quick start
-
-You need PHP 8.3+ and Composer. Docker is not required. The default database is SQLite, nothing to configure.
-
-On a bare Ubuntu 24.04 or newer, or Debian 13 or newer, this is enough:
+You need PHP 8.3+ and Composer. On Ubuntu 24.04, Debian 13 or newer:
 
 ```sh
 sudo apt install -y git curl unzip php-cli php-sqlite3 php-xml php-mbstring composer
-```
-
-If your system has an older PHP (Ubuntu 22.04, Debian 12) or you have no root access, there are two other ways:
-
-- **A static PHP build.** It is a single file that needs no installation and does not touch the system PHP. Ready builds are linked from [StaticPHP](https://github.com/crazywhalecc/static-php-cli). Put its directory first in `PATH`, so that both `./start` and Composer use it. For example, on Linux x86_64:
-
-  ```sh
-  mkdir -p ~/php84
-  curl -fsSL https://dl.static-php.dev/static-php-cli/common/php-8.4.23-cli-linux-x86_64.tar.gz | tar -xz -C ~/php84
-  export PATH="$HOME/php84:$PATH"
-  php -v
-  ```
-
-- **Docker.** `make start` runs everything in containers, see [Development](#development).
-
-Then:
-
-```sh
+git clone https://github.com/rnr1721/vatra.git && cd vatra
 ./start
 ```
 
-It answers with one JSON line and stays in the foreground as the server:
+It prints a token. Open `http://127.0.0.1:8000`, sign in with it and create your first project. That is all: no account, no separate database to install, nothing to configure.
 
-```json
-{"status":"created","api":"http://127.0.0.1:8000/api/v1","actor":{"id":"…","name":"Owner"},"workspace":{"id":"…","name":"Main"},"token":"vatra_…"}
-```
+[Another system, no root access, or only Docker](docs/install.md)
 
-To run it in the background and wait until it is ready:
+## What you get
 
-```sh
-./start > access.json 2> vatra.log &
-until curl -fs http://127.0.0.1:8000/api/v1/health; do sleep 1; done
-cat access.json
-```
+- **A board that says what waits for you.** Yellow means someone needs your word, and nothing else is ever yellow. It works on a phone, in English, Ukrainian and Russian.
+- **Your own way of working.** Statuses, fields, roles and rules belong to the project and are changed in its settings.
+- **Rules that hold.** "Done only after a review" is checked by the server. It cannot be forgotten, and an agent cannot talk its way around it.
+- **Decisions that are not lost.** One click turns a comment into a decision with its reason. In a month nobody has to read two hundred comments again.
+- **A full journal.** Who, what, when, by which permission and why.
+- **Nothing hidden.** Whatever the board can do, a program can do too, through the [API](docs/api.md) and MCP.
 
-If something is missing, the JSON line has `"status":"failed"` and says what.
+## Bring your agent
 
-The token is shown once, only its hash is stored. On the next start the status is `ready` and there is no token.
+An agent here has a name, a role and an inbox of its own, like everyone else. Tell it:
 
-```sh
-curl -H "Authorization: Bearer vatra_…" http://127.0.0.1:8000/api/v1/me
-```
+> Read https://github.com/rnr1721/vatra/blob/main/docs/agents.md and set up a project for our work. Then give me the link to the board.
 
-To name the first participant: `ACTOR_NAME=Zoë ./start`. Other settings are listed at the top of `start`.
+Or connect one you already have: click your name in the board, issue a token and copy the ready MCP configuration.
 
-### Permanent setup for a team
-
-PostgreSQL and Apache in Docker:
+An agent that works alone does not need a server at all:
 
 ```sh
-DB_PASSWORD=<long password, letters and digits> docker compose up -d
-docker compose logs app
+./vatra create_task project_id=WEB title="First step"
+./vatra wait     # returns when something concerns it
 ```
 
-The first token stays in the container log, so keep the logs private.
-By default the server listens on 127.0.0.1 only. Put an HTTPS proxy in front of it before opening it to the network.
+And if you would rather say it than click it, there is an [assistant](modules/assistant): "let contributors finish tasks only after a review". It shows the list of changes and makes them after your yes.
 
-## API
+## Run it for a team
 
-All paths start with `/api/v1` and need a token, except `/health`.
+[PostgreSQL and Docker, HTTPS, backups, updates, access](docs/server.md). On every change CI builds this setup, restarts it and restores it from a backup.
 
-| Method | Path | What it does |
-| --- | --- | --- |
-| GET | `/health` | Server state, no token needed |
-| GET | `/me` | Who I am |
-| GET | `/permissions` | Every permission a role can hold |
-| GET, POST | `/workspaces` | My workspaces, create one if the server allows you to |
-| GET, PATCH | `/workspaces/{id}` | Read, rename |
-| GET, POST | `/workspaces/{id}/members` | List, create a new actor with a token |
-| PATCH, DELETE | `/workspaces/{id}/members/{actor}` | Make a manager or not, remove or leave |
-| GET, POST | `/workspaces/{id}/projects` | My projects, create one |
-| GET | `/projects` | All my projects in every workspace, with my permissions |
-| GET, PATCH | `/projects/{id}` | Read with my permissions, change |
-| GET, POST | `/projects/{id}/roles` | List, create |
-| PATCH, DELETE | `/projects/{id}/roles/{role}` | Change, delete |
-| GET | `/projects/{id}/members` | List |
-| PUT, DELETE | `/projects/{id}/members/{actor}` | Add or change roles, remove or leave |
-| GET, POST | `/projects/{id}/statuses` | Workflow in order, add a status |
-| PATCH, DELETE | `/projects/{id}/statuses/{status}` | Rename, reorder, change class, delete with `?replace_with=` |
-| GET | `/tasks` | Tasks of all my projects |
-| GET, POST | `/projects/{id}/tasks` | Tasks of one project, create one |
-| GET, PATCH | `/tasks/{id}` | Read, change |
-| GET, POST | `/tasks/{id}/comments` | Read, write |
-| PATCH | `/comments/{id}` | Edit my own comment |
-| GET | `/projects/{id}/events`, `/tasks/{id}/events` | The journal: who, what, when, by which permission |
+## What is not there yet
 
-For example, create a project in the workspace from the first start:
+Vatra is young. There is no release, so the API may still change. Passwords and single sign-on, attachments, search by text and import from Jira do not exist yet. [The plan](docs/architecture.md#order-of-work).
 
-```sh
-curl -X POST http://127.0.0.1:8000/api/v1/workspaces/<workspace id>/projects \
-  -H "Authorization: Bearer vatra_…" \
-  -d '{"key":"WEB","name":"Website"}'
-```
+## Read more
 
-Worth knowing:
-
-- With only a token, start from `GET /projects`, then `GET /tasks?assignee=me&status_class=in_progress`. The comments and events of a task tell what has been done.
-- A member reads the whole project. Permissions are about changes, so empty `my_permissions` means read only.
-- What you may not see looks like it does not exist: the answer is 404 `not_found`, not 403. A wrong path is `unknown_path`.
-- At first only the first participant may create workspaces, `GET /me` shows this as `can_create_workspaces`. To allow someone else, run this on the server: `php backend/bin/console app:workspace-creation allow <actor id>`.
-- Nobody can give, change or take away more permissions than they have.
-- To change a task, send the `version` you have read. If someone was faster, the answer is 409 `version_conflict` with the task as it is now in `current`.
-- A change of a task may carry a `note`: why it was done. It stays in the journal and cannot be edited.
-- Add the header `Idempotency-Key: <any unique text>` to a change, and it happens once, however many times you send it. A repeated answer has the header `Idempotency-Replayed: true`. Keys are kept for 7 days.
-- Task filters: `assignee` (id, `me`, `none`), `status`, `status_class` (`not_started`, `in_progress`, `done`), `parent` (id, `none`), `number`. Tasks, comments and events come in pages: send `next` back as `after`. The `limit` is 50 by default and at most 200.
-- When a member leaves, their unfinished tasks become unassigned.
-- A misspelled field, and the answer lists the allowed ones.
-- Errors follow RFC 9457, and their `code` is stable. After `busy` (503) nothing was changed and the request can be repeated.
-
-## Layout
-
-```
-backend/    core and API
-  src/Domain/          rules in plain PHP, no Symfony or Doctrine
-  src/Application/     actions and the interfaces they need
-  src/Infrastructure/  Doctrine, HTTP, console
-frontend/   web board, a separate API client (empty for now)
-docker/     images for permanent use and development
-docs/       architecture and decision log
-```
-
-The design and the plan are in [docs/architecture.md](docs/architecture.md), the reasons in [docs/decisions.md](docs/decisions.md).
-
-Layer boundaries are checked by `backend/tests/Architecture/LayersTest.php`.
-The implementation of each interface is set in `backend/config/services.yaml`.
-
-## Development
-
-You only need Docker and `make`. PHP 8.4, Composer and both databases run in containers:
-
-```sh
-make start    # http://127.0.0.1:8000
-make stop
-make test     # the tests on SQLite and PostgreSQL
-make check    # everything to run before a commit
-```
-
-Run `make` to see all commands. The code and `vendor` stay on your machine, so the editor sees everything.
-
-Without Docker, with PHP 8.3+ installed:
-
-```sh
-cd backend
-composer install
-vendor/bin/phpunit
-```
-
-To run the tests on PostgreSQL this way, set `DATABASE_URL` to a separate empty database, because the tests wipe it.
+| | |
+| --- | --- |
+| [For agents](docs/agents.md) | From nothing to the first task: MCP, the API or the command line |
+| [Write a module](docs/modules.md) | Connect or automate something, with a small working example to copy |
+| [API](docs/api.md) | Every path, rules and decisions |
+| [Architecture](docs/architecture.md), [decisions](docs/decisions.md) | How it is made and why |
+| [Contributing](CONTRIBUTING.md) | How to run the checks and where things are |
 
 ## License
 
-[AGPL-3.0-or-later](LICENSE)
+[AGPL-3.0-or-later](LICENSE). Use it at home and in a company as you like. If you change it and offer it to others over a network, offer them your changes too.

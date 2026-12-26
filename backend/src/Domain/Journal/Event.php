@@ -35,6 +35,7 @@ class Event
         private array $changes,
         ?string $note,
         private \DateTimeImmutable $createdAt,
+        private ?Uuid $approvalId = null,
     ) {
         $this->note = Text::optional($note, 5000, 'invalid_note', 'The note');
     }
@@ -83,6 +84,12 @@ class Event
     public function changes(): array
     {
         return $this->changes;
+    }
+
+    /** The approval that allowed it, null when nobody had to be asked. */
+    public function approvalId(): ?Uuid
+    {
+        return $this->approvalId;
     }
 
     /** Why it was done, in the words of the actor. */

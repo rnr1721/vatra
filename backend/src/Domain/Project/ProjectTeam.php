@@ -35,6 +35,11 @@ final class ProjectTeam
         }
     }
 
+    public function projectId(): Uuid
+    {
+        return $this->projectId;
+    }
+
     /** @return list<Role> */
     public function roles(): array
     {
@@ -50,6 +55,11 @@ final class ProjectTeam
     public function find(Uuid $actor): ?Membership
     {
         return $this->members[$actor->value] ?? null;
+    }
+
+    public function hasRole(Uuid $actor, Uuid $role): bool
+    {
+        return \in_array($role->value, array_map(strval(...), $this->find($actor)?->roleIds() ?? []), true);
     }
 
     /**
@@ -90,11 +100,8 @@ final class ProjectTeam
      */
     public function assign(Uuid $by, Uuid $target, array $roleIds, \DateTimeImmutable $now): Membership
     {
-        $own = $this->require($by, Permission::ManageMembers);
-        if ([] === $roleIds) {
-            throw new DomainError('role_required', 'A member needs at least one role.');
-        }
-        $this->assertCovers($own, $this->union($roleIds));
+        $this->assertMayGive($by, $roleIds);
+        $own = $this->permissionsOf($by);
 
         $member = $this->find($target);
         if (null === $member) {
@@ -105,6 +112,16 @@ final class ProjectTeam
         $this->assertOwned();
 
         return $member;
+    }
+
+    /** @param list<Uuid> $roleIds */
+    public function assertMayGive(Uuid $by, array $roleIds): void
+    {
+        $own = $this->require($by, Permission::ManageMembers);
+        if ([] === $roleIds) {
+            throw new DomainError('role_required', 'A member needs at least one role.');
+        }
+        $this->assertCovers($own, $this->union($roleIds));
     }
 
     /** Anyone may leave. Removing others takes a permission. */
@@ -165,7 +182,7 @@ final class ProjectTeam
         return $role;
     }
 
-    private function role(Uuid $id): Role
+    public function role(Uuid $id): Role
     {
         return $this->roles[$id->value] ?? throw DomainError::notFound('Role');
     }

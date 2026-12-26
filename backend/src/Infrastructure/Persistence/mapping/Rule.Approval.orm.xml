@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping">
+    <entity name="App\Domain\Rule\Approval" table="approval">
+        <indexes>
+            <index name="approval_project_idx" columns="project_id,state"/>
+            <index name="approval_task_idx" columns="task_id"/>
+        </indexes>
+        <id name="id" type="domain_uuid"/>
+        <field name="projectId" column="project_id" type="domain_uuid"/>
+        <field name="taskId" column="task_id" type="domain_uuid"/>
+        <field name="taskVersion" column="task_version" type="integer"/>
+        <field name="requestedBy" column="requested_by" type="domain_uuid"/>
+        <field name="change" column="requested_change" type="json"/>
+        <field name="changes" type="json"/>
+        <field name="note" type="text" nullable="true"/>
+        <field name="state" length="20" enum-type="App\Domain\Rule\ApprovalState"/>
+        <field name="answers" type="json"/>
+        <field name="createdAt" column="created_at" type="datetime_immutable"/>
+        <field name="closedAt" column="closed_at" type="datetime_immutable" nullable="true"/>
+    </entity>
+</doctrine-mapping>

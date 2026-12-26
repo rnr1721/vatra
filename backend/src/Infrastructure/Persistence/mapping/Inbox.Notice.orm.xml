@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping">
+    <entity name="App\Domain\Inbox\Notice" table="inbox" read-only="true">
+        <indexes>
+            <index name="inbox_actor_idx" columns="actor_id,id"/>
+            <index name="inbox_subject_idx" columns="subject_id"/>
+        </indexes>
+        <id name="id" type="domain_uuid"/>
+        <field name="actorId" column="actor_id" type="domain_uuid"/>
+        <field name="projectId" column="project_id" type="domain_uuid"/>
+        <field name="eventId" column="event_id" type="domain_uuid"/>
+        <field name="subjectId" column="subject_id" type="domain_uuid"/>
+        <field name="reason" length="30" enum-type="App\Domain\Inbox\Reason"/>
+        <field name="createdAt" column="created_at" type="datetime_immutable"/>
+    </entity>
+</doctrine-mapping>

@@ -3,3 +3,8 @@
 /backend/.env.*.local
 /backend/phpunit.xml
 /frontend/node_modules/
+/modules/*/config.json
+/modules/*/config.json.*
+
+/modules/example/example.json*
+/.env

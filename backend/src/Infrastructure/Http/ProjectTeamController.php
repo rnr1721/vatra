@@ -20,13 +20,13 @@ final readonly class ProjectTeamController
     {
     }
 
-    #[Route('/roles', methods: ['GET'])]
+    #[Route('/roles', methods: ['GET'], options: [IndexController::SUMMARY => 'Roles of a project and their permissions.'])]
     public function roles(Uuid $project, Actor $actor): ApiResponse
     {
         return new ApiResponse(View::items(array_map(View::role(...), $this->projects->team($actor->id(), $project)->roles())));
     }
 
-    #[Route('/roles', methods: ['POST'])]
+    #[Route('/roles', methods: ['POST'], options: [IndexController::SUMMARY => 'Create a role.'])]
     public function addRole(Uuid $project, Request $request, Actor $actor): ApiResponse
     {
         $input = Input::of($request, ['name', 'permissions']);
@@ -35,7 +35,7 @@ final readonly class ProjectTeamController
         return new ApiResponse(View::role($role), 201);
     }
 
-    #[Route('/roles/{role}', methods: ['PATCH'])]
+    #[Route('/roles/{role}', methods: ['PATCH'], options: [IndexController::SUMMARY => 'Change a role.'])]
     public function changeRole(Uuid $project, Uuid $role, Request $request, Actor $actor): ApiResponse
     {
         $input = Input::of($request, ['name', 'permissions']);
@@ -49,7 +49,7 @@ final readonly class ProjectTeamController
         )));
     }
 
-    #[Route('/roles/{role}', methods: ['DELETE'])]
+    #[Route('/roles/{role}', methods: ['DELETE'], options: [IndexController::SUMMARY => 'Delete a role that nobody has.'])]
     public function removeRole(Uuid $project, Uuid $role, Actor $actor): Response
     {
         $this->projects->removeRole($actor->id(), $project, $role);
@@ -57,7 +57,7 @@ final readonly class ProjectTeamController
         return new Response(status: 204);
     }
 
-    #[Route('/members', methods: ['GET'])]
+    #[Route('/members', methods: ['GET'], options: [IndexController::SUMMARY => 'Members of a project.'])]
     public function members(Uuid $project, Actor $actor): ApiResponse
     {
         $members = $this->projects->team($actor->id(), $project)->members();
@@ -70,7 +70,7 @@ final readonly class ProjectTeamController
     }
 
     /** Adds a member of the workspace to the project or replaces their roles. Safe to repeat. */
-    #[Route('/members/{member}', methods: ['PUT'])]
+    #[Route('/members/{member}', methods: ['PUT'], options: [IndexController::SUMMARY => 'Add a member or replace their roles.'])]
     public function assign(Uuid $project, Uuid $member, Request $request, Actor $actor): ApiResponse
     {
         $input = Input::of($request, ['role_ids']);
@@ -79,7 +79,7 @@ final readonly class ProjectTeamController
         return new ApiResponse(View::projectMember($assigned, $this->actors->findMany([$member])[$member->value]));
     }
 
-    #[Route('/members/{member}', methods: ['DELETE'])]
+    #[Route('/members/{member}', methods: ['DELETE'], options: [IndexController::SUMMARY => 'Remove a member or leave.'])]
     public function removeMember(Uuid $project, Uuid $member, Actor $actor): Response
     {
         $this->projects->removeMember($actor->id(), $project, $member);

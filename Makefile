@@ -18,8 +18,8 @@ RUN = $(COMPOSE) --progress quiet run --rm $$([ -t 0 ] && [ -t 1 ] || echo -T)
 PG_URL := postgresql://postgres:vatra@db:5432/vatra_test?serverVersion=17&charset=utf8
 URL = http://127.0.0.1:$(PORT)
 
-.PHONY: help start stop restart status logs token urls reset clean build \
-	files image install update composer console migrate migration shell db-shell \
+.PHONY: help board board-dev start stop restart status logs token urls reset clean build \
+	files image install update packages composer console migrate migration shell db-shell \
 	test test-sqlite test-pgsql audit check
 
 ##@ Run
@@ -32,6 +32,10 @@ stop: ## Stop Vatra, data stays
 
 restart: stop start ## Stop and start again
 
+update: ## Get the newest version and start it, data stays
+	@git pull --ff-only
+	@$(MAKE) restart
+
 status: ## Show the containers
 	@$(COMPOSE) ps
 
@@ -43,6 +47,7 @@ token: ## Show the first token, if this container created it
 		|| echo "Token: already issued and stored only as a hash. For a new one on a clean database: make reset start"
 
 urls: ## Show the addresses
+	@echo "Board:  $(URL)"
 	@echo "API:    $(URL)/api/v1"
 	@echo "Health: $(URL)/api/v1/health"
 
@@ -77,7 +82,7 @@ install: image ## Install packages, if they are missing or composer.lock has cha
 		$(RUN) php composer install --no-interaction --no-progress && touch backend/vendor/composer/installed.json; \
 	fi
 
-update: image ## Update packages within the allowed versions
+packages: image ## Update packages within the allowed versions
 	@$(RUN) php composer update --no-interaction --no-progress
 
 composer: image ## Run Composer (make composer cmd="require vendor/package")
@@ -99,6 +104,13 @@ db-shell: ## Open psql in the test database
 	@$(COMPOSE) up -d --wait db
 	@$(COMPOSE) exec db psql -U postgres vatra_test
 
+##@ Board
+board: ## Build the web board after a change in frontend/
+	@docker run --rm --init -u $(DEV_UID):$(DEV_GID) -e HOME=/tmp -v $(CURDIR):/app -w /app/frontend node:22 sh -c 'npm ci --no-fund --no-audit && npm run build'
+
+board-dev: ## Work on the board with instant updates, Vatra must be running (make start)
+	@docker run --rm --init -it --network host -u $(DEV_UID):$(DEV_GID) -e HOME=/tmp -e VATRA=$(URL) -v $(CURDIR):/app -w /app/frontend node:22 sh -c 'npm ci --no-fund --no-audit && npm run dev'
+
 ##@ Cleanup
 build: ## Rebuild the image, for example after a new PHP release
 	@$(COMPOSE) build --pull php
@@ -113,7 +125,7 @@ reset: ## Delete the local database and start from zero (asks first; yes=1 skips
 		[[ "$$answer" == [yY] ]] || { echo "Nothing was deleted."; exit 1; }; \
 	fi
 	@$(MAKE) clean
-	@rm -f backend/var/vatra.db*
+	@rm -rf backend/var/vatra.db* backend/var/cli backend/var/cli.version
 	@echo "Clean. Run: make start"
 
 help: ## Show this help

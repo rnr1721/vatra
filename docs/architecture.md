@@ -2,14 +2,14 @@
 
 Vatra is a place where any participants work on a project together. The core is small and neutral: it knows actors, projects, tasks, decisions and rules. Roles, workflows and fields are set by the project. Everything else lives outside and connects through the API.
 
-This document describes the target design. What already works is listed in the [README](../README.md). Why things are the way they are is recorded in [decisions.md](decisions.md).
+This document describes the target design. What already works is in the [README](../README.md) and in the [order of work](#order-of-work). Why things are the way they are is recorded in [decisions.md](decisions.md).
 
 ## Principles
 
 1. **One kind of actor.** The core sees an actor, a role and permissions. Who stands behind the actor is a label in the profile, for reference only. No logic reads it.
 2. **Actor or tool.** Whoever acts on their own is an actor. Whatever answers a call is a tool: it has no role, and the actor who called it is responsible for the result. The same AI model can be either.
 3. **Mechanics, not worldview.** Roles, statuses, fields and approvals are project data. The core contains no models, providers or prompts.
-4. **API first.** The web board, MCP and modules share one contract. The interface has no hidden abilities.
+4. **API first.** The web board, MCP, the command line and modules share one contract. The interface has no hidden abilities.
 5. **A module may fail, the core may not.** Everything optional runs as a separate process.
 6. **Empty is not zero.** A missing estimate or rate is shown as missing and never enters a calculation as zero.
 7. **Few dependencies.** We take a library when the thing is hard to write and dangerous to get wrong: cryptography, dates, database drivers. Small things we write ourselves.
@@ -40,16 +40,18 @@ flowchart TD
 | Entity | Holds | Main rule |
 | --- | --- | --- |
 | Actor | Name, status, limits, reference label | Never deleted, only disabled |
-| Credential | Password, token or external sign-in | An actor has several, each revoked separately |
+| Credential | Password, token or external sign-in | An actor has several, each revoked separately, but never the last one |
+| Invitation | A code for one newcomer, maybe with roles in a project | Works once, for a limited time, while whoever invited could still do it themselves |
 | Workspace | Projects of one team or company | Data of different workspaces never mixes |
 | Project | Workflow, fields, roles, rules, responsible party | Who answers to the outside world is set apart from the roles |
 | Membership | Actor, project, roles | Permissions work only inside the project |
 | Rule | Action, condition, whose approval is needed | Refers to a role, never to the kind of actor |
-| Approval | The exact action, who asked, who answered | Valid once and for one version of the task |
+| Approval | The exact change, who asked, who answered | Valid once and for one version of the task; the last needed answer makes the change |
 | Task | Title, description, status, assignee, parent, version | Everything else comes from project fields |
 | Comment | Free discussion | Edit history is kept |
 | Decision | What was decided, why, by whom, links to the source | Never edited, only replaced by a new decision |
 | Event | Who, what, when, by which permission | Append-only |
+| Notice | Whom an event concerns and why | Stays in the inbox until it is read |
 
 **Who may do what.** A role is a set of permissions, and its name means nothing to the core. `*` stands for every permission, including future ones. Nobody can give, change or take away more than they have themselves, and at least one member always holds `*`. A manager of a workspace invites participants and creates projects, but sees only the projects they belong to.
 
@@ -57,7 +59,7 @@ flowchart TD
 
 **Order inside a project.** Every change first locks its project, so changes of one project go one by one, and different projects do not wait for each other. That is why task numbers and journal numbers have no gaps, and a reader who remembers the last number never misses an event.
 
-**Decisions from discussion.** An actor may find an agreement in the comments and propose it as a decision with a link to the source. The rules of the project say how it becomes accepted.
+**Decisions from discussion.** An actor may find an agreement in the comments and propose it as a decision with a link to the source. It becomes accepted by whoever has the permission `decisions.accept`, so the project decides whose word is the last one.
 
 ## How an action goes through
 
@@ -68,7 +70,7 @@ Every change takes the same path, wherever the request came from:
 3. Permissions and project rules give an answer: allowed, denied or needs approval.
 4. The core compares the task version. If someone has already changed the task, the actor gets a refusal and the fresh data.
 5. The change and its event are saved in one transaction.
-6. The event goes to modules from a queue. The core does not wait for them.
+6. Those whom the event concerns find it in their inbox, and modules read it from the journal. The core does not wait for them.
 
 Permissions are always checked inside the core. If a rule cannot be evaluated, the action is denied.
 
@@ -79,8 +81,8 @@ The code has three layers. **Domain** holds plain PHP objects that know nothing 
 A module is a separate process that listens to events and answers through the API. It can be connected and disconnected while the core is running.
 
 - A module has its own actor and its own permissions, so it sees nothing extra.
-- If a module is down, the core marks it as unavailable and keeps working.
-- Events wait in the queue for a limited time, and the module catches up from where it stopped. If it is too far behind, it reads the data again through the API.
+- If a module is down, the core does not notice and keeps working.
+- The journal is the queue. Its numbers have no gaps, so a module remembers the last one and catches up from where it stopped, however long it was down.
 - Before acting in the outside world a module records the intention, and afterwards the result. A connection lost halfway is visible in the journal.
 - AI features, such as summaries of a discussion, are modules too.
 
@@ -129,17 +131,30 @@ Each step ends with working code and tests.
 - [x] Skeleton: one-command start, three layers, CI on SQLite and PostgreSQL
 - [x] Workspaces, projects, membership and roles
 - [x] Tasks: workflow, version, comments, basic filters, together with the journal and protection from repeated requests
-- [ ] Task fields set by the project (estimate, due date, priority, type, tags) and filters by them
-- [ ] The queue for modules on top of the journal, and a journal of the workspace itself
-- [ ] Rules, approvals, decisions and task context
-- [ ] MCP, invitations, and notifications as the first external module
-- [ ] Web board
+- [x] Task fields set by the project (estimate, due date, priority, type, tags) and filters by them
+- [x] Inbox: events that concern an actor
+- [ ] A journal of the workspace itself
+- [x] Rules and approvals
+- [x] Decisions and task context
+- [x] MCP
+- [x] A command line for those on the same machine, without a server
+- [x] Invitations, limits for actors, own tokens
+- [x] Notifications as the first external module
+- [x] Web board: projects, tasks, decisions, approvals, inbox
+- [x] Web board: people, roles, rules, statuses and fields
+- [x] An assistant that sets up a project by words, as a module
 - [ ] Import from Jira: dry run, repeat without duplicates, a list of everything that was not transferred
 - [ ] Move from SQLite to PostgreSQL and the five checks above
 
-## Open questions
+## The assistant
 
-- What do we build the web board with?
+"Let contributors finish tasks only after a review, and add a status for testing" is easier to say than to click. The [assistant](../modules/assistant) does this. It is a module and not a part of the core:
+
+- It is a participant with a role, and the journal shows what it has done.
+- Before it changes something, it shows the list, written by the program and not by the model, and waits for a yes.
+- It does only what whoever asks could do without it. Otherwise an assistant with a strong role would be a back door for everyone who can write a comment. This is checked by code, before the list is shown and after the yes.
+- It can be just a tool as well: asked to summarise a discussion, it answers and changes nothing.
+- Models and their keys live in the module. Without it, or when the provider is down, Vatra works as before.
 
 ## Later
 

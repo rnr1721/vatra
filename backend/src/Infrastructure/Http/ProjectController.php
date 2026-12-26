@@ -21,7 +21,7 @@ final readonly class ProjectController
     }
 
     /** Everything the core can check, so a client does not have to guess. */
-    #[Route('/permissions', methods: ['GET'])]
+    #[Route('/permissions', methods: ['GET'], options: [IndexController::SUMMARY => 'Every permission a role can hold.'])]
     public function permissions(): ApiResponse
     {
         return new ApiResponse(View::items([
@@ -34,19 +34,19 @@ final readonly class ProjectController
     }
 
     /** Where a participant starts when all they have is a token. */
-    #[Route('/projects', methods: ['GET'])]
+    #[Route('/projects', methods: ['GET'], options: [IndexController::SUMMARY => 'All my projects with my permissions in each.'])]
     public function mine(Actor $actor): ApiResponse
     {
         return new ApiResponse(View::items(array_map(View::projectAccess(...), $this->projects->mine($actor->id()))));
     }
 
-    #[Route('/workspaces/{workspace}/projects', methods: ['GET'])]
+    #[Route('/workspaces/{workspace}/projects', methods: ['GET'], options: [IndexController::SUMMARY => 'My projects in one workspace.'])]
     public function list(Uuid $workspace, Actor $actor): ApiResponse
     {
         return new ApiResponse(View::items(array_map(View::projectAccess(...), $this->projects->list($actor->id(), $workspace))));
     }
 
-    #[Route('/workspaces/{workspace}/projects', methods: ['POST'])]
+    #[Route('/workspaces/{workspace}/projects', methods: ['POST'], options: [IndexController::SUMMARY => 'Create a project.'])]
     public function create(Uuid $workspace, Request $request, Actor $actor): ApiResponse
     {
         $input = Input::of($request, ['key', 'name', 'description', 'responsible']);
@@ -63,7 +63,7 @@ final readonly class ProjectController
     }
 
     /** Also tells the caller what they may do here. */
-    #[Route('/projects/{project}', methods: ['GET'])]
+    #[Route('/projects/{project}', methods: ['GET'], options: [IndexController::SUMMARY => 'One project with my permissions.'])]
     public function get(Uuid $project, Actor $actor): ApiResponse
     {
         return new ApiResponse([
@@ -73,7 +73,7 @@ final readonly class ProjectController
     }
 
     /** Fields that are not sent stay as they are. */
-    #[Route('/projects/{project}', methods: ['PATCH'])]
+    #[Route('/projects/{project}', methods: ['PATCH'], options: [IndexController::SUMMARY => 'Change a project.'])]
     public function change(Uuid $project, Request $request, Actor $actor): ApiResponse
     {
         $input = Input::of($request, ['name', 'description', 'responsible']);
