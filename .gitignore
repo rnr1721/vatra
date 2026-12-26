@@ -8,3 +8,4 @@
 
 /modules/example/example.json*
 /.env
+/vatra.jsonl

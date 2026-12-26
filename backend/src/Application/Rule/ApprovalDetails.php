@@ -12,7 +12,7 @@ use App\Domain\Rule\ApprovalState;
 final readonly class ApprovalDetails
 {
     /**
-     * @param list<array{rule_id: string, rule: string, role_id: string, role: string}> $waitsFor
+     * @param list<array{rule_id: string, rule: string, role_id: string, role: string, members: int}> $waitsFor
      * @param array<string, Actor>                                                     $actors   by id: who asked and who answered
      */
     public function __construct(

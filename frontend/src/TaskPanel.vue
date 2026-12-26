@@ -141,6 +141,7 @@ const mayAnswer = (list: { id: string }[], id: string): boolean => list.some((it
 
       <article v-for="approval in context.waiting_approvals" :key="approval.id" class="waits" :class="{ lit: mayAnswer(state.approvals, approval.id) }">
         <p>{{ t('waitingChange', { who: approval.requested_by.name, role: approval.waits_for.map((w) => w.role).join(', ') }) }}</p>
+        <p v-for="wait in approval.waits_for.filter((w) => w.members === 0)" :key="wait.role_id" class="problem">{{ t('nobodyHasRole', { role: wait.role }) }}</p>
         <Changes :changes="approval.changes" />
         <blockquote v-if="approval.note"><Rich :text="approval.note" /></blockquote>
         <Answer v-if="mayAnswer(state.approvals, approval.id)" :path="'/approvals/' + approval.id" yes="approve" :who="approval.requested_by.name" />

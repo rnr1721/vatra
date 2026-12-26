@@ -8,10 +8,8 @@ use App\Application\Setup\SetUpInstance;
 use App\Domain\Shared\DomainError;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
-use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /** Prepares the system without questions and answers with one JSON line that anyone can read, person or program. */
@@ -46,11 +44,9 @@ final class SetupCommand extends Command
 
     private function setUp(InputInterface $input, OutputInterface $output): int
     {
-        $log = new BufferedOutput();
-        $migrate = new ArrayInput(['command' => 'doctrine:migrations:migrate', '--allow-no-migration' => true]);
-        $migrate->setInteractive(false);
-        if (Command::SUCCESS !== $this->getApplication()?->doRun($migrate, $log)) {
-            $output->writeln($this->json(['status' => 'failed', 'code' => 'migration_failed', 'detail' => trim($log->fetch())]));
+        $problem = Migrate::run($this->getApplication());
+        if (null !== $problem) {
+            $output->writeln($this->json(['status' => 'failed', 'code' => 'migration_failed', 'detail' => $problem]));
 
             return Command::FAILURE;
         }

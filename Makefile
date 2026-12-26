@@ -19,7 +19,7 @@ PG_URL := postgresql://postgres:vatra@db:5432/vatra_test?serverVersion=17&charse
 URL = http://127.0.0.1:$(PORT)
 
 .PHONY: help board board-dev start stop restart status logs token urls reset clean build \
-	files image install update packages composer console migrate migration shell db-shell \
+	files image install update packages composer console export migrate migration shell db-shell \
 	test test-sqlite test-pgsql audit check
 
 ##@ Run
@@ -118,6 +118,9 @@ build: ## Rebuild the image, for example after a new PHP release
 clean: ## Remove the containers and the cache, data stays
 	@$(COMPOSE) down --remove-orphans
 	@rm -rf backend/var/cache backend/var/phpunit backend/var/test.db*
+
+export: install ## Write everything into vatra.jsonl, to move to another server
+	@$(RUN) php bin/console app:export > vatra.jsonl && echo "vatra.jsonl is ready, see docs/server.md"
 
 reset: ## Delete the local database and start from zero (asks first; yes=1 skips the question)
 	@if [ "$(yes)" != "1" ]; then \
