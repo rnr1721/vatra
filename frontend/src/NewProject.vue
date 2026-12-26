@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
-import { ApiError, type Project, post } from './api'
+import { ApiError, type Project, type Workspace, post } from './api'
 import { t } from './i18n'
 import { openProject, refusal, start, state } from './store'
 
 const emit = defineEmits<{ close: [] }>()
 const dialog = ref<HTMLDialogElement>()
-const workspace = ref(state.managed[0]!.id)
+const workspace = ref(state.managed[0]?.id ?? '')
+/** Someone who may create a workspace but has none yet gets it together with the first project. */
+const newWorkspace = ref('Main')
 const name = ref('')
 const key = ref('')
 const isKeyOwn = ref(false)
@@ -19,6 +21,8 @@ watch(name, (value) => { if (!isKeyOwn.value) key.value = value.toUpperCase().re
 async function create(): Promise<void> {
   problem.value = ''
   try {
+    // Remembered at once: if the project is refused, the next attempt must not make one more workspace.
+    if (workspace.value === '') workspace.value = (await post<Workspace>('/workspaces', { name: newWorkspace.value })).id
     const project = await post<Project>(`/workspaces/${workspace.value}/projects`, { key: key.value, name: name.value })
     openProject(project.id)
     await start()
@@ -34,6 +38,7 @@ async function create(): Promise<void> {
     <form @submit.prevent="create">
       <h2>{{ t('newProject') }}</h2>
       <label v-if="state.managed.length > 1"><select v-model="workspace"><option v-for="w in state.managed" :key="w.id" :value="w.id">{{ w.name }}</option></select></label>
+      <label v-if="workspace === ''">{{ t('workspaceName') }}<input v-model="newWorkspace" maxlength="120" required></label>
       <label>{{ t('projectName') }}<input v-model="name" maxlength="120" required></label>
       <label>{{ t('projectKey') }}<input v-model="key" maxlength="10" pattern="[A-Z][A-Z0-9]{1,9}" required @input="isKeyOwn = true; key = key.toUpperCase()"></label>
       <p class="hint">{{ t('projectKeyHint') }}</p>

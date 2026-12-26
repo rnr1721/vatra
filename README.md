@@ -113,6 +113,7 @@ You only need Docker and `make`. PHP 8.4, Composer and both databases run in con
 ```sh
 make start    # http://127.0.0.1:8000
 make stop
+make update   # the newest version, data stays
 make test     # the tests on SQLite and PostgreSQL
 make check    # everything to run before a commit
 ```

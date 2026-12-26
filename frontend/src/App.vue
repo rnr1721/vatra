@@ -12,8 +12,8 @@ import { type Language, language, languages, setLanguage, t } from './i18n'
 import { complain, openProject, route, signOut, start, state, toast, waiting } from './store'
 
 const isCreating = ref(false)
-/** Projects are created by managers of a workspace. Nobody else should be offered it. */
-const mayCreate = computed(() => state.managed.length > 0)
+/** Projects are created by managers of a workspace, and by those who may make a workspace of their own. Nobody else should be offered it. */
+const mayCreate = computed(() => state.managed.length > 0 || state.me?.can_create_workspaces === true)
 /** On a narrow screen only one of the two fits. */
 const side = ref<'word' | 'board'>('board')
 watch(() => route.value.settings, () => (side.value = 'board'))

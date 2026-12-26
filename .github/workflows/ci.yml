@@ -105,11 +105,21 @@ jobs:
           for _ in $(seq 60); do curl -fs http://127.0.0.1:8000/api/v1/health && break; sleep 2; done
           node frontend/tests/board.mjs access.json
 
+      - name: A clean Vatra for the modules
+        env:
+          PHP_CLI_SERVER_WORKERS: 4
+          DATABASE_URL: sqlite:////tmp/modules.db
+          PORT: 8001
+        run: |
+          kill $(pgrep -f 'php -S 127.0.0.1:8000')
+          ./start > modules.json &
+          for _ in $(seq 60); do curl -fs http://127.0.0.1:8001/api/v1/health && break; sleep 2; done
+
       - name: The example module joins by an invitation and reacts
-        run: bash modules/example/check.sh access.json
+        run: bash modules/example/check.sh modules.json
 
       - name: The assistant asks for a yes and goes around nothing
-        run: php modules/assistant/tests/run.php access.json
+        run: php modules/assistant/tests/run.php modules.json
 
   # Every promise of docs/server.md: start, restart, backup, restore on a clean machine.
   server:
