@@ -14,6 +14,9 @@ interface EventRepository
     /** @return list<Event> in the order they happened */
     public function ofProject(Uuid $project, int $after, int $limit): array;
 
+    /** @return list<Event> newest first, without comments: they are read on their own */
+    public function lastOfTask(Uuid $task, int $limit): array;
+
     /** @return list<Event> in the order they happened */
     public function ofTask(Uuid $task, int $after, int $limit): array;
 }

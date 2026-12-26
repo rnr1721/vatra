@@ -16,6 +16,7 @@ class Project
     private ?string $responsible;
     private int $lastTaskNumber = 0;
     private int $lastEventNumber = 0;
+    private int $lastDecisionNumber = 0;
 
     public function __construct(
         private Uuid $id,
@@ -74,6 +75,12 @@ class Project
     public function nextTaskNumber(): int
     {
         return ++$this->lastTaskNumber;
+    }
+
+    /** Call only while the project is locked. */
+    public function nextDecisionNumber(): int
+    {
+        return ++$this->lastDecisionNumber;
     }
 
     /** Call only while the project is locked: the lock also puts events in the order they become visible. */

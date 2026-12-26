@@ -57,7 +57,7 @@ flowchart TD
 
 **Order inside a project.** Every change first locks its project, so changes of one project go one by one, and different projects do not wait for each other. That is why task numbers and journal numbers have no gaps, and a reader who remembers the last number never misses an event.
 
-**Decisions from discussion.** An actor may find an agreement in the comments and propose it as a decision with a link to the source. The rules of the project say how it becomes accepted.
+**Decisions from discussion.** An actor may find an agreement in the comments and propose it as a decision with a link to the source. It becomes accepted by whoever has the permission `decisions.accept`, so the project decides whose word is the last one.
 
 ## How an action goes through
 
@@ -132,7 +132,7 @@ Each step ends with working code and tests.
 - [x] Task fields set by the project (estimate, due date, priority, type, tags) and filters by them
 - [ ] The queue for modules on top of the journal, and a journal of the workspace itself
 - [x] Rules and approvals
-- [ ] Decisions and task context
+- [x] Decisions and task context
 - [ ] MCP, invitations, and notifications as the first external module
 - [ ] Web board
 - [ ] Import from Jira: dry run, repeat without duplicates, a list of everything that was not transferred

@@ -97,6 +97,10 @@ All paths start with `/api/v1` and need a token, except `/api/v1` itself and `/h
 | PATCH, DELETE | `/projects/{id}/fields/{field}` | Rename, reorder, change options, delete |
 | GET, POST | `/projects/{id}/rules` | Rules about changes of tasks, add a rule |
 | PATCH, DELETE | `/projects/{id}/rules/{rule}` | Change, delete |
+| POST | `/projects/{id}/decisions` | Propose a decision |
+| GET | `/decisions` | Decisions in all my projects, `?waiting_for=me` for those where I have the last word |
+| GET | `/decisions/{id}` | One decision |
+| POST | `/decisions/{id}/accept`, `/reject`, `/withdraw` | Answer, or take back my own proposal |
 | GET | `/approvals` | Changes that wait for someone's word, `?waiting_for=me` for mine |
 | GET | `/approvals/{id}` | What exactly will change, who asked, whose word is needed |
 | POST | `/approvals/{id}/approve`, `/reject`, `/cancel` | Answer, or take back my own request |
@@ -104,6 +108,7 @@ All paths start with `/api/v1` and need a token, except `/api/v1` itself and `/h
 | GET, POST | `/projects/{id}/tasks` | Tasks of one project, create one |
 | GET, PATCH | `/tasks/{id}` | Read, change |
 | GET, POST | `/tasks/{id}/comments` | Read, write |
+| GET | `/tasks/{id}/context` | Everything needed to continue the task, in one answer |
 | PATCH | `/comments/{id}` | Edit my own comment |
 | GET | `/projects/{id}/events`, `/tasks/{id}/events` | The journal: who, what, when, by which permission |
 
@@ -118,7 +123,7 @@ curl -X POST http://127.0.0.1:8000/api/v1/workspaces/<workspace id>/projects \
 Worth knowing:
 
 - Projects and tasks carry `links` to everything else about them.
-- With only a token, start from `GET /projects`, then `GET /tasks?assignee=me&status_class=in_progress`. The comments and events of a task tell what has been done.
+- With only a token, start from `GET /projects`, then `GET /tasks?assignee=me&status_class=in_progress`, then `GET /tasks/{id}/context`. The last one holds the task, the goals above it, subtasks, decisions, waiting approvals, last comments and events, and what you may do. It names the lists that did not fit in `incomplete`.
 - A member reads the whole project. Permissions are about changes, so empty `my_permissions` means read only.
 - What you may not see looks like it does not exist: the answer is 404 `not_found`, not 403. A wrong path is `unknown_path`.
 - At first only the first participant may create workspaces, `GET /me` shows this as `can_create_workspaces`. To allow someone else, run this on the server: `php backend/bin/console app:workspace-creation allow <actor id>`.
@@ -156,6 +161,21 @@ A project decides which changes need approval or are not allowed at all. For exa
 - `own_approval`: `true` lets a holder of the approving role make such changes alone. By default someone else has to answer.
 
 All conditions of a rule must hold together; for "one or another" make two rules. A new task cannot be created in a state that needs approval. Rules are about changes of tasks: those who manage statuses and fields may still move tasks when they delete a status or rename an option.
+
+### Decisions
+
+A discussion ends with an agreement, and a month later nobody remembers it. So an agreement is written down apart from comments:
+
+```json
+{
+  "what": "Sessions live in cookies",
+  "why": "The mobile app cannot share local storage",
+  "task_id": "<task id, or leave it out for the whole project>",
+  "source_comment_ids": ["<comment id>"]
+}
+```
+
+Whoever has `decisions.propose` proposes, and whoever has `decisions.accept` has the last word. With `"accept": true` they write down at once what is already agreed. A decision is never edited: to change it, propose a new one with `replaces_id`, and the old one stays as `replaced` with a link to the new.
 
 ## Updating
 

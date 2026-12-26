@@ -35,7 +35,7 @@ final class DiscoveryTest extends ProjectApiTestCase
     {
         $project = $this->call(200, 'GET', $this->project, $this->bob);
         $task = $this->task('Follow me');
-        self::assertSame(['comments', 'events', 'approvals'], array_keys($task['links']));
+        self::assertSame(['context', 'comments', 'events', 'decisions', 'approvals'], array_keys($task['links']));
 
         foreach ([...$project['links'], ...$task['links']] as $link) {
             self::assertSame(200, $this->request('GET', $link, $this->bob)->getStatusCode(), $link);

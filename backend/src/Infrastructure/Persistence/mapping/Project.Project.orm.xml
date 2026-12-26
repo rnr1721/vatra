@@ -16,6 +16,9 @@
         <field name="lastEventNumber" column="last_event_number" type="integer">
             <options><option name="default">0</option></options>
         </field>
+        <field name="lastDecisionNumber" column="last_decision_number" type="integer">
+            <options><option name="default">0</option></options>
+        </field>
         <field name="createdAt" column="created_at" type="datetime_immutable"/>
     </entity>
 </doctrine-mapping>

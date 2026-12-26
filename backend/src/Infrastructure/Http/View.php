@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Http;
 
+use App\Application\Decision\DecisionDetails;
 use App\Application\Rule\ApprovalDetails;
+use App\Application\Task\TaskContext;
 use App\Application\Task\TaskDetails;
 use App\Domain\Actor\Actor;
 use App\Domain\Journal\Event;
@@ -67,7 +69,7 @@ final class View
             'description' => $project->description(),
             'responsible' => $project->responsible(),
             'created_at' => self::time($project->createdAt()),
-            'links' => self::links('/projects/'.$project->id(), ['tasks', 'events', 'statuses', 'fields', 'rules', 'members', 'roles']),
+            'links' => self::links('/projects/'.$project->id(), ['tasks', 'events', 'statuses', 'fields', 'rules', 'members', 'roles']) + ['decisions' => self::API.'/decisions?project='.$project->id()],
         ];
     }
 
@@ -142,7 +144,10 @@ final class View
             'created_by' => self::shortActor($details->createdBy),
             'created_at' => self::time($task->createdAt()),
             'updated_at' => self::time($task->updatedAt()),
-            'links' => self::links('/tasks/'.$task->id(), ['comments', 'events']) + ['approvals' => self::API.'/approvals?task='.$task->id()],
+            'links' => self::links('/tasks/'.$task->id(), ['context', 'comments', 'events']) + [
+                'decisions' => self::API.'/decisions?task='.$task->id(),
+                'approvals' => self::API.'/approvals?task='.$task->id(),
+            ],
         ];
     }
 
@@ -190,6 +195,57 @@ final class View
             'closed_at' => null === $approval->closedAt() ? null : self::time($approval->closedAt()),
             'links' => self::links('/approvals/'.$approval->id(), ['approve', 'reject', 'cancel']) + ['task' => self::API.'/tasks/'.$task],
         ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function decision(DecisionDetails $details): array
+    {
+        $decision = $details->decision;
+
+        return [
+            'id' => $decision->id()->value,
+            'key' => $details->projectKey.'-D'.$decision->number(),
+            'project_id' => $decision->projectId()->value,
+            'task' => $details->task,
+            'state' => $decision->state()->value,
+            'what' => $decision->what(),
+            'why' => $decision->why(),
+            'source_comment_ids' => array_map(strval(...), $decision->sources()),
+            'replaces_id' => $decision->replaces()?->value,
+            'replaced_by_id' => $decision->replacedBy()?->value,
+            'proposed_by' => self::shortActor($details->proposedBy),
+            'created_at' => self::time($decision->createdAt()),
+            'answered_by' => null === $details->answeredBy ? null : self::shortActor($details->answeredBy),
+            'answered_at' => null === $decision->answeredAt() ? null : self::time($decision->answeredAt()),
+            'answer_note' => $decision->answerNote(),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function context(TaskContext $context): array
+    {
+        return [
+            'task' => self::task($context->task),
+            'project' => self::project($context->project),
+            'my_permissions' => $context->permissions->values,
+            'above' => array_map(self::task(...), $context->above),
+            'subtasks' => array_map(self::shortTask(...), $context->subtasks),
+            'decisions' => array_map(self::decision(...), $context->decisions),
+            'waiting_approvals' => array_map(self::approval(...), $context->approvals),
+            'comments' => array_map(static fn (Comment $c): array => self::comment($c, $context->actors[$c->authorId()->value]), $context->comments),
+            'events' => array_map(static fn (Event $e): array => self::event($e, $context->actors[$e->actorId()->value]), $context->events),
+            'statuses' => array_map(self::status(...), $context->statuses),
+            'fields' => array_map(self::field(...), $context->fields),
+            'rules' => array_map(self::rule(...), $context->rules),
+            // Lists that are too long to be here whole. The links of the task lead to the rest.
+            'incomplete' => $context->cut,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private static function shortTask(TaskDetails $details): array
+    {
+        return array_intersect_key(self::task($details), array_flip(['id', 'key', 'title', 'status', 'assignee']));
     }
 
     /** @return array<string, mixed> */

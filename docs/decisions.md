@@ -44,3 +44,6 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 38 | Whose word is needed is worked out from the current rules and roles every time | An answer of someone who has lost the role must not count |
 | 39 | An approving role is given only by those who have it or manage the rules | It is a power that the list of permissions does not show |
 | 40 | A role, status, field or option named in a rule cannot be deleted | Otherwise the rule would silently stop protecting |
+| 41 | A decision must have a reason | Without it a month later nobody knows whether it still makes sense |
+| 42 | Who accepts decisions is a permission, not a rule | One question, "who has the last word", needs one simple answer; rules are for changes of tasks |
+| 43 | The context of a task comes in one answer and says what did not fit | Someone who sees the task for the first time must not guess how many requests are enough |

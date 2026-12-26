@@ -30,7 +30,7 @@ final readonly class Projects
     /** A new project is ready to use. After that the roles belong to the project. */
     private const array STANDARD_ROLES = [
         'Owner' => [PermissionSet::ALL],
-        'Contributor' => ['tasks.create', 'tasks.change', 'tasks.comment'],
+        'Contributor' => ['tasks.create', 'tasks.change', 'tasks.comment', 'decisions.propose'],
     ];
 
     public function __construct(

@@ -101,7 +101,7 @@ final readonly class Fields
             $this->rules->ofProject($project)->assertFieldIsFree($field->key());
             $tasks = $this->tasks->withValue($field, null);
             if ([] !== $tasks && !$withValues) {
-                throw DomainError::conflict('field_in_use', \sprintf('%d tasks have a value in this field. To delete it together with them, send with_values=true.', \count($tasks)));
+                throw DomainError::conflict('field_in_use', \sprintf('Tasks with a value in this field: %d. To delete it together with its values, send with_values=true.', \count($tasks)));
             }
             $values = $this->tasks->values(array_map(static fn (Task $t): Uuid => $t->id(), $tasks));
             foreach ($tasks as $task) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Http;
 
 use App\Application\Rule\ApprovalDetails;
+use App\Application\Task\ReadContext;
 use App\Application\Task\TaskDetails;
 use App\Application\Task\Tasks;
 use App\Domain\Actor\Actor;
@@ -20,7 +21,7 @@ final readonly class TaskController
 {
     private const array FILTERS = ['number', 'status', 'status_class', 'assignee', 'parent', Query::FIELDS, 'limit', 'after'];
 
-    public function __construct(private Tasks $tasks)
+    public function __construct(private Tasks $tasks, private ReadContext $readContext)
     {
     }
 
@@ -58,6 +59,12 @@ final readonly class TaskController
     public function get(Uuid $task, Actor $actor): ApiResponse
     {
         return new ApiResponse(View::task($this->tasks->get($actor->id(), $task)));
+    }
+
+    #[Route('/tasks/{task}/context', methods: ['GET'], options: [IndexController::SUMMARY => 'Everything needed to continue a task: the task, what is above and under it, decisions, waiting approvals, last comments and events, what I may do and which values are allowed.'])]
+    public function context(Uuid $task, Actor $actor): ApiResponse
+    {
+        return new ApiResponse(View::context(($this->readContext)($actor->id(), $task)));
     }
 
     /** Fields that are not sent stay as they are. The version is the one the caller has read. */

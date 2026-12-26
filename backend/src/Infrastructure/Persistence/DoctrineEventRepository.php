@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Persistence;
 
+use App\Domain\Journal\Action;
 use App\Domain\Journal\Event;
 use App\Domain\Journal\EventRepository;
 use App\Domain\Shared\Uuid;
@@ -28,6 +29,16 @@ final readonly class DoctrineEventRepository implements EventRepository
     public function ofTask(Uuid $task, int $after, int $limit): array
     {
         return $this->read('taskId', $task, $after, $limit);
+    }
+
+    public function lastOfTask(Uuid $task, int $limit): array
+    {
+        return $this->em->createQueryBuilder()
+            ->select('e')->from(Event::class, 'e')
+            ->where('e.taskId = :id AND e.action <> :comment')
+            ->setParameter('id', $task, UuidType::NAME)->setParameter('comment', Action::CommentCreated->value)
+            ->orderBy('e.number', 'DESC')->setMaxResults($limit)
+            ->getQuery()->getResult();
     }
 
     /** @return list<Event> */
