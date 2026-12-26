@@ -27,4 +27,13 @@ final class Text
 
         return '' === $value ? null : $value;
     }
+
+    /**
+     * A text as it is searched: without capital letters, and "ё" is "е", as people type it.
+     * Done here and not by the database, because SQLite knows only Latin letters.
+     */
+    public static function fold(string ...$texts): string
+    {
+        return str_replace('ё', 'е', mb_strtolower((string) preg_replace('/\s+/u', ' ', implode(' ', $texts))));
+    }
 }

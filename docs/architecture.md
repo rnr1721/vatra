@@ -143,6 +143,7 @@ Each step ends with working code and tests.
 - [x] Web board: projects, tasks, decisions, approvals, inbox
 - [x] Web board: people, roles, rules, statuses and fields
 - [x] An assistant that sets up a project by words, as a module
+- [x] Search by words in tasks and comments
 - [ ] Import from Jira: dry run, repeat without duplicates, a list of everything that was not transferred
 - [ ] Move from SQLite to PostgreSQL and the five checks above
 

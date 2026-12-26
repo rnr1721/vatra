@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { ApiError, type Project, type Workspace, post } from './api'
-import { t } from './i18n'
+import { language, t } from './i18n'
 import { openProject, refusal, start, state } from './store'
 
 const emit = defineEmits<{ close: [] }>()
@@ -23,7 +23,7 @@ async function create(): Promise<void> {
   try {
     // Remembered at once: if the project is refused, the next attempt must not make one more workspace.
     if (workspace.value === '') workspace.value = (await post<Workspace>('/workspaces', { name: newWorkspace.value })).id
-    const project = await post<Project>(`/workspaces/${workspace.value}/projects`, { key: key.value, name: name.value })
+    const project = await post<Project>(`/workspaces/${workspace.value}/projects`, { key: key.value, name: name.value, language: language.value })
     openProject(project.id)
     await start()
     emit('close')

@@ -55,6 +55,7 @@ final class Toolbox
             'status_class' => $statusClass,
             'status' => $id('One exact status.'),
             'parent' => $text('Id or key of the parent task, or "none".'),
+            'search' => $text('Words that must all be in the title, the description or the comments. Beginnings of words are enough, capital letters do not matter.'),
             'number' => ['type' => 'integer', 'description' => 'For WEB-12 it is 12, together with the project.'],
             'fields' => ['type' => 'object', 'description' => 'By field key: a value, or {"from", "to"} for numbers and dates, or {"set": false}. For example {"priority": "High", "due_date": {"to": "2026-12-31"}}.'],
             'order' => $choice('Oldest first if not given.', 'oldest', 'newest'),

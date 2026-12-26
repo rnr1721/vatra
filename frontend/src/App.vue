@@ -5,10 +5,11 @@ import Join from './Join.vue'
 import MyAccess from './MyAccess.vue'
 import NewProject from './NewProject.vue'
 import Settings from './settings/Settings.vue'
+import Search from './Search.vue'
 import SignIn from './SignIn.vue'
 import TaskPanel from './TaskPanel.vue'
 import YourWord from './YourWord.vue'
-import { type Language, language, languages, setLanguage, t } from './i18n'
+import { t } from './i18n'
 import { complain, openProject, route, signOut, start, state, toast, waiting } from './store'
 
 const isCreating = ref(false)
@@ -47,14 +48,9 @@ onMounted(() => { if (state.isSignedIn) void enter() })
       </label>
       <button v-if="state.project && mayCreate" class="quiet" @click="isCreating = true">{{ t('newProject') }}</button>
       <a v-if="state.project" class="quiet" :href="`#/${state.project.id}/settings/people`">{{ t('settings') }}</a>
+      <Search v-if="state.projects.length > 0" />
       <span class="gap" />
       <label v-if="state.project && !route.settings" class="check"><input v-model="state.onlyMine" type="checkbox"> {{ t('onlyMine') }}</label>
-      <label class="language">
-        <span class="hidden">{{ t('language') }}</span>
-        <select :value="language" @change="setLanguage(($event.target as HTMLSelectElement).value as Language)">
-          <option v-for="(name, code) in languages" :key="code" :value="code">{{ name }}</option>
-        </select>
-      </label>
       <button class="me" :title="t('myAccess')" @click="state.isAccessOpen = true">{{ state.me.name }}</button>
       <button class="quiet" @click="signOut">{{ t('signOut') }}</button>
     </header>

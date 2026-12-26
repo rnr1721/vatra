@@ -128,6 +128,7 @@ final class Assistant
             ['name' => 'list_tasks', 'description' => 'Tasks of the project, 50 at once.', 'parameters' => ['type' => 'object', 'properties' => [
                 'status_class' => ['type' => 'string', 'enum' => ['not_started', 'in_progress', 'done']],
                 'assignee' => $id('Id of a member, or "none".'),
+                'search' => $id('Words that must all be in the task or its comments.'),
                 'after' => $id('"next" from the previous answer.'),
             ]]],
             ['name' => 'get_task', 'description' => 'One task with its comments, subtasks and decisions.', 'parameters' => ['type' => 'object', 'properties' => [
@@ -190,7 +191,7 @@ final class Assistant
         }
         try {
             if ('list_tasks' === $call->tool) {
-                $page = $this->vatra->call('GET', $project->path('/tasks?'.http_build_query(array_filter(array_intersect_key($call->arguments, array_flip(['status_class', 'assignee', 'after'])), is_scalar(...)))));
+                $page = $this->vatra->call('GET', $project->path('/tasks?'.http_build_query(array_filter(array_intersect_key($call->arguments, array_flip(['status_class', 'assignee', 'search', 'after'])), is_scalar(...)))));
 
                 return self::json(['items' => array_map(self::task(...), $page['items']), 'next' => $page['next']]);
             }

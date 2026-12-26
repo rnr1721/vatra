@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Task;
 
+use App\Domain\Project\Language;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Order;
 use App\Domain\Shared\Uuid;
@@ -26,14 +27,14 @@ final class Workflow
     }
 
     /** A new project is ready to use. After that the statuses belong to the project. */
-    public static function standard(Uuid $projectId, \DateTimeImmutable $now): self
+    public static function standard(Uuid $projectId, Language $language, \DateTimeImmutable $now): self
     {
         $status = static fn (string $name, StatusClass $class, int $position): Status => new Status(Uuid::generate($now), $projectId, $name, $class, $position);
 
         return new self($projectId, [
-            $status('To do', StatusClass::NotStarted, 0),
-            $status('In progress', StatusClass::InProgress, 1),
-            $status('Done', StatusClass::Done, 2),
+            $status($language->say('To do'), StatusClass::NotStarted, 0),
+            $status($language->say('In progress'), StatusClass::InProgress, 1),
+            $status($language->say('Done'), StatusClass::Done, 2),
         ]);
     }
 

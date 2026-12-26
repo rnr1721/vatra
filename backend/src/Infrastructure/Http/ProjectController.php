@@ -6,6 +6,7 @@ namespace App\Infrastructure\Http;
 
 use App\Application\Project\Projects;
 use App\Domain\Actor\Actor;
+use App\Domain\Project\Language;
 use App\Domain\Project\Permission;
 use App\Domain\Project\PermissionSet;
 use App\Domain\Project\Project;
@@ -46,10 +47,10 @@ final readonly class ProjectController
         return new ApiResponse(View::items(array_map(View::projectAccess(...), $this->projects->list($actor->id(), $workspace))));
     }
 
-    #[Route('/workspaces/{workspace}/projects', methods: ['POST'], options: [IndexController::SUMMARY => 'Create a project.'])]
+    #[Route('/workspaces/{workspace}/projects', methods: ['POST'], options: [IndexController::SUMMARY => 'Create a project: key, name, description, responsible, and language (en, uk, ru) for the names of its first statuses, fields and roles.'])]
     public function create(Uuid $workspace, Request $request, Actor $actor): ApiResponse
     {
-        $input = Input::of($request, ['key', 'name', 'description', 'responsible']);
+        $input = Input::of($request, ['key', 'name', 'description', 'responsible', 'language']);
         $project = $this->projects->create(
             $actor->id(),
             $workspace,
@@ -57,6 +58,7 @@ final readonly class ProjectController
             $input->string('name'),
             $input->optionalString('description'),
             $input->optionalString('responsible'),
+            $input->has('language') ? $input->enum('language', Language::class) : Language::English,
         );
 
         return new ApiResponse(View::project($project), 201);

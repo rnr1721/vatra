@@ -9,6 +9,7 @@ use App\Application\Shared\Clock;
 use App\Application\Shared\Transaction;
 use App\Application\Task\Departure;
 use App\Domain\Journal\Action;
+use App\Domain\Project\Language;
 use App\Domain\Project\Membership;
 use App\Domain\Project\Permission;
 use App\Domain\Project\PermissionSet;
@@ -46,9 +47,9 @@ final readonly class Projects
     ) {
     }
 
-    public function create(Uuid $by, Uuid $workspace, string $key, string $name, ?string $description, ?string $responsible): Project
+    public function create(Uuid $by, Uuid $workspace, string $key, string $name, ?string $description, ?string $responsible, Language $language = Language::English): Project
     {
-        return $this->transaction->run(function () use ($by, $workspace, $key, $name, $description, $responsible): Project {
+        return $this->transaction->run(function () use ($by, $workspace, $key, $name, $description, $responsible, $language): Project {
             $this->workspaces->lock($workspace);
             $this->workspaces->team($workspace)->requireManager($by);
 
@@ -61,14 +62,14 @@ final readonly class Projects
 
             $roles = [];
             foreach (self::STANDARD_ROLES as $role => $permissions) {
-                $roles[$role] = new Role(Uuid::generate($now), $project->id(), $role, PermissionSet::of($permissions));
+                $roles[$role] = new Role(Uuid::generate($now), $project->id(), $language->say($role), PermissionSet::of($permissions));
                 $this->projects->addRole($roles[$role]);
             }
             $this->projects->addMember(new Membership($project->id(), $by, [$roles['Owner']->id()], $now));
-            foreach (Workflow::standard($project->id(), $now)->statuses() as $status) {
+            foreach (Workflow::standard($project->id(), $language, $now)->statuses() as $status) {
                 $this->tasks->addStatus($status);
             }
-            foreach (FieldSet::standard($project->id(), $now)->fields() as $field) {
+            foreach (FieldSet::standard($project->id(), $language, $now)->fields() as $field) {
                 $this->tasks->addField($field);
             }
             $this->journal->record($project, $by, Action::ProjectCreated, null, $project->id(), Journal::diff([], self::state($project)));

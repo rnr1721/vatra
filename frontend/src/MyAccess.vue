@@ -2,9 +2,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { ApiError, type Page, type Token, get, post, request } from './api'
 import CopyField from './CopyField.vue'
-import { day, t } from './i18n'
+import { type Language, day, language, languages, setLanguage, t } from './i18n'
 import Sure from './settings/Sure.vue'
-import { closeAccess, complain, refusal, signOut } from './store'
+import { closeAccess, complain, refusal, signOut, state } from './store'
 
 const dialog = ref<HTMLDialogElement>()
 const tokens = ref<Token[]>([])
@@ -47,6 +47,10 @@ async function revoke(token: Token): Promise<void> {
 
 <template>
   <dialog ref="dialog" class="access" @close="closeAccess">
+    <h2>{{ state.me!.name }}</h2>
+    <label class="own-language">{{ t('language') }}<select :value="language" @change="setLanguage(($event.target as HTMLSelectElement).value as Language)">
+      <option v-for="(name, code) in languages" :key="code" :value="code">{{ name }}</option>
+    </select></label>
     <h2>{{ t('myTokens') }}</h2>
     <p class="hint">{{ t('myTokensHint') }}</p>
     <ul class="rows">
