@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Workspace;
+
+use App\Domain\Access\AccessToken;
+use App\Domain\Shared\DomainError;
+use App\Domain\Shared\Text;
+use App\Domain\Shared\Uuid;
+
+/** A way into a workspace for one actor. Whoever has the code comes in once, so only its hash is kept. */
+class Invitation
+{
+    public const int MAX_DAYS = 30;
+    private const string PREFIX = 'vatra_invite_';
+
+    private string $codeHash;
+    private ?string $note;
+    private \DateTimeImmutable $expiresAt;
+    private ?\DateTimeImmutable $closedAt = null;
+    private ?Uuid $usedBy = null;
+
+    public function __construct(
+        private Uuid $id,
+        private Uuid $workspaceId,
+        #[\SensitiveParameter] string $code,
+        private bool $manager,
+        ?string $note,
+        private Uuid $invitedBy,
+        int $days,
+        private \DateTimeImmutable $createdAt,
+    ) {
+        if ($days < 1 || $days > self::MAX_DAYS) {
+            throw new DomainError('invalid_expiry', \sprintf('An invitation is valid from 1 to %d days.', self::MAX_DAYS));
+        }
+        $this->codeHash = AccessToken::hash($code);
+        $this->note = Text::optional($note, 200, 'invalid_note', 'The note');
+        $this->expiresAt = $createdAt->modify(\sprintf('+%d days', $days));
+    }
+
+    public static function newCode(): string
+    {
+        return self::PREFIX.bin2hex(random_bytes(32));
+    }
+
+    public function id(): Uuid
+    {
+        return $this->id;
+    }
+
+    public function workspaceId(): Uuid
+    {
+        return $this->workspaceId;
+    }
+
+    /** Whether the newcomer becomes a manager. */
+    public function manager(): bool
+    {
+        return $this->manager;
+    }
+
+    /** For whom it is, in the words of whoever invites. */
+    public function note(): ?string
+    {
+        return $this->note;
+    }
+
+    public function invitedBy(): Uuid
+    {
+        return $this->invitedBy;
+    }
+
+    public function createdAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function expiresAt(): \DateTimeImmutable
+    {
+        return $this->expiresAt;
+    }
+
+    public function isOpen(\DateTimeImmutable $now): bool
+    {
+        return null === $this->closedAt && $now < $this->expiresAt;
+    }
+
+    public function use(Uuid $actor, \DateTimeImmutable $now): void
+    {
+        $this->revoke($now);
+        $this->usedBy = $actor;
+    }
+
+    public function revoke(\DateTimeImmutable $now): void
+    {
+        if (!$this->isOpen($now)) {
+            throw self::closed();
+        }
+        $this->closedAt = $now;
+    }
+
+    public static function closed(): DomainError
+    {
+        return DomainError::conflict('invitation_closed', 'This invitation has been used, revoked or has expired. Ask for a new one.');
+    }
+}

@@ -12,6 +12,9 @@ interface CredentialRepository
 
     public function findByTokenHash(string $tokenHash): ?Credential;
 
-    /** @return list<Credential> */
+    /** Holds the actor until the transaction ends, so that their tokens cannot change meanwhile. */
+    public function lockOwner(Uuid $actor): void;
+
+    /** @return list<Credential> in the order of issue */
     public function ofActor(Uuid $actor): array;
 }

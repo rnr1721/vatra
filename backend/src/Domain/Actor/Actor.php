@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Actor;
 
+use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Text;
 use App\Domain\Shared\Uuid;
 
@@ -22,6 +23,7 @@ class Actor
     private ?string $label;
     private ActorStatus $status = ActorStatus::Active;
     private bool $canCreateWorkspaces = false;
+    private ?int $requestsPerMinute = null;
 
     public function __construct(
         private Uuid $id,
@@ -80,6 +82,20 @@ class Actor
     public function denyCreatingWorkspaces(): void
     {
         $this->canCreateWorkspaces = false;
+    }
+
+    /** Null means the default of the server, 0 means no limit. */
+    public function requestsPerMinute(): ?int
+    {
+        return $this->requestsPerMinute;
+    }
+
+    public function limitRequests(?int $perMinute): void
+    {
+        if (null !== $perMinute && ($perMinute < 0 || $perMinute > 1000000)) {
+            throw new DomainError('invalid_limit', 'The limit must be from 0 to 1000000 requests per minute.');
+        }
+        $this->requestsPerMinute = $perMinute;
     }
 
     /** Actors are never deleted: history refers to them. */
