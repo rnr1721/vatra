@@ -23,6 +23,7 @@ final readonly class Comments
         private TaskRepository $tasks,
         private ProjectRepository $projects,
         private VisibleTask $visibleTask,
+        private Pace $pace,
         private Audience $audience,
         private Journal $journal,
         private Transaction $transaction,
@@ -52,6 +53,7 @@ final readonly class Comments
                     throw new DomainError('mention_not_a_member', 'Only members of the project can be mentioned.');
                 }
             }
+            $this->pace->assertCalm($by, $task);
             $now = $this->clock->now();
             $comment = new Comment(Uuid::generate($now), $task, $by, $body, $now);
             $about = $this->tasks->find($task) ?? throw DomainError::notFound('Task');
@@ -83,6 +85,7 @@ final readonly class Comments
             $comment->edit($by, $body, $this->clock->now());
             $changes = Journal::diff(['body' => $before], ['body' => $comment->body()]);
             if ([] !== $changes) {
+                $this->pace->assertCalm($by, $comment->taskId());
                 $this->record($by, $project, Action::CommentChanged, $comment, $changes);
             }
 

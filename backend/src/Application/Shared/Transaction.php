@@ -16,4 +16,7 @@ interface Transaction
      * @return T
      */
     public function run(callable $work): mixed;
+
+    /** Lets what follows in the same transaction read what has been changed so far. */
+    public function flush(): void;
 }

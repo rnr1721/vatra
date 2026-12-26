@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Task;
 
 use App\Application\Journal\Journal;
+use App\Application\Rule\OpenRequests;
 use App\Application\Shared\Clock;
 use App\Domain\Inbox\InboxRepository;
 use App\Domain\Journal\Action;
@@ -22,6 +23,7 @@ final readonly class Departure
     public function __construct(
         private ProjectRepository $projects,
         private TaskRepository $tasks,
+        private OpenRequests $requests,
         private InboxRepository $inbox,
         private Journal $journal,
         private Clock $clock,
@@ -35,10 +37,11 @@ final readonly class Departure
         $workflow = $this->tasks->workflow($project->id());
         foreach ($this->tasks->unfinishedOf($project->id(), $actor) as $task) {
             $before = TaskEditor::state($task, $workflow);
+            $lapsed = $this->requests->fallWith($task);
             $task->assignTo(null);
             $task->markChanged($this->clock->now());
             $changes = Journal::diff($before, TaskEditor::state($task, $workflow));
-            $this->journal->record($project, $by, Action::TaskChanged, $permission, $task->id(), $changes, $task->id());
+            $this->journal->record($project, $by, Action::TaskChanged, $permission, $task->id(), $changes, $task->id(), tell: $lapsed);
         }
         $this->projects->removeMember($member);
         $this->inbox->forget($actor, $project->id());

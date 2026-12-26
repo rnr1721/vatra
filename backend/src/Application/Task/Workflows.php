@@ -6,6 +6,7 @@ namespace App\Application\Task;
 
 use App\Application\Inbox\Audience;
 use App\Application\Journal\Journal;
+use App\Application\Rule\OpenRequests;
 use App\Application\Shared\Clock;
 use App\Application\Shared\Transaction;
 use App\Domain\Journal\Action;
@@ -25,6 +26,7 @@ final readonly class Workflows
         private TaskRepository $tasks,
         private ProjectRepository $projects,
         private RuleRepository $rules,
+        private OpenRequests $requests,
         private Audience $audience,
         private Journal $journal,
         private Transaction $transaction,
@@ -59,7 +61,11 @@ final readonly class Workflows
             $owner = $this->locked($by, $project);
             $workflow = $this->tasks->workflow($project);
             $before = self::state($workflow->get($id));
+            $from = TaskEditor::statusState($workflow->get($id));
             $status = $workflow->change($id, $name, $class, $position);
+            if ($from['class'] !== $status->class()->value && $this->tasks->hasStatus($id)) {
+                $this->assertNoBackDoor($by, $project, $from, $status);
+            }
             $changes = Journal::diff($before, self::state($status));
             if ([] !== $changes) {
                 $this->journal->record($owner, $by, Action::StatusChanged, Permission::ManageWorkflow, $id, $changes);
@@ -85,15 +91,34 @@ final readonly class Workflows
                 throw DomainError::conflict('status_in_use', 'Some tasks have this status. Name another one for them in "replace_with".');
             }
             $target = null === $replacement ? null : $workflow->get($replacement);
+            if ([] !== $tasks) {
+                $this->assertNoBackDoor($by, $project, TaskEditor::statusState($removed), $target);
+            }
             foreach ($tasks as $i => $task) {
+                $lapsed = $this->requests->fallWith($task);
                 $task->moveTo($target);
                 $task->markChanged($this->clock->now());
                 $changes = Journal::diff($states[$i], TaskEditor::state($task, $workflow));
-                $this->journal->record($owner, $by, Action::TaskChanged, Permission::ManageWorkflow, $task->id(), $changes, $task->id(), tell: $this->audience->ofTask($task, $changes));
+                $this->journal->record($owner, $by, Action::TaskChanged, Permission::ManageWorkflow, $task->id(), $changes, $task->id(), tell: $lapsed + $this->audience->ofTask($task, $changes));
             }
             $this->tasks->removeStatus($removed);
             $this->journal->record($owner, $by, Action::StatusDeleted, Permission::ManageWorkflow, $id, Journal::diff(self::state($removed), []));
         });
+    }
+
+    /**
+     * Tasks must not get past a rule together where they could not get past it one by one.
+     *
+     * @param array{id: string, name: string, class: string} $from
+     */
+    private function assertNoBackDoor(Uuid $by, Uuid $project, array $from, Status $to): void
+    {
+        $this->rules->ofProject($project)->guards()->assertOpenTo(
+            ['status' => ['from' => $from, 'to' => TaskEditor::statusState($to)]],
+            $this->projects->team($project),
+            $by,
+            'Move the tasks of this status somewhere else first, or change the rule.',
+        );
     }
 
     private function locked(Uuid $by, Uuid $project): Project

@@ -14,6 +14,11 @@ final readonly class DoctrineTransaction implements Transaction
     {
     }
 
+    public function flush(): void
+    {
+        $this->em->flush();
+    }
+
     public function run(callable $work): mixed
     {
         try {

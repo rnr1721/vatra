@@ -95,10 +95,10 @@ A module is a separate process that listens to events and answers through the AP
 | Situation | What the core does |
 | --- | --- |
 | Two actors edit one task | The second edit, made on an old version, is refused |
-| Two agents keep answering each other forever | An event remembers what caused it, and a chain that is too long is stopped |
+| Two agents keep answering each other forever | Everyone may do only so much in one task within an hour, then they are refused. Others can still step in |
 | An actor approves their own action | Not allowed by default, the project may allow it |
-| The task changed while waiting for approval | The approval expires and is requested again |
-| A status is removed from the workflow | The project names a replacement, history keeps the old name |
+| The task changed while waiting for approval | The approval expires, and whoever asked is told and may ask again |
+| A status is removed from the workflow | The project names a replacement, history keeps the old name. A replacement that a rule guards is refused |
 | The last member with every permission leaves or loses the role | Not possible until the permissions are handed over, even if two owners remove each other at the same moment |
 | A token leaks | One credential is revoked, the actor keeps working |
 | A task text hides an instruction for an agent | Text gives no permissions, only the role does |

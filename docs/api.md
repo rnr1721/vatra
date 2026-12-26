@@ -66,6 +66,7 @@ Worth knowing:
 - A lost token cannot be shown again, but whoever runs the server can issue a new one: find the id with `php backend/bin/console app:actors`, then run `php backend/bin/console app:token <actor id>`. With `--revoke-others` all earlier tokens of this actor stop working.
 - To add a participant, better send an invitation than create an actor for them: `POST /workspaces/{id}/invitations` gives a code that works once. With `project_id` and `role_ids` it leads right into a project. Someone new accepts it without a token, sends a name and gets a token that nobody else sees. Someone who is already on this server accepts it with their own token.
 - Everyone may send 600 requests per minute, after that the answer is 429 with `Retry-After`, and nothing is done. Change it for all with `RATE_LIMIT`, or for one participant with `php backend/bin/console app:limit <actor id> <number, 0 or default>`.
+- In one task everyone may do 60 things within an hour, changes and comments together. After that the answer is 429 `going_in_circles` with `Retry-After`. The others can go on, so there is always someone who can step in. `TASK_LIMIT` on the server changes it.
 - Nobody can give, change or take away more permissions than they have.
 - To change a task, send the `version` you have read. If someone was faster, the answer is 409 `version_conflict` with the task as it is now in `current`.
 - A change of a task may carry a `note`: why it was done. It stays in the journal and cannot be edited.
@@ -77,7 +78,7 @@ Worth knowing:
 - The first statuses, fields and roles of a project are named in English, or by `"language": "uk"` or `"ru"` when it is created. Programs should rely on the class of a status and the key of a field, which are the same everywhere.
 - A new project has the fields `type`, `priority`, `estimate`, `due_date` and `tags`, and may change this set. Values go in `fields`, for example `{"fields":{"priority":"High","estimate":3}}`; those you do not name stay as they are. A value that is not set is `null`, never zero or an empty list.
 - Field filters: `fields[priority]=High`, `fields[due_date][to]=2026-12-31`, `fields[estimate][from]=3`, `fields[due_date][set]=false`. They work in `/tasks` across all projects too. With curl add `-g`, otherwise it treats the brackets in its own way.
-- If a rule wants someone's word, `PATCH /tasks/{id}` answers 202 with a request instead of the task: **nothing has changed yet**. After the last needed approval the change happens by itself, exactly as it was asked for. If the task changes in the meantime, the request becomes `outdated` and has to be made again.
+- If a rule wants someone's word, `PATCH /tasks/{id}` answers 202 with a request instead of the task: **nothing has changed yet**. After the last needed approval the change happens by itself, exactly as it was asked for. If the task changes in the meantime, the request becomes `outdated` and has to be made again. The same goes for a request that needs nobody any more because the rules have changed. Whoever asked finds `approval_lapsed` in the inbox, unless they have made that change themselves.
 - When a member leaves, their unfinished tasks become unassigned.
 - A misspelled field is an error, and the answer lists the allowed ones.
 - Errors follow RFC 9457, and their `code` is stable. After `busy` (503) nothing was changed and the request can be repeated.
@@ -124,7 +125,7 @@ A project decides which changes need approval or are not allowed at all. For exa
 - `by_role_ids`: whose changes the rule is about. Empty means everyone, holders of `*` included.
 - `own_approval`: `true` lets a holder of the approving role make such changes alone. By default someone else has to answer.
 
-All conditions of a rule must hold together; for "one or another" make two rules. A new task cannot be created in a state that needs approval. Rules are about changes of tasks: those who manage statuses and fields may still move tasks when they delete a status or rename an option.
+All conditions of a rule must hold together; for "one or another" make two rules. A new task cannot be created in a state that needs approval. Neither can tasks get into such a state all at once, when someone deletes a status, changes its class or replaces an option: the answer is 403 and names the rule. Rules with only `changed` do not stop this housekeeping.
 
 ## Decisions
 

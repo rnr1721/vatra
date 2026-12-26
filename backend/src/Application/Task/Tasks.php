@@ -14,10 +14,7 @@ use App\Domain\Actor\ActorRepository;
 use App\Domain\Journal\Action;
 use App\Domain\Project\Permission;
 use App\Domain\Project\ProjectRepository;
-use App\Domain\Project\ProjectTeam;
-use App\Domain\Rule\Rule;
 use App\Domain\Rule\RuleRepository;
-use App\Domain\Rule\RuleSet;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Uuid;
 use App\Domain\Task\Field;
@@ -37,6 +34,7 @@ final readonly class Tasks
         private VisibleTask $visibleTask,
         private TaskEditor $editor,
         private Approvals $approvals,
+        private Pace $pace,
         private Audience $audience,
         private Journal $journal,
         private Transaction $transaction,
@@ -78,7 +76,8 @@ final readonly class Tasks
                 $this->tasks->setValue($task->id(), $field, $value);
             }
             $changes = Journal::diff([], TaskEditor::state($task, $workflow)) + $changes;
-            $this->assertCreationNeedsNobody($team, $by, $changes);
+            // A new task has nobody to wait for, so it cannot be born in a state that needs approval.
+            $this->rules->ofProject($project)->guards()->assertOpenTo($changes, $team, $by, 'Create the task without this value and then change it.');
             $this->journal->record($owner, $by, Action::TaskCreated, Permission::CreateTasks, $task->id(), $changes, $task->id(), tell: $this->audience->ofTask($task, array_intersect_key($changes, ['assignee_id' => true])));
 
             return $this->details([$task])[0];
@@ -130,6 +129,7 @@ final readonly class Tasks
 
             $edit = $this->editor->prepare($team, $task, $change);
             if ([] !== $edit->changes) {
+                $this->pace->assertCalm($by, $id);
                 $rules = $this->rules->ofProject($project);
                 $rules->assertNotDenied($edit->changes, $team, $by);
                 if ([] !== $rules->waiting($edit->changes, $team, $by)) {
@@ -196,23 +196,6 @@ final readonly class Tasks
         }
 
         return [] === $group ? throw $error : $group;
-    }
-
-    /**
-     * A new task has nothing to compare and nobody to wait for, so it cannot be born in a state that needs approval.
-     *
-     * @param array<string, array{from: mixed, to: mixed}> $changes
-     */
-    private function assertCreationNeedsNobody(ProjectTeam $team, Uuid $by, array $changes): void
-    {
-        $rules = new RuleSet(array_values(array_filter(
-            $this->rules->ofProject($team->projectId())->rules(),
-            static fn (Rule $r): bool => [] !== $r->becomes(),
-        )));
-        $rules->assertNotDenied($changes, $team, $by);
-        foreach ($rules->waiting($changes, $team, $by) as $rule) {
-            throw DomainError::forbidden('approval_needed', \sprintf('The rule "%s" asks for approval. Create the task without this value and then change it.', $rule->name()));
-        }
     }
 
     /**

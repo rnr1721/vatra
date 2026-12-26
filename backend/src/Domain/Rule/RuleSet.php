@@ -33,6 +33,25 @@ final readonly class RuleSet
         throw DomainError::notFound('Rule');
     }
 
+    /** Only rules about what a task becomes. They guard a state, whichever way a task gets there. */
+    public function guards(): self
+    {
+        return new self(array_values(array_filter($this->rules, static fn (Rule $r): bool => [] !== $r->becomes())));
+    }
+
+    /**
+     * For ways where nobody can be asked: the change either needs no one's word or is not possible.
+     *
+     * @param array<string, array{from: mixed, to: mixed}> $changes
+     */
+    public function assertOpenTo(array $changes, ProjectTeam $team, Uuid $by, string $advice): void
+    {
+        $this->assertNotDenied($changes, $team, $by);
+        foreach ($this->waiting($changes, $team, $by) as $rule) {
+            throw DomainError::forbidden('approval_needed', \sprintf('The rule "%s" asks for approval. %s', $rule->name(), $advice));
+        }
+    }
+
     /** @param array<string, array{from: mixed, to: mixed}> $changes */
     public function assertNotDenied(array $changes, ProjectTeam $team, Uuid $by): void
     {

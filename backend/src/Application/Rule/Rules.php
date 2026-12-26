@@ -27,6 +27,7 @@ final readonly class Rules
         private RuleRepository $rules,
         private ProjectRepository $projects,
         private TaskRepository $tasks,
+        private OpenRequests $requests,
         private Journal $journal,
         private Transaction $transaction,
         private Clock $clock,
@@ -74,6 +75,7 @@ final readonly class Rules
             $approver = \array_key_exists('approver_role', $change) ? $change['approver_role'] : $rule->approverRoleId();
             $byRoles = $change['by_roles'] ?? $rule->byRoleIds();
             $this->assertRolesExist($team, $approver, $byRoles);
+            $waited = $this->requests->waiting($team);
             $rule->change(
                 $change['name'] ?? $rule->name(),
                 $change['effect'] ?? $rule->effect(),
@@ -85,7 +87,8 @@ final readonly class Rules
             );
             $changes = Journal::diff($before, self::state($rule, $team));
             if ([] !== $changes) {
-                $this->journal->record($this->project($project), $by, Action::RuleChanged, Permission::ManageRules, $id, $changes);
+                $this->transaction->flush();
+                $this->journal->record($this->project($project), $by, Action::RuleChanged, Permission::ManageRules, $id, $changes, tell: $this->requests->freed($team, $waited));
             }
 
             return $rule;
@@ -97,8 +100,11 @@ final readonly class Rules
         $this->transaction->run(function () use ($by, $project, $id): void {
             $team = $this->lockedTeam($by, $project);
             $rule = $this->rules->ofProject($project)->get($id);
+            $waited = $this->requests->waiting($team);
+            $before = self::state($rule, $team);
             $this->rules->remove($rule);
-            $this->journal->record($this->project($project), $by, Action::RuleDeleted, Permission::ManageRules, $id, Journal::diff(self::state($rule, $team), []));
+            $this->transaction->flush();
+            $this->journal->record($this->project($project), $by, Action::RuleDeleted, Permission::ManageRules, $id, Journal::diff($before, []), tell: $this->requests->freed($team, $waited));
         });
     }
 

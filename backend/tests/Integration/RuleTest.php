@@ -71,6 +71,79 @@ final class RuleTest extends ProjectApiTestCase
         self::assertCount(1, $this->call(200, 'GET', '/approvals?state=outdated&task='.$task['id'], $this->rita)['items']);
     }
 
+    /** Whoever asked was told to wait for an answer, so silence would hold them forever. */
+    public function testWhoeverAskedHearsThatNobodyWillAnswer(): void
+    {
+        $this->rule(['becomes' => ['status_class' => 'done']]);
+        $this->clear($this->bob, $this->rita);
+        [$task] = $this->ask();
+        self::assertSame(['approval_needed'], $this->reasons($this->rita));
+
+        $task = $this->changeTask($task, ['title' => 'A typo']);
+        self::assertSame([['approval_lapsed'], []], [$this->reasons($this->bob), $this->reasons($this->rita)], 'And Rita must not run to a closed door.');
+        $task = $this->changeTask($task, ['title' => 'One more']);
+        self::assertSame(['approval_lapsed'], $this->reasons($this->bob), 'It is said once.');
+
+        $this->clear($this->bob);
+        $this->finish($task, 202);
+        $this->changeTask($task, ['title' => 'My own'], $this->bob);
+        self::assertSame([[], []], [$this->reasons($this->bob), $this->reasons($this->rita)], 'Bob knows what he has done himself.');
+    }
+
+    public function testApprovedRequestIsAnsweredAndTheOtherOneLapses(): void
+    {
+        $this->rule(['becomes' => ['status_class' => 'done']]);
+        [$ann] = $this->join('Ann', 'Contributor');
+        [$task, $request] = $this->ask();
+        $this->finish($task, 202, $ann);
+        $this->clear($this->bob, $ann, $this->rita);
+
+        $this->call(200, 'POST', '/approvals/'.$request['id'].'/approve', $this->rita);
+        self::assertSame([['approval_answered'], ['approval_lapsed'], []], [$this->reasons($this->bob), $this->reasons($ann), $this->reasons($this->rita)]);
+    }
+
+    public function testChangedRulesSetRequestsFree(): void
+    {
+        $rule = $this->rule(['becomes' => ['status_class' => 'done']]);
+        $this->clear($this->bob, $this->rita);
+        $this->ask();
+        $this->call(200, 'PATCH', $rule, $this->owner, ['name' => 'Another name']);
+        self::assertSame([[], ['approval_needed']], [$this->reasons($this->bob), $this->reasons($this->rita)]);
+        $this->call(200, 'PATCH', $rule, $this->owner, ['by_role_ids' => [$this->roles['Reviewer']]]);
+        self::assertSame([['approval_lapsed'], []], [$this->reasons($this->bob), $this->reasons($this->rita)]);
+
+        $rule = $this->rule(['becomes' => ['status_class' => 'done']]);
+        $this->ask();
+        $this->clear($this->bob);
+        $this->call(204, 'DELETE', $rule, $this->owner);
+        self::assertSame([['approval_lapsed'], []], [$this->reasons($this->bob), $this->reasons($this->rita)]);
+    }
+
+    /** What a task cannot do alone, a crowd of tasks cannot do either. */
+    public function testMassChangesAreNoWayAroundARule(): void
+    {
+        $this->addRole('Flow', ['workflow.manage']);
+        [$flo] = $this->join('Flo', 'Flow');
+        $this->rule(['becomes' => ['status_class' => 'done']]);
+        $this->rule(['name' => 'Fire', 'effect' => 'deny', 'approver_role_id' => null, 'becomes' => ['fields' => ['priority' => 'Urgent']]]);
+        $task = $this->task('Sneaky', ['status_id' => $this->statuses['In progress'], 'fields' => ['priority' => 'High']]);
+        $status = $this->project.'/statuses/'.$this->statuses['In progress'];
+        $fields = array_column($this->call(200, 'GET', $this->project.'/fields', $flo)['items'], null, 'key');
+        $options = array_values(array_diff($fields['priority']['options'], ['High']));
+
+        $refusal = $this->call(403, 'DELETE', $status.'?replace_with='.$this->statuses['Done'], $flo);
+        self::assertSame('approval_needed', $refusal['code']);
+        self::assertStringContainsString('Gate', $refusal['detail']);
+        self::assertSame('approval_needed', $this->call(403, 'PATCH', $status, $flo, ['class' => 'done'])['code']);
+        self::assertSame('denied_by_rule', $this->call(403, 'PATCH', $this->project.'/fields/'.$fields['priority']['id'], $flo, ['options' => $options, 'replace_options' => ['High' => 'Urgent']])['code']);
+        self::assertSame($task, $this->call(200, 'GET', '/tasks/'.$task['id'], $flo));
+
+        $this->call(200, 'PATCH', $status, $flo, ['name' => 'Doing', 'position' => 0]);
+        $this->call(204, 'DELETE', $status.'?replace_with='.$this->statuses['To do'], $flo);
+        $empty = $this->call(201, 'POST', $this->project.'/statuses', $flo, ['name' => 'Empty', 'class' => 'in_progress'])['id'];
+        $this->call(200, 'PATCH', $this->project.'/statuses/'.$empty, $flo, ['class' => 'done']);
+    }
+
     public function testAskingTwiceForTheSameGivesOneRequest(): void
     {
         $this->rule(['becomes' => ['status_class' => 'done']]);

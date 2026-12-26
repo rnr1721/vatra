@@ -24,6 +24,7 @@ Settings go into the same `.env`:
 | `PUBLIC_URL` | The address people open, like `https://vatra.example.com` | `http://127.0.0.1:8000` |
 | `BIND` | Where to listen | `127.0.0.1:8000`, only this machine |
 | `RATE_LIMIT` | Requests per minute for one participant, 0 for no limit | 600 |
+| `TASK_LIMIT` | How much one participant may do in one task within an hour, 0 for no limit. It stops programs that keep answering each other | 60 |
 | `ACTOR_NAME` | Name of the first participant | Owner |
 
 ## HTTPS
