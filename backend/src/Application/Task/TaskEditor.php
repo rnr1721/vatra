@@ -6,6 +6,7 @@ namespace App\Application\Task;
 
 use App\Application\Inbox\Audience;
 use App\Application\Journal\Journal;
+use App\Application\Rule\OpenRequests;
 use App\Application\Shared\Clock;
 use App\Domain\Journal\Action;
 use App\Domain\Project\Permission;
@@ -13,6 +14,7 @@ use App\Domain\Project\ProjectRepository;
 use App\Domain\Project\ProjectTeam;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Uuid;
+use App\Domain\Task\Status;
 use App\Domain\Task\Task;
 use App\Domain\Task\TaskRepository;
 use App\Domain\Task\Workflow;
@@ -23,6 +25,7 @@ final readonly class TaskEditor
     public function __construct(
         private TaskRepository $tasks,
         private ProjectRepository $projects,
+        private OpenRequests $requests,
         private Audience $audience,
         private Journal $journal,
         private Clock $clock,
@@ -60,13 +63,14 @@ final readonly class TaskEditor
     /** @param Uuid|null $approval the request that allowed it, if a rule asked for one */
     public function apply(Task $task, TaskEdit $edit, Uuid $by, ?string $note, ?Uuid $approval = null): void
     {
+        $lapsed = $this->requests->fallWith($task);
         $task->takeFrom($edit->draft);
         $task->markChanged($this->clock->now());
         foreach ($edit->values as [$field, $value]) {
             $this->tasks->setValue($task->id(), $field, $value);
         }
         $project = $this->projects->find($task->projectId()) ?? throw DomainError::notFound('Project');
-        $this->journal->record($project, $by, Action::TaskChanged, Permission::ChangeTasks, $task->id(), $edit->changes, $task->id(), $note, $approval, $this->audience->ofTask($task, $edit->changes));
+        $this->journal->record($project, $by, Action::TaskChanged, Permission::ChangeTasks, $task->id(), $edit->changes, $task->id(), $note, $approval, $lapsed + $this->audience->ofTask($task, $edit->changes));
     }
 
     /**
@@ -104,15 +108,19 @@ final readonly class TaskEditor
      */
     public static function state(Task $task, Workflow $workflow): array
     {
-        $status = $workflow->get($task->statusId());
-
         return [
             'title' => $task->title(),
             'description' => $task->description(),
-            'status' => ['id' => $status->id()->value, 'name' => $status->name(), 'class' => $status->class()->value],
+            'status' => self::statusState($workflow->get($task->statusId())),
             'assignee_id' => $task->assigneeId()?->value,
             'parent_id' => $task->parentId()?->value,
         ];
+    }
+
+    /** @return array{id: string, name: string, class: string} */
+    public static function statusState(Status $status): array
+    {
+        return ['id' => $status->id()->value, 'name' => $status->name(), 'class' => $status->class()->value];
     }
 
     public function assertAssignable(ProjectTeam $team, ?Uuid $assignee): void

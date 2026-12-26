@@ -22,6 +22,13 @@ interface RuleRepository
     /** Always the current state from the database. */
     public function findApproval(Uuid $id): ?Approval;
 
+    /**
+     * Not answered yet and made for the present version of their task.
+     *
+     * @return list<Approval> ordered by id
+     */
+    public function pendingOf(Uuid $project, ?Uuid $task = null): array;
+
     /** @return list<Approval> ordered by id */
     public function approvals(ApprovalFilter $filter, int $limit, ?Uuid $after): array;
 }

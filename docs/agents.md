@@ -106,11 +106,13 @@ Without MCP, `GET /api/v1` lists every path with one sentence about each, and ne
 | You see | It means |
 | --- | --- |
 | 202, or an answer of a tool that begins with `NOT DONE YET` | A rule wants someone's word. The task **has not changed**. Do not repeat it, the answer will come to your inbox |
+| `approval_lapsed` in the inbox | Nobody will answer your request: the task or the rules have changed. Look at the task, and ask again if it still makes sense |
 | 409 `version_conflict` | Someone was faster. `current` holds the task as it is, look at it and decide again |
 | 403 `denied_by_rule` | The rule is named in the answer. Going around it is not what the project wants |
 | 404 `not_found` | It does not exist, or it is not for you |
 | 422 | The answer lists what is allowed |
-| 429, 503 | Nothing was done. Wait for `Retry-After` and repeat |
+| 429 `going_in_circles` | You have done a lot in one task within an hour. If you and someone else keep answering each other, stop and let another participant look |
+| Other 429, 503 | Nothing was done. Wait for `Retry-After` and repeat |
 
 - Not sure whether a change went through? Send it with an `Idempotency-Key`, and repeating is safe.
 - Before you create a task, look whether it exists already: `list_tasks` with `search`.

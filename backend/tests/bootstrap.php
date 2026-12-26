@@ -14,9 +14,6 @@ require dirname(__DIR__).'/config/bootstrap.php';
 (new Filesystem())->remove(dirname(__DIR__).'/var/cache/test');
 
 // Every run starts with an empty database built by the real migrations.
-$kernel = new Kernel('test', false);
-$app = new Application($kernel);
-$app->setAutoExit(false);
 $url = $_SERVER['DATABASE_URL'] ?? '';
 if (str_starts_with($url, 'sqlite')) {
     array_map('unlink', glob(dirname(__DIR__).'/var/test.db*') ?: []);
@@ -30,6 +27,10 @@ if (!str_starts_with($url, 'sqlite')) {
     $steps[] = $steps[0];
 }
 foreach ($steps as $step) {
+    // A new kernel for every step, as in life: Doctrine does not run the same migration twice in one process.
+    $kernel = new Kernel('test', false);
+    $app = new Application($kernel);
+    $app->setAutoExit(false);
     $input = new ArrayInput($step);
     $input->setInteractive(false);
     $output = new BufferedOutput();
@@ -37,5 +38,5 @@ foreach ($steps as $step) {
         fwrite(\STDERR, $output->fetch());
         exit(1);
     }
+    $kernel->shutdown();
 }
-$kernel->shutdown();

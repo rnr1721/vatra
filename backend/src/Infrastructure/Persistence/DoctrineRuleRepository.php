@@ -60,6 +60,21 @@ final readonly class DoctrineRuleRepository implements RuleRepository
             ->getQuery()->setHint(Query::HINT_REFRESH, true)->getOneOrNullResult();
     }
 
+    public function pendingOf(Uuid $project, ?Uuid $task = null): array
+    {
+        $query = $this->em->createQueryBuilder()
+            ->select('a')->from(Approval::class, 'a')
+            ->join(Task::class, 't', 'WITH', 't.id = a.taskId AND t.version = a.taskVersion')
+            ->where('a.projectId = :project AND a.state = :state')
+            ->setParameter('project', $project, UuidType::NAME)->setParameter('state', ApprovalState::Pending->value)
+            ->orderBy('a.id');
+        if (null !== $task) {
+            $query->andWhere('a.taskId = :task')->setParameter('task', $task, UuidType::NAME);
+        }
+
+        return $query->getQuery()->getResult();
+    }
+
     public function approvals(ApprovalFilter $filter, int $limit, ?Uuid $after): array
     {
         $query = $this->em->createQueryBuilder()

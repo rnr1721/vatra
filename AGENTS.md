@@ -27,7 +27,7 @@ With Docker and nothing else: `make check`. CI runs the tests on PostgreSQL too,
 - What someone may not see answers 404, exactly as if it did not exist.
 - A new route needs a `summary`, otherwise a test fails: this is how agents find it.
 - A new dependency needs a reason in [docs/decisions.md](docs/decisions.md). So does any choice someone may later want to undo.
-- Migrations use the schema API of Doctrine, because they run on SQLite and PostgreSQL.
+- Migrations use the schema API of Doctrine, because they run on SQLite and PostgreSQL. An index on a table that others refer to is made by plain `CREATE INDEX`: for SQLite the schema API builds the table anew, which fails on a database in use.
 - After a change in `frontend/` commit the result of the build in `backend/public/app`. CI compares them.
 - Code, comments, commits and documents are in English. Comments say why, not what.
 - Pull requests go to `dev`.

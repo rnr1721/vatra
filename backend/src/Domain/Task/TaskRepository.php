@@ -8,6 +8,8 @@ use App\Domain\Shared\Uuid;
 
 interface TaskRepository
 {
+    public function hasStatus(Uuid $status): bool;
+
     public function add(Task $task): void;
 
     public function addStatus(Status $status): void;

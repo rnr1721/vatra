@@ -40,8 +40,10 @@ final readonly class ProblemListener
                 ErrorKind::Forbidden => 403,
                 ErrorKind::NotFound => 404,
                 ErrorKind::Conflict => 409,
+                ErrorKind::TooMany => 429,
             };
             [$code, $detail] = [$error->errorCode, $error->getMessage()];
+            $headers = null === $error->retryAfter ? [] : ['Retry-After' => (string) $error->retryAfter];
         } elseif ($error instanceof VersionConflict) {
             [$status, $code, $detail] = [409, 'version_conflict', $error->getMessage()];
             $extra = ['current' => View::task($error->current)];

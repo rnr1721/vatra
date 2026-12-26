@@ -29,4 +29,7 @@ services:
     App\Application\Access\Limits:
         arguments:
             $perMinuteByDefault: '%env(int:RATE_LIMIT)%'
+    App\Application\Task\Pace:
+        arguments:
+            $perHour: '%env(int:TASK_LIMIT)%'
     App\Application\Shared\Clock: '@App\Infrastructure\Time\SystemClock'

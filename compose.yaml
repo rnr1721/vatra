@@ -11,6 +11,7 @@ services:
       PUBLIC_URL: ${PUBLIC_URL:-http://127.0.0.1:8000}
       ACTOR_NAME: ${ACTOR_NAME:-Owner}
       RATE_LIMIT: ${RATE_LIMIT:-600}
+      TASK_LIMIT: ${TASK_LIMIT:-60}
     ports:
       - "${BIND:-127.0.0.1:8000}:80"
     depends_on:

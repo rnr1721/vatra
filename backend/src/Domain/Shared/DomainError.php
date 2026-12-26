@@ -11,6 +11,8 @@ final class DomainError extends \DomainException
         public readonly string $errorCode,
         string $message,
         public readonly ErrorKind $kind = ErrorKind::Invalid,
+        /** Seconds after which the same may work. */
+        public readonly ?int $retryAfter = null,
     ) {
         parent::__construct($message);
     }
@@ -23,6 +25,11 @@ final class DomainError extends \DomainException
     public static function notFound(string $what): self
     {
         return new self('not_found', \sprintf('%s not found.', $what), ErrorKind::NotFound);
+    }
+
+    public static function tooMany(string $errorCode, string $message, int $retryAfter): self
+    {
+        return new self($errorCode, $message, ErrorKind::TooMany, $retryAfter);
     }
 
     public static function conflict(string $errorCode, string $message): self

@@ -6,6 +6,7 @@ namespace App\Application\Task;
 
 use App\Application\Inbox\Audience;
 use App\Application\Journal\Journal;
+use App\Application\Rule\OpenRequests;
 use App\Application\Shared\Clock;
 use App\Application\Shared\Transaction;
 use App\Domain\Journal\Action;
@@ -26,6 +27,7 @@ final readonly class Fields
         private TaskRepository $tasks,
         private ProjectRepository $projects,
         private RuleRepository $rules,
+        private OpenRequests $requests,
         private Audience $audience,
         private Journal $journal,
         private Transaction $transaction,
@@ -123,6 +125,9 @@ final readonly class Fields
             throw DomainError::conflict('option_in_use', \sprintf('Some tasks have the value "%s". Say what they get instead in "replace_options".', $old));
         }
         $new = $field->accept($new);
+        if ([] !== $tasks) {
+            $this->rules->ofProject($project->id())->guards()->assertOpenTo(['fields.'.$field->key() => ['from' => $old, 'to' => $new]], $this->projects->team($project->id()), $by, 'Choose another option for these tasks, or change the rule first.');
+        }
         foreach ($tasks as $task) {
             $this->tasks->setValue($task->id(), $field, $new);
             $this->recordValue($project, $by, $task, $field, $old, $new);
@@ -131,9 +136,10 @@ final readonly class Fields
 
     private function recordValue(Project $project, Uuid $by, Task $task, Field $field, mixed $from, mixed $to): void
     {
+        $lapsed = $this->requests->fallWith($task);
         $task->markChanged($this->clock->now());
         $changes = ['fields.'.$field->key() => ['from' => $from, 'to' => $to]];
-        $this->journal->record($project, $by, Action::TaskChanged, Permission::ManageWorkflow, $task->id(), $changes, $task->id(), tell: $this->audience->ofTask($task, $changes));
+        $this->journal->record($project, $by, Action::TaskChanged, Permission::ManageWorkflow, $task->id(), $changes, $task->id(), tell: $lapsed + $this->audience->ofTask($task, $changes));
     }
 
     private function locked(Uuid $by, Uuid $project): Project

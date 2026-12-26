@@ -11,6 +11,8 @@ enum Reason: string
     case Mentioned = 'mentioned';
     case ApprovalNeeded = 'approval_needed';
     case ApprovalAnswered = 'approval_answered';
+    /** Nobody will answer your request: the task or the rules have changed. Look again and repeat it if it still makes sense. */
+    case ApprovalLapsed = 'approval_lapsed';
     case DecisionNeeded = 'decision_needed';
     case DecisionAnswered = 'decision_answered';
     /** About a task that you do or have created. */

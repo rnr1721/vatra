@@ -151,6 +151,13 @@ final readonly class DoctrineTaskRepository implements TaskRepository
         return $condition->isSet ? 'x.id IN ('.$dql.')' : \sprintf('NOT EXISTS (%s AND v%s.taskId = x.id)', $dql, $n);
     }
 
+    public function hasStatus(Uuid $status): bool
+    {
+        return [] !== $this->em->createQueryBuilder()->select('x.id')->from(Task::class, 'x')
+            ->where('x.statusId = :status')->setParameter('status', $status, UuidType::NAME)->setMaxResults(1)
+            ->getQuery()->getResult();
+    }
+
     public function withStatus(Uuid $status): array
     {
         return $this->select(Task::class)->where('x.statusId = :status')->setParameter('status', $status, UuidType::NAME)
