@@ -12,13 +12,14 @@ me() { curl -fsS http://127.0.0.1:8000/api/v1/projects -H "Authorization: Bearer
 
 docker compose up -d --build
 ready
-access=$(docker compose logs --no-log-prefix app | grep '"status":"created"')
+logs=$(docker compose logs --no-log-prefix app)
+access=$(grep '"status":"created"' <<< "$logs")
 token=$(jq -r .token <<< "$access")
 curl -fsS -X POST "http://127.0.0.1:8000/api/v1/workspaces/$(jq -r .workspace.id <<< "$access")/projects" \
     -H "Authorization: Bearer $token" -d '{"key":"KEEP","name":"Keep me"}' >/dev/null
-curl -fsS http://127.0.0.1:8000/ | grep -q '/app/assets/'
-script=$(curl -fsS http://127.0.0.1:8000/ | grep -o '/app/assets/[^"]*\.js' | head -1)
-curl -fsS "http://127.0.0.1:8000$script" | head -c 20 >/dev/null
+page=$(curl -fsS http://127.0.0.1:8000/)
+script=$(grep -o '/app/assets/[^"]*\.js' <<< "$page")
+curl -fsS -o /dev/null "http://127.0.0.1:8000$script"
 
 docker compose restart app
 ready
@@ -32,5 +33,6 @@ docker compose up -d --build
 ready
 [ "$(me)" = "Keep me" ]
 
-docker compose exec -T -u www-data app php bin/console app:actors | grep -q Owner
+actors=$(docker compose exec -T -u www-data app php bin/console app:actors)
+grep -q Owner <<< "$actors"
 echo "The server works, and comes back from a backup."
