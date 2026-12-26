@@ -40,6 +40,7 @@ jobs:
       - run: composer install --no-interaction --no-progress
       - run: composer audit
       - run: vendor/bin/phpunit
+      - run: php ../modules/notifier/tests/run.php
 
   start:
     runs-on: ubuntu-latest
