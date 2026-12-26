@@ -4,3 +4,4 @@ backend/var/*
 !backend/var/.gitignore
 **/.env.local
 **/.env.*.local
+.env
