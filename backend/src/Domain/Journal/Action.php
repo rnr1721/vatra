@@ -21,6 +21,13 @@ enum Action: string
     case FieldCreated = 'field.created';
     case FieldChanged = 'field.changed';
     case FieldDeleted = 'field.deleted';
+    case RuleCreated = 'rule.created';
+    case RuleChanged = 'rule.changed';
+    case RuleDeleted = 'rule.deleted';
+    case ApprovalRequested = 'approval.requested';
+    case ApprovalApproved = 'approval.approved';
+    case ApprovalRejected = 'approval.rejected';
+    case ApprovalCancelled = 'approval.cancelled';
     case TaskCreated = 'task.created';
     case TaskChanged = 'task.changed';
     case CommentCreated = 'comment.created';

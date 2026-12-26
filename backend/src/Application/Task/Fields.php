@@ -11,6 +11,7 @@ use App\Domain\Journal\Action;
 use App\Domain\Project\Permission;
 use App\Domain\Project\Project;
 use App\Domain\Project\ProjectRepository;
+use App\Domain\Rule\RuleRepository;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Uuid;
 use App\Domain\Task\Field;
@@ -23,6 +24,7 @@ final readonly class Fields
     public function __construct(
         private TaskRepository $tasks,
         private ProjectRepository $projects,
+        private RuleRepository $rules,
         private Journal $journal,
         private Transaction $transaction,
         private Clock $clock,
@@ -75,6 +77,7 @@ final readonly class Fields
                 }
             }
             foreach ($gone as $option) {
+                $this->rules->ofProject($project)->assertOptionIsFree($field->key(), $option);
                 $this->replaceOption($owner, $by, $field, $option, $replace[$option] ?? null);
             }
             $set->place($field, $change['position'] ?? null);
@@ -95,6 +98,7 @@ final readonly class Fields
             $owner = $this->locked($by, $project);
             $set = $this->tasks->fieldSet($project);
             $field = $set->get($id);
+            $this->rules->ofProject($project)->assertFieldIsFree($field->key());
             $tasks = $this->tasks->withValue($field, null);
             if ([] !== $tasks && !$withValues) {
                 throw DomainError::conflict('field_in_use', \sprintf('%d tasks have a value in this field. To delete it together with them, send with_values=true.', \count($tasks)));

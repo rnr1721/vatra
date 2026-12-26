@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Http;
 
+use App\Application\Rule\ApprovalDetails;
 use App\Application\Task\TaskDetails;
 use App\Application\Task\Tasks;
 use App\Domain\Actor\Actor;
@@ -60,11 +61,11 @@ final readonly class TaskController
     }
 
     /** Fields that are not sent stay as they are. The version is the one the caller has read. */
-    #[Route('/tasks/{task}', methods: ['PATCH'], options: [IndexController::SUMMARY => 'Change a task. Send the version you have read, and a note to say why.'])]
+    #[Route('/tasks/{task}', methods: ['PATCH'], options: [IndexController::SUMMARY => 'Change a task. Send the version you have read, and a note to say why. The answer 202 means that a rule wants approval first: the task has not changed yet.'])]
     public function change(Uuid $task, Request $request, Actor $actor): ApiResponse
     {
         $input = Input::of($request, ['version', 'title', 'description', 'status_id', 'assignee_id', 'parent_id', 'fields', 'note']);
-        $change = ['fields' => $input->object('fields')];
+        $change = $input->has('fields') ? ['fields' => $input->object('fields')] : [];
         if ($input->has('title')) {
             $change['title'] = $input->string('title');
         }
@@ -72,22 +73,25 @@ final readonly class TaskController
             $change['description'] = $input->optionalString('description');
         }
         if ($input->has('status_id')) {
-            $change['status'] = Uuid::fromString($input->string('status_id'));
+            $change['status'] = $input->string('status_id');
         }
         if ($input->has('assignee_id')) {
-            $change['assignee'] = $input->optionalUuid('assignee_id');
+            $change['assignee'] = $input->optionalString('assignee_id');
         }
         if ($input->has('parent_id')) {
-            $change['parent'] = $input->optionalUuid('parent_id');
+            $change['parent'] = $input->optionalString('parent_id');
         }
 
-        return new ApiResponse(View::task($this->tasks->change(
+        $result = $this->tasks->change(
             $actor->id(),
             $task,
             $input->int('version'),
             $change,
             $input->optionalString('note'),
-        )));
+        );
+
+        // 202: understood, but not done yet. The answer says whose word is needed.
+        return $result instanceof ApprovalDetails ? new ApiResponse(View::approval($result), 202) : new ApiResponse(View::task($result));
     }
 
     private function matching(Request $request, Actor $actor, ?Uuid $project): ApiResponse

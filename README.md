@@ -95,6 +95,11 @@ All paths start with `/api/v1` and need a token, except `/api/v1` itself and `/h
 | PATCH, DELETE | `/projects/{id}/statuses/{status}` | Rename, reorder, change class, delete with `?replace_with=` |
 | GET, POST | `/projects/{id}/fields` | Fields of tasks in order, add a field |
 | PATCH, DELETE | `/projects/{id}/fields/{field}` | Rename, reorder, change options, delete |
+| GET, POST | `/projects/{id}/rules` | Rules about changes of tasks, add a rule |
+| PATCH, DELETE | `/projects/{id}/rules/{rule}` | Change, delete |
+| GET | `/approvals` | Changes that wait for someone's word, `?waiting_for=me` for mine |
+| GET | `/approvals/{id}` | What exactly will change, who asked, whose word is needed |
+| POST | `/approvals/{id}/approve`, `/reject`, `/cancel` | Answer, or take back my own request |
 | GET | `/tasks` | Tasks of all my projects |
 | GET, POST | `/projects/{id}/tasks` | Tasks of one project, create one |
 | GET, PATCH | `/tasks/{id}` | Read, change |
@@ -125,9 +130,40 @@ Worth knowing:
 - Task filters: `assignee` (id, `me`, `none`), `status`, `status_class` (`not_started`, `in_progress`, `done`), `parent` (id, `none`), `number`. Tasks, comments and events come in pages: send `next` back as `after`. The `limit` is 50 by default and at most 200.
 - A new project has the fields `type`, `priority`, `estimate`, `due_date` and `tags`, and may change this set. Values go in `fields`, for example `{"fields":{"priority":"High","estimate":3}}`; those you do not name stay as they are. A value that is not set is `null`, never zero or an empty list.
 - Field filters: `fields[priority]=High`, `fields[due_date][to]=2026-12-31`, `fields[estimate][from]=3`, `fields[due_date][set]=false`. They work in `/tasks` across all projects too. With curl add `-g`, otherwise it treats the brackets in its own way.
+- If a rule wants someone's word, `PATCH /tasks/{id}` answers 202 with a request instead of the task: **nothing has changed yet**. After the last needed approval the change happens by itself, exactly as it was asked for. If the task changes in the meantime, the request becomes `outdated` and has to be made again.
 - When a member leaves, their unfinished tasks become unassigned.
 - A misspelled field is an error, and the answer lists the allowed ones.
 - Errors follow RFC 9457, and their `code` is stable. After `busy` (503) nothing was changed and the request can be repeated.
+
+### Rules
+
+A project decides which changes need approval or are not allowed at all. For example, contributors finish tasks only with the approval of a reviewer:
+
+```json
+{
+  "name": "Review before done",
+  "effect": "approval",
+  "approver_role_id": "<role id>",
+  "by_role_ids": ["<role id of contributors>"],
+  "becomes": {"status_class": "done"}
+}
+```
+
+- `effect`: `approval` or `deny`.
+- `becomes`: what the task turns into. `status_class`, `status_id` or `fields`, for example `{"fields": {"priority": "Urgent"}}`.
+- `changed`: what is touched, whatever the new value. `title`, `description`, `status`, `assignee_id`, `parent_id`, `fields.<key>`, or `*` for anything.
+- `by_role_ids`: whose changes the rule is about. Empty means everyone, holders of `*` included.
+- `own_approval`: `true` lets a holder of the approving role make such changes alone. By default someone else has to answer.
+
+All conditions of a rule must hold together; for "one or another" make two rules. A new task cannot be created in a state that needs approval. Rules are about changes of tasks: those who manage statuses and fields may still move tasks when they delete a status or rename an option.
+
+## Updating
+
+```sh
+git pull
+```
+
+Then stop `./start` and run it again. It updates the packages and the database and clears the cache; accounts and tokens stay. Until the restart the server runs a mix of old and new code, so do not leave it like that.
 
 ## Layout
 

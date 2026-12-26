@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doctrine-mapping xmlns="http://doctrine-project.org/schemas/orm/doctrine-mapping">
+    <entity name="App\Domain\Rule\Rule" table="project_rule">
+        <indexes>
+            <index name="project_rule_project_idx" columns="project_id"/>
+        </indexes>
+        <id name="id" type="domain_uuid"/>
+        <field name="projectId" column="project_id" type="domain_uuid"/>
+        <field name="name" length="120"/>
+        <field name="effect" length="20" enum-type="App\Domain\Rule\RuleEffect"/>
+        <field name="approverRoleId" column="approver_role_id" type="domain_uuid" nullable="true"/>
+        <field name="ownApproval" column="own_approval" type="boolean"/>
+        <field name="byRoleIds" column="by_role_ids" type="json"/>
+        <field name="becomes" type="json"/>
+        <field name="changed" type="json"/>
+        <field name="createdAt" column="created_at" type="datetime_immutable"/>
+    </entity>
+</doctrine-mapping>

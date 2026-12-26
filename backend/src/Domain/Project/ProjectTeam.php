@@ -35,6 +35,11 @@ final class ProjectTeam
         }
     }
 
+    public function projectId(): Uuid
+    {
+        return $this->projectId;
+    }
+
     /** @return list<Role> */
     public function roles(): array
     {
@@ -50,6 +55,11 @@ final class ProjectTeam
     public function find(Uuid $actor): ?Membership
     {
         return $this->members[$actor->value] ?? null;
+    }
+
+    public function hasRole(Uuid $actor, Uuid $role): bool
+    {
+        return \in_array($role->value, array_map(strval(...), $this->find($actor)?->roleIds() ?? []), true);
     }
 
     /**
@@ -165,7 +175,7 @@ final class ProjectTeam
         return $role;
     }
 
-    private function role(Uuid $id): Role
+    public function role(Uuid $id): Role
     {
         return $this->roles[$id->value] ?? throw DomainError::notFound('Role');
     }

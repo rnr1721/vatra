@@ -32,10 +32,10 @@ final readonly class Departure
         $actor = $member->actorId();
         $workflow = $this->tasks->workflow($project->id());
         foreach ($this->tasks->unfinishedOf($project->id(), $actor) as $task) {
-            $before = Tasks::state($task, $workflow);
+            $before = TaskEditor::state($task, $workflow);
             $task->assignTo(null);
             $task->markChanged($this->clock->now());
-            $changes = Journal::diff($before, Tasks::state($task, $workflow));
+            $changes = Journal::diff($before, TaskEditor::state($task, $workflow));
             $this->journal->record($project, $by, Action::TaskChanged, $permission, $task->id(), $changes, $task->id());
         }
         $this->projects->removeMember($member);

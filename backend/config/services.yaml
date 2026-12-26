@@ -16,6 +16,7 @@ services:
     App\Domain\Workspace\WorkspaceRepository: '@App\Infrastructure\Persistence\DoctrineWorkspaceRepository'
     App\Domain\Project\ProjectRepository: '@App\Infrastructure\Persistence\DoctrineProjectRepository'
     App\Domain\Task\TaskRepository: '@App\Infrastructure\Persistence\DoctrineTaskRepository'
+    App\Domain\Rule\RuleRepository: '@App\Infrastructure\Persistence\DoctrineRuleRepository'
     App\Domain\Journal\EventRepository: '@App\Infrastructure\Persistence\DoctrineEventRepository'
     App\Application\Shared\Transaction: '@App\Infrastructure\Persistence\DoctrineTransaction'
     App\Application\Shared\Clock: '@App\Infrastructure\Time\SystemClock'
