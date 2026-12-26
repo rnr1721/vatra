@@ -19,14 +19,14 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/api/v1')]
 final readonly class TaskController
 {
-    private const array FILTERS = ['number', 'status', 'status_class', 'assignee', 'parent', Query::FIELDS, 'limit', 'after'];
+    private const array FILTERS = ['number', 'status', 'status_class', 'assignee', 'parent', Query::FIELDS, 'order', 'limit', 'after'];
 
     public function __construct(private Tasks $tasks, private ReadContext $readContext)
     {
     }
 
     /** Tasks of all my projects. With assignee=me this answers "what am I working on". */
-    #[Route('/tasks', methods: ['GET'], options: [IndexController::SUMMARY => 'Tasks of all my projects. Filters: assignee (id, me, none), status, status_class, parent (id, none), number, fields[key]=value, fields[key][from], fields[key][to], fields[key][set]=false. Pages: limit, after.'])]
+    #[Route('/tasks', methods: ['GET'], options: [IndexController::SUMMARY => 'Tasks of all my projects. Filters: assignee (id, me, none), status, status_class, parent (id, none), number, fields[key]=value, fields[key][from], fields[key][to], fields[key][set]=false. order: oldest, newest. Pages: limit, after.'])]
     public function mine(Request $request, Actor $actor): ApiResponse
     {
         return $this->matching($request, $actor, null);
@@ -121,6 +121,11 @@ final readonly class TaskController
             withoutAssignee: 'none' === $assignee,
             parent: \in_array($query->string('parent'), [null, 'none'], true) ? null : $this->id('parent', $query->string('parent'), 'an id or "none"'),
             withoutParent: 'none' === $query->string('parent'),
+            newestFirst: match ($query->string('order')) {
+                null, 'oldest' => false,
+                'newest' => true,
+                default => throw new DomainError('invalid_parameter', 'The parameter "order" must be "oldest" or "newest".'),
+            },
             after: $query->uuid('after'),
         ), $query->fields());
 

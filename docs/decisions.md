@@ -57,3 +57,7 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 51 | There is no separate queue for modules, they read the journal by number | It already has the order, no gaps and no expiry; a second list could only differ from it |
 | 52 | The core knows whom an event concerns, modules only deliver it | The rules depend on roles and tasks, and the ways of delivery change all the time |
 | 53 | A request leaves the inbox of every approver once someone has answered it | Nobody should run to a closed door |
+| 54 | The board is Vue and TypeScript, without other libraries in the browser | It is one screen; every library would have to be kept up to date by someone |
+| 55 | The built board is kept in the repository, and CI checks that it matches the code | Running Vatra needs only PHP |
+| 56 | The board follows the journal by number instead of a permanent connection | It misses nothing after a break, and works on any hosting |
+| 57 | The flame colour means only "someone waits for you" | A colour that is everywhere says nothing |

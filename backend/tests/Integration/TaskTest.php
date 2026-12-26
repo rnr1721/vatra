@@ -162,8 +162,12 @@ final class TaskTest extends ProjectApiTestCase
         $rest = $this->call(200, 'GET', $tasks.'?limit=2&after='.$first['next'], $this->owner);
         self::assertSame([['A', 'B'], ['C'], null], [array_column($first['items'], 'title'), array_column($rest['items'], 'title'), $rest['next']]);
 
+        $first = $this->call(200, 'GET', $tasks.'?limit=2&order=newest', $this->owner);
+        self::assertSame(['C', 'B'], array_column($first['items'], 'title'));
+        self::assertSame(['A'], $this->titles($tasks.'?order=newest&after='.$first['next']));
+
         self::assertSame('unknown_parameter', $this->call(422, 'GET', $tasks.'?asignee=me', $this->owner)['code'], 'A typo must not return everything.');
-        foreach (['assignee=bob', 'status_class=closed', 'limit=0', 'limit=9999', 'number=x'] as $wrong) {
+        foreach (['assignee=bob', 'status_class=closed', 'limit=0', 'limit=9999', 'order=random', 'number=x'] as $wrong) {
             $this->call(422, 'GET', $tasks.'?'.$wrong, $this->owner);
         }
     }

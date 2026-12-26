@@ -71,6 +71,12 @@ class Project
         return $this->createdAt;
     }
 
+    /** Whoever reads the project and then its journal after this number misses nothing. */
+    public function lastEventNumber(): int
+    {
+        return $this->lastEventNumber;
+    }
+
     /** Call only while the project is locked, otherwise two tasks could get one number. */
     public function nextTaskNumber(): int
     {

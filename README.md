@@ -71,6 +71,12 @@ docker compose logs app
 The first token stays in the container log, so keep the logs private.
 By default the server listens on 127.0.0.1 only. Put an HTTPS proxy in front of it before opening it to the network.
 
+## Web board
+
+Open `http://127.0.0.1:8000` in a browser and sign in with the token. The left side shows what waits for your word and what is new for you, the rest is the board of the project. It updates by itself. English, Ukrainian and Russian.
+
+People, roles, rules, statuses and fields are set up through the API so far.
+
 ## API
 
 All paths start with `/api/v1` and need a token, except `/api/v1` itself and `/health`. `GET /api/v1` lists every path, so an address and a token are enough to begin.
@@ -226,7 +232,8 @@ backend/    core and API
   src/Infrastructure/  Doctrine, HTTP, console
 modules/    separate programs that work through the API
   notifier/            tells people and agents what has come to their inbox
-frontend/   web board, a separate API client (empty for now)
+frontend/   web board, an ordinary client of the API (Vue, TypeScript)
+  its built copy is in backend/public/app, so running Vatra needs no Node
 docker/     images for permanent use and development
 docs/       architecture and decision log
 ```

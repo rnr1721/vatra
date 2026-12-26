@@ -95,6 +95,7 @@ final class View
             'name' => $project->name(),
             'description' => $project->description(),
             'responsible' => $project->responsible(),
+            'last_event' => $project->lastEventNumber(),
             'created_at' => self::time($project->createdAt()),
             'links' => self::links('/projects/'.$project->id(), ['tasks', 'events', 'statuses', 'fields', 'rules', 'members', 'roles']) + ['decisions' => self::API.'/decisions?project='.$project->id()],
         ];

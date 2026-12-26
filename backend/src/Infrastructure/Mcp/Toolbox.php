@@ -55,6 +55,7 @@ final class Toolbox
             'parent' => $text('Id of the parent task or "none".'),
             'number' => ['type' => 'integer', 'description' => 'For WEB-12 it is 12, together with the project.'],
             'fields' => ['type' => 'object', 'description' => 'By field key: a value, or {"from", "to"} for numbers and dates, or {"set": false}. For example {"priority": "High", "due_date": {"to": "2026-12-31"}}.'],
+            'order' => $choice('Oldest first if not given.', 'oldest', 'newest'),
             'limit' => self::LIMIT,
             'after' => $after,
         ], [], '/api/v1/tasks'));
