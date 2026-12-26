@@ -64,3 +64,6 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 58 | Everyone in a project sees its settings, even if they may not change them | A rule that stops someone must not be a secret |
 | 59 | The code of an invitation stands after # in the link | A browser does not send that part, so the code stays out of the logs of servers and proxies |
 | 60 | An invitation with roles is the word of whoever wrote it, and is checked again when it is used | Otherwise someone who has lost a permission could still give it away |
+| 61 | The assistant is talked to in comments of a task | Everyone sees what was asked and answered, and the core and the board need nothing new |
+| 62 | Permissions of whoever asks and the list of changes are checked by code, not by instructions to the model | A comment can talk a model into anything |
+| 63 | The assistant does not move tasks | A rule looks at who makes the change, so it would let through what whoever asks may not do |
