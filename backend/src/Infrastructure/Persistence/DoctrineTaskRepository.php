@@ -73,6 +73,11 @@ final readonly class DoctrineTaskRepository implements TaskRepository
             ->getQuery()->setHint(Query::HINT_REFRESH, true)->getOneOrNullResult();
     }
 
+    public function findMany(array $ids): array
+    {
+        return $this->em->getRepository(Task::class)->findBy(['id' => $ids]);
+    }
+
     public function findComment(Uuid $id): ?Comment
     {
         return $this->select(Comment::class)->where('x.id = :id')->setParameter('id', $id, UuidType::NAME)

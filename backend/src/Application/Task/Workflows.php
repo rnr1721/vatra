@@ -11,6 +11,7 @@ use App\Domain\Journal\Action;
 use App\Domain\Project\Permission;
 use App\Domain\Project\Project;
 use App\Domain\Project\ProjectRepository;
+use App\Domain\Rule\RuleRepository;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Uuid;
 use App\Domain\Task\Status;
@@ -22,6 +23,7 @@ final readonly class Workflows
     public function __construct(
         private TaskRepository $tasks,
         private ProjectRepository $projects,
+        private RuleRepository $rules,
         private Journal $journal,
         private Transaction $transaction,
         private Clock $clock,
@@ -72,8 +74,9 @@ final readonly class Workflows
             $owner = $this->locked($by, $project);
             $workflow = $this->tasks->workflow($project);
             $removed = $workflow->get($id);
+            $this->rules->ofProject($project)->assertStatusIsFree($id);
             $tasks = $this->tasks->withStatus($id);
-            $states = array_map(static fn ($task): array => Tasks::state($task, $workflow), $tasks);
+            $states = array_map(static fn ($task): array => TaskEditor::state($task, $workflow), $tasks);
             $workflow->remove($id);
 
             if ([] !== $tasks && null === $replacement) {
@@ -83,7 +86,7 @@ final readonly class Workflows
             foreach ($tasks as $i => $task) {
                 $task->moveTo($target);
                 $task->markChanged($this->clock->now());
-                $changes = Journal::diff($states[$i], Tasks::state($task, $workflow));
+                $changes = Journal::diff($states[$i], TaskEditor::state($task, $workflow));
                 $this->journal->record($owner, $by, Action::TaskChanged, Permission::ManageWorkflow, $task->id(), $changes, $task->id());
             }
             $this->tasks->removeStatus($removed);

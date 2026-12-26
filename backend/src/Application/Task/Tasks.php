@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Application\Task;
 
 use App\Application\Journal\Journal;
+use App\Application\Rule\ApprovalDetails;
+use App\Application\Rule\Approvals;
 use App\Application\Shared\Clock;
 use App\Application\Shared\Transaction;
 use App\Domain\Actor\ActorRepository;
@@ -12,6 +14,9 @@ use App\Domain\Journal\Action;
 use App\Domain\Project\Permission;
 use App\Domain\Project\ProjectRepository;
 use App\Domain\Project\ProjectTeam;
+use App\Domain\Rule\Rule;
+use App\Domain\Rule\RuleRepository;
+use App\Domain\Rule\RuleSet;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Uuid;
 use App\Domain\Task\Field;
@@ -20,7 +25,6 @@ use App\Domain\Task\FieldType;
 use App\Domain\Task\Task;
 use App\Domain\Task\TaskFilter;
 use App\Domain\Task\TaskRepository;
-use App\Domain\Task\Workflow;
 
 final readonly class Tasks
 {
@@ -28,7 +32,10 @@ final readonly class Tasks
         private TaskRepository $tasks,
         private ProjectRepository $projects,
         private ActorRepository $actors,
+        private RuleRepository $rules,
         private VisibleTask $visibleTask,
+        private TaskEditor $editor,
+        private Approvals $approvals,
         private Journal $journal,
         private Transaction $transaction,
         private Clock $clock,
@@ -46,8 +53,8 @@ final readonly class Tasks
             $team = $this->projects->team($project);
             $team->require($by, Permission::CreateTasks);
             $workflow = $this->tasks->workflow($project);
-            $this->assertAssignable($team, $assignee);
-            $this->assertParentFits($project, null, $parent);
+            $this->editor->assertAssignable($team, $assignee);
+            $this->editor->assertParentFits($project, null, $parent);
 
             $owner = $this->projects->find($project) ?? throw DomainError::notFound('Project');
             $now = $this->clock->now();
@@ -64,7 +71,12 @@ final readonly class Tasks
                 $now,
             );
             $this->tasks->add($task);
-            $changes = Journal::diff([], self::state($task, $workflow)) + $this->setValues($task, $values);
+            [$writes, $changes] = $this->editor->values($task, $values);
+            foreach ($writes as [$field, $value]) {
+                $this->tasks->setValue($task->id(), $field, $value);
+            }
+            $changes = Journal::diff([], TaskEditor::state($task, $workflow)) + $changes;
+            $this->assertCreationNeedsNobody($team, $by, $changes);
             $this->journal->record($owner, $by, Action::TaskCreated, Permission::CreateTasks, $task->id(), $changes, $task->id());
 
             return $this->details([$task])[0];
@@ -96,14 +108,16 @@ final readonly class Tasks
      * Fields that are not in $change stay as they are.
      *
      * @param int                                                                                          $version the version the caller has read
-     * @param array{title?: string, description?: ?string, status?: Uuid, assignee?: ?Uuid, parent?: ?Uuid, fields?: array<string, mixed>} $change
+     * @param array{title?: string, description?: ?string, status?: string, assignee?: ?string, parent?: ?string, fields?: array<string, mixed>} $change
      * @param string|null                                                                                  $note    why, for the journal
+     *
+     * @return TaskDetails|ApprovalDetails the changed task, or a request if a rule wants someone's word first
      */
-    public function change(Uuid $by, Uuid $id, int $version, array $change, ?string $note): TaskDetails
+    public function change(Uuid $by, Uuid $id, int $version, array $change, ?string $note): TaskDetails|ApprovalDetails
     {
         $project = $this->visibleTask->projectOf($id);
 
-        return $this->transaction->run(function () use ($by, $id, $project, $version, $change, $note): TaskDetails {
+        return $this->transaction->run(function () use ($by, $id, $project, $version, $change, $note): TaskDetails|ApprovalDetails {
             $this->projects->lock($project);
             $team = $this->visibleTask->team($by, $id);
             $team->require($by, Permission::ChangeTasks);
@@ -112,77 +126,20 @@ final readonly class Tasks
                 throw new VersionConflict($this->details([$task])[0]);
             }
 
-            $workflow = $this->tasks->workflow($project);
-            $before = self::state($task, $workflow);
-            $task->describe($change['title'] ?? $task->title(), \array_key_exists('description', $change) ? $change['description'] : $task->description());
-            if (isset($change['status'])) {
-                $task->moveTo($workflow->get($change['status']));
-            }
-            if (\array_key_exists('assignee', $change)) {
-                $this->assertAssignable($team, $change['assignee']);
-                $task->assignTo($change['assignee']);
-            }
-            if (\array_key_exists('parent', $change)) {
-                $this->assertParentFits($project, $id, $change['parent']);
-                $task->putUnder($change['parent']);
-            }
-
-            $changes = Journal::diff($before, self::state($task, $workflow)) + $this->setValues($task, $change['fields'] ?? []);
-            if ([] !== $changes) {
-                $task->markChanged($this->clock->now());
-                $owner = $this->projects->find($project) ?? throw DomainError::notFound('Project');
-                $this->journal->record($owner, $by, Action::TaskChanged, Permission::ChangeTasks, $id, $changes, $id, $note);
+            $edit = $this->editor->prepare($team, $task, $change);
+            if ([] !== $edit->changes) {
+                $rules = $this->rules->ofProject($project);
+                $rules->assertNotDenied($edit->changes, $team, $by);
+                if ([] !== $rules->waiting($edit->changes, $team, $by)) {
+                    return $this->approvals->request($task, $by, $change, $edit->changes, $note);
+                }
+                $this->editor->apply($task, $edit, $by, $note);
             } elseif (null !== $note) {
                 throw new DomainError('nothing_changed', 'A note explains a change, and nothing changes here. Write a comment instead.');
             }
 
             return $this->details([$task])[0];
         });
-    }
-
-    /**
-     * What the journal remembers about a task. The name of the status is kept, because the project may rename or delete it.
-     *
-     * @return array<string, mixed>
-     */
-    public static function state(Task $task, Workflow $workflow): array
-    {
-        $status = $workflow->get($task->statusId());
-
-        return [
-            'title' => $task->title(),
-            'description' => $task->description(),
-            'status' => ['id' => $status->id()->value, 'name' => $status->name(), 'class' => $status->class()->value],
-            'assignee_id' => $task->assigneeId()?->value,
-            'parent_id' => $task->parentId()?->value,
-        ];
-    }
-
-    /**
-     * Fields that are not named stay as they are.
-     *
-     * @param array<string, mixed> $values field key => value
-     *
-     * @return array<string, array{from: mixed, to: mixed}> what has changed, for the journal
-     */
-    private function setValues(Task $task, array $values): array
-    {
-        if ([] === $values) {
-            return [];
-        }
-        $fields = $this->tasks->fieldSet($task->projectId());
-        $current = $this->tasks->values([$task->id()])[$task->id()->value] ?? [];
-        $changes = [];
-        foreach ($values as $key => $value) {
-            $field = $fields->byKey((string) $key);
-            $change = ['from' => $current[$field->id()->value] ?? null, 'to' => $field->accept($value)];
-            if ($change['from'] !== $change['to']) {
-                $this->tasks->setValue($task->id(), $field, $change['to']);
-                $changes['fields.'.$field->key()] = $change;
-            }
-        }
-
-        return $changes;
     }
 
     /**
@@ -239,25 +196,20 @@ final readonly class Tasks
         return [] === $group ? throw $error : $group;
     }
 
-    private function assertAssignable(ProjectTeam $team, ?Uuid $assignee): void
+    /**
+     * A new task has nothing to compare and nobody to wait for, so it cannot be born in a state that needs approval.
+     *
+     * @param array<string, array{from: mixed, to: mixed}> $changes
+     */
+    private function assertCreationNeedsNobody(ProjectTeam $team, Uuid $by, array $changes): void
     {
-        if (null !== $assignee && null === $team->find($assignee)) {
-            throw new DomainError('assignee_not_a_member', 'A task can be assigned only to a member of the project.');
-        }
-    }
-
-    private function assertParentFits(Uuid $project, ?Uuid $task, ?Uuid $parent): void
-    {
-        if (null === $parent) {
-            return;
-        }
-        if (!$this->tasks->projectOf($parent)?->equals($project)) {
-            throw new DomainError('invalid_parent', 'The parent must be a task of the same project.');
-        }
-        for ($next = $parent; null !== $task && null !== $next; $next = $this->tasks->parentOf($next)) {
-            if ($next->equals($task)) {
-                throw new DomainError('invalid_parent', 'A task cannot be under itself or under its own subtask.');
-            }
+        $rules = new RuleSet(array_values(array_filter(
+            $this->rules->ofProject($team->projectId())->rules(),
+            static fn (Rule $r): bool => [] !== $r->becomes(),
+        )));
+        $rules->assertNotDenied($changes, $team, $by);
+        foreach ($rules->waiting($changes, $team, $by) as $rule) {
+            throw DomainError::forbidden('approval_needed', \sprintf('The rule "%s" asks for approval. Create the task without this value and then change it.', $rule->name()));
         }
     }
 

@@ -45,7 +45,7 @@ flowchart TD
 | Project | Workflow, fields, roles, rules, responsible party | Who answers to the outside world is set apart from the roles |
 | Membership | Actor, project, roles | Permissions work only inside the project |
 | Rule | Action, condition, whose approval is needed | Refers to a role, never to the kind of actor |
-| Approval | The exact action, who asked, who answered | Valid once and for one version of the task |
+| Approval | The exact change, who asked, who answered | Valid once and for one version of the task; the last needed answer makes the change |
 | Task | Title, description, status, assignee, parent, version | Everything else comes from project fields |
 | Comment | Free discussion | Edit history is kept |
 | Decision | What was decided, why, by whom, links to the source | Never edited, only replaced by a new decision |
@@ -131,7 +131,8 @@ Each step ends with working code and tests.
 - [x] Tasks: workflow, version, comments, basic filters, together with the journal and protection from repeated requests
 - [x] Task fields set by the project (estimate, due date, priority, type, tags) and filters by them
 - [ ] The queue for modules on top of the journal, and a journal of the workspace itself
-- [ ] Rules, approvals, decisions and task context
+- [x] Rules and approvals
+- [ ] Decisions and task context
 - [ ] MCP, invitations, and notifications as the first external module
 - [ ] Web board
 - [ ] Import from Jira: dry run, repeat without duplicates, a list of everything that was not transferred

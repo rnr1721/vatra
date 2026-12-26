@@ -26,7 +26,7 @@ abstract class ApiTestCase extends TestCase
         $this->kernel->boot();
         $connection = $this->service(Connection::class);
         // Children first, foreign keys are on.
-        foreach (['idempotency_key', 'event', 'task_comment', 'task_field_value', 'task', 'project_field', 'project_status', 'project_member', 'project_role', 'project', 'workspace_member', 'workspace', 'credential', 'actor'] as $table) {
+        foreach (['idempotency_key', 'event', 'approval', 'project_rule', 'task_comment', 'task_field_value', 'task', 'project_field', 'project_status', 'project_member', 'project_role', 'project', 'workspace_member', 'workspace', 'credential', 'actor'] as $table) {
             $connection->executeStatement('DELETE FROM '.$table);
         }
     }

@@ -179,7 +179,7 @@ final class ProjectTest extends ApiTestCase
         self::assertSame('unknown_permission', $this->call(422, 'POST', $this->project.'/roles', $this->owner, ['name' => 'X', 'permissions' => ['fly']])['code']);
         self::assertSame('role_name_taken', $this->call(409, 'POST', $this->project.'/roles', $this->owner, ['name' => 'owner', 'permissions' => []])['code']);
         self::assertSame('role_required', $this->call(422, 'PUT', $this->project.'/members/'.$this->ownerId, $this->owner, ['role_ids' => []])['code']);
-        self::assertSame(['*', 'project.manage', 'members.manage', 'roles.manage', 'workflow.manage', 'tasks.create', 'tasks.change', 'tasks.comment'], array_column($this->call(200, 'GET', '/permissions', $this->owner)['items'], 'name'));
+        self::assertSame(['*', 'project.manage', 'members.manage', 'roles.manage', 'workflow.manage', 'rules.manage', 'tasks.create', 'tasks.change', 'tasks.comment'], array_column($this->call(200, 'GET', '/permissions', $this->owner)['items'], 'name'));
     }
 
     /** @return array{string, string} token and id */

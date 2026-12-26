@@ -22,6 +22,13 @@ interface TaskRepository
     /** Always the current state from the database. */
     public function find(Uuid $id): ?Task;
 
+    /**
+     * @param list<Uuid> $ids
+     *
+     * @return list<Task>
+     */
+    public function findMany(array $ids): array;
+
     public function parentOf(Uuid $task): ?Uuid;
 
     /**

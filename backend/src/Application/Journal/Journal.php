@@ -21,6 +21,9 @@ final readonly class Journal
     /** The change was allowed by managing the workspace, not by a permission in the project. */
     public const string WORKSPACE_MANAGER = 'workspace.manager';
 
+    /** Being an approver of a rule allowed it, not a permission. */
+    public const string APPROVER = 'rule.approver';
+
     public function __construct(private EventRepository $events, private Clock $clock)
     {
     }
@@ -35,6 +38,7 @@ final readonly class Journal
         array $changes = [],
         ?Uuid $task = null,
         ?string $note = null,
+        ?Uuid $approval = null,
     ): void {
         $now = $this->clock->now();
         $this->events->add(new Event(
@@ -49,6 +53,7 @@ final readonly class Journal
             $changes,
             $note,
             $now,
+            $approval,
         ));
     }
 

@@ -17,6 +17,7 @@ use App\Domain\Project\ProjectAccess;
 use App\Domain\Project\ProjectRepository;
 use App\Domain\Project\ProjectTeam;
 use App\Domain\Project\Role;
+use App\Domain\Rule\RuleRepository;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Uuid;
 use App\Domain\Task\FieldSet;
@@ -36,6 +37,7 @@ final readonly class Projects
         private ProjectRepository $projects,
         private WorkspaceRepository $workspaces,
         private TaskRepository $tasks,
+        private RuleRepository $rules,
         private Journal $journal,
         private Departure $departure,
         private Transaction $transaction,
@@ -151,6 +153,7 @@ final readonly class Projects
     {
         $this->transaction->run(function () use ($by, $id, $role): void {
             $removed = $this->lockedTeam($id)->removeRole($by, $role);
+            $this->rules->ofProject($id)->assertRoleIsFree($role);
             $this->projects->removeRole($removed);
             $this->recordChange($this->project($id), $by, Action::RoleDeleted, Permission::ManageRoles, $role, self::roleState($removed), []);
         });
@@ -167,6 +170,7 @@ final readonly class Projects
             $team = $this->lockedTeam($id);
             $current = $team->find($target);
             $before = null === $current ? [] : ['roles' => $team->roleNames($current)];
+            $this->assertMayAppoint($team, $by, $target, $roles);
             $member = $team->assign($by, $target, $roles, $this->clock->now());
             $this->workspaces->team($workspace)->find($target);
             if (null === $current) {
@@ -186,6 +190,25 @@ final readonly class Projects
             $member = $team->remove($by, $target);
             $this->departure->complete($this->project($id), $team, $member, $by, $by->equals($target) ? null : Permission::ManageMembers);
         });
+    }
+
+    /**
+     * A role that approves changes gives power that permissions do not show. So it is given only by those
+     * who already have it or who decide about the rules anyway.
+     *
+     * @param list<Uuid> $roles
+     */
+    private function assertMayAppoint(ProjectTeam $team, Uuid $by, Uuid $target, array $roles): void
+    {
+        if ($team->permissionsOf($by)->has(Permission::ManageRules)) {
+            return;
+        }
+        $rules = $this->rules->ofProject($team->projectId());
+        foreach ($roles as $role) {
+            if (!$team->hasRole($target, $role) && !$team->hasRole($by, $role) && $rules->isApprover($role)) {
+                throw DomainError::forbidden('approver_role', 'This role approves changes. Only those who have it themselves or manage the rules can give it.');
+            }
+        }
     }
 
     private function lockedTeam(Uuid $id): ProjectTeam

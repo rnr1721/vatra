@@ -39,3 +39,8 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 33 | The key and the type of a field never change | Clients and history rely on them; a different type is a different field |
 | 34 | Field values are rows with an index, not one JSON document in the task | Filters stay fast and work the same in both databases |
 | 35 | When an option or a field goes away, every task that had it gets its own record in the journal | A mass change must be as visible as a single one |
+| 36 | A rule looks at the change and at the roles, and applies to holders of `*` too | A hidden exception would make every approval doubtful; whoever needs an exception writes it in the rule |
+| 37 | The approved change is made by the core at once, not by the requester later | What was approved is exactly what happens |
+| 38 | Whose word is needed is worked out from the current rules and roles every time | An answer of someone who has lost the role must not count |
+| 39 | An approving role is given only by those who have it or manage the rules | It is a power that the list of permissions does not show |
+| 40 | A role, status, field or option named in a rule cannot be deleted | Otherwise the rule would silently stop protecting |

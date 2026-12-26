@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Http;
 
+use App\Application\Rule\ApprovalDetails;
 use App\Application\Task\TaskDetails;
 use App\Domain\Actor\Actor;
 use App\Domain\Journal\Event;
@@ -11,6 +12,7 @@ use App\Domain\Project\Membership;
 use App\Domain\Project\Project;
 use App\Domain\Project\ProjectAccess;
 use App\Domain\Project\Role;
+use App\Domain\Rule\Rule;
 use App\Domain\Task\Comment;
 use App\Domain\Task\Field;
 use App\Domain\Task\FieldType;
@@ -65,7 +67,7 @@ final class View
             'description' => $project->description(),
             'responsible' => $project->responsible(),
             'created_at' => self::time($project->createdAt()),
-            'links' => self::links('/projects/'.$project->id(), ['tasks', 'events', 'statuses', 'fields', 'members', 'roles']),
+            'links' => self::links('/projects/'.$project->id(), ['tasks', 'events', 'statuses', 'fields', 'rules', 'members', 'roles']),
         ];
     }
 
@@ -140,7 +142,53 @@ final class View
             'created_by' => self::shortActor($details->createdBy),
             'created_at' => self::time($task->createdAt()),
             'updated_at' => self::time($task->updatedAt()),
-            'links' => self::links('/tasks/'.$task->id(), ['comments', 'events']),
+            'links' => self::links('/tasks/'.$task->id(), ['comments', 'events']) + ['approvals' => self::API.'/approvals?task='.$task->id()],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function rule(Rule $rule): array
+    {
+        return [
+            'id' => $rule->id()->value,
+            'name' => $rule->name(),
+            'effect' => $rule->effect()->value,
+            'approver_role_id' => $rule->approverRoleId()?->value,
+            'own_approval' => $rule->ownApproval(),
+            'by_role_ids' => array_map(strval(...), $rule->byRoleIds()),
+            'becomes' => (object) $rule->becomes(),
+            'changed' => $rule->changed(),
+            'created_at' => self::time($rule->createdAt()),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function approval(ApprovalDetails $details): array
+    {
+        $approval = $details->approval;
+        $task = $approval->taskId()->value;
+
+        return [
+            'id' => $approval->id()->value,
+            'state' => $details->state->value,
+            'project_id' => $approval->projectId()->value,
+            'task' => ['id' => $task, 'key' => $details->taskKey, 'title' => $details->taskTitle],
+            'task_version' => $approval->taskVersion(),
+            'requested_by' => self::shortActor($details->actors[$approval->requestedBy()->value]),
+            'changes' => (object) $approval->changes(),
+            'note' => $approval->note(),
+            'waits_for' => $details->waitsFor,
+            'answers' => array_map(static fn (array $a): array => [
+                'rule_id' => $a['rule_id'],
+                'rule' => $a['rule'],
+                'actor' => self::shortActor($details->actors[$a['actor_id']]),
+                'approved' => $a['approved'],
+                'note' => $a['note'],
+                'at' => $a['at'],
+            ], $approval->answers()),
+            'created_at' => self::time($approval->createdAt()),
+            'closed_at' => null === $approval->closedAt() ? null : self::time($approval->closedAt()),
+            'links' => self::links('/approvals/'.$approval->id(), ['approve', 'reject', 'cancel']) + ['task' => self::API.'/tasks/'.$task],
         ];
     }
 
@@ -169,6 +217,7 @@ final class View
             'task_id' => $event->taskId()?->value,
             'changes' => (object) $event->changes(),
             'note' => $event->note(),
+            'approval_id' => $event->approvalId()?->value,
             'created_at' => self::time($event->createdAt()),
         ];
     }
