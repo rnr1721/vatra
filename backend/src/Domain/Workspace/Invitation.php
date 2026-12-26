@@ -121,6 +121,11 @@ class Invitation
         $this->closedAt = $now;
     }
 
+    public static function notNow(): DomainError
+    {
+        return DomainError::conflict('invitation_not_valid', 'Whoever invited you may not do this any more. Ask for a new invitation from someone who may.');
+    }
+
     public static function closed(): DomainError
     {
         return DomainError::conflict('invitation_closed', 'This invitation has been used, revoked or has expired. Ask for a new one.');

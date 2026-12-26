@@ -7,6 +7,8 @@ namespace App\Infrastructure\Http;
 use App\Application\Task\VersionConflict;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\ErrorKind;
+use Doctrine\DBAL\Exception\InvalidFieldNameException;
+use Doctrine\DBAL\Exception\TableNotFoundException;
 use Doctrine\DBAL\Exception\RetryableException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Psr\Log\LoggerInterface;
@@ -45,6 +47,9 @@ final readonly class ProblemListener
             $extra = ['current' => View::task($error->current)];
         } elseif ($error instanceof UniqueConstraintViolationException) {
             [$status, $code, $detail] = [409, 'conflict', 'Someone has just created the same thing. Read the current state and try again.'];
+        } elseif ($error instanceof TableNotFoundException || $error instanceof InvalidFieldNameException) {
+            $this->logger->critical($error->getMessage(), ['exception' => $error]);
+            [$status, $code, $detail] = [503, 'update_not_finished', 'The files of Vatra are newer than its database. Whoever runs the server has to restart it, that finishes the update.'];
         } elseif ($error instanceof RetryableException) {
             [$status, $code, $detail] = [503, 'busy', 'The database is busy. Nothing was changed, repeat the request.'];
             $headers = ['Retry-After' => '1'];

@@ -22,7 +22,7 @@ export interface Member { actor: Person; role_ids: string[] }
 export interface Colleague { actor: Person; manager: boolean }
 export interface Invited { invited_by: { name: string }; workspace: { name: string }; project: { name: string; description: string | null } | null; roles: string[] }
 export interface Token { id: string; title: string; created_at: string; current: boolean }
-export interface Invitation { id: string; project_id: string | null; note: string | null; manager: boolean; expires_at: string }
+export interface Invitation { id: string; works: boolean; project_id: string | null; note: string | null; manager: boolean; expires_at: string }
 export interface Role { id: string; name: string; permissions: string[] }
 export interface Condition { status_id?: string; status_class?: StatusClass; fields?: Record<string, string | number> }
 export interface Rule {

@@ -85,7 +85,7 @@ onUnmounted(() => clearInterval(timer))
       <h3>{{ t('openInvitations') }}</h3>
       <ul class="rows">
         <li v-for="invitation in settings.invitations" :key="invitation.id">
-          <p class="name">{{ invitation.note ?? t('withoutNote') }} <span class="hint"><template v-if="invitation.project_id">{{ t('leadsTo', { project: state.projects.find((p) => p.id === invitation.project_id)?.name ?? '…' }) }}, </template>{{ t('worksUntil', { date: day(new Date(invitation.expires_at).toLocaleDateString('sv')) }) }}</span></p>
+          <p class="name">{{ invitation.note ?? t('withoutNote') }} <span class="hint"><template v-if="invitation.project_id">{{ t('leadsTo', { project: state.projects.find((p) => p.id === invitation.project_id)?.name ?? '…' }) }}, </template>{{ invitation.works ? t('worksUntil', { date: day(new Date(invitation.expires_at).toLocaleDateString('sv')) }) : t('worksNot') }}</span></p>
           <Sure :label="t('revoke')" :question="t('revokeSure')" @yes="revoke(invitation)" />
         </li>
       </ul>
