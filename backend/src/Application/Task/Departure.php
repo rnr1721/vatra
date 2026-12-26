@@ -6,6 +6,7 @@ namespace App\Application\Task;
 
 use App\Application\Journal\Journal;
 use App\Application\Shared\Clock;
+use App\Domain\Inbox\InboxRepository;
 use App\Domain\Journal\Action;
 use App\Domain\Project\Membership;
 use App\Domain\Project\Permission;
@@ -21,6 +22,7 @@ final readonly class Departure
     public function __construct(
         private ProjectRepository $projects,
         private TaskRepository $tasks,
+        private InboxRepository $inbox,
         private Journal $journal,
         private Clock $clock,
     ) {
@@ -39,6 +41,7 @@ final readonly class Departure
             $this->journal->record($project, $by, Action::TaskChanged, $permission, $task->id(), $changes, $task->id());
         }
         $this->projects->removeMember($member);
+        $this->inbox->forget($actor, $project->id());
         $changes = Journal::diff(['roles' => $team->roleNames($member)], []);
         $this->journal->record($project, $by, Action::MemberRemoved, $permission, $actor, $changes);
     }

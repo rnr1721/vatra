@@ -21,6 +21,16 @@ final readonly class DoctrineEventRepository implements EventRepository
         $this->em->persist($event);
     }
 
+    public function findMany(array $ids): array
+    {
+        $events = [];
+        foreach ($this->em->getRepository(Event::class)->findBy(['id' => $ids]) as $event) {
+            $events[$event->id()->value] = $event;
+        }
+
+        return $events;
+    }
+
     public function ofProject(Uuid $project, int $after, int $limit): array
     {
         return $this->read('projectId', $project, $after, $limit);

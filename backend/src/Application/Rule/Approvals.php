@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Application\Rule;
 
+use App\Application\Inbox\Audience;
 use App\Application\Journal\Journal;
 use App\Application\Shared\Clock;
 use App\Application\Shared\Transaction;
 use App\Application\Task\TaskEditor;
 use App\Domain\Actor\ActorRepository;
+use App\Domain\Inbox\InboxRepository;
+use App\Domain\Inbox\Reason;
 use App\Domain\Journal\Action;
 use App\Domain\Project\Permission;
 use App\Domain\Project\ProjectRepository;
@@ -34,6 +37,8 @@ final readonly class Approvals
         private ProjectRepository $projects,
         private ActorRepository $actors,
         private TaskEditor $editor,
+        private InboxRepository $inbox,
+        private Audience $audience,
         private Journal $journal,
         private Transaction $transaction,
         private Clock $clock,
@@ -58,7 +63,8 @@ final readonly class Approvals
         $now = $this->clock->now();
         $approval = new Approval(Uuid::generate($now), $task->projectId(), $task->id(), $task->version(), $by, $change, $changes, $note, $now);
         $this->rules->addApproval($approval);
-        $this->record($approval, $by, Action::ApprovalRequested, Permission::ChangeTasks, $changes, $note);
+        $team = $this->projects->team($task->projectId());
+        $this->record($approval, $by, Action::ApprovalRequested, Permission::ChangeTasks, $changes, $note, $this->audience->approvers($team, $this->waiting($approval, $team)));
 
         return $this->details([$approval])[0];
     }
@@ -124,9 +130,11 @@ final readonly class Approvals
             $answers = $this->mine($approval, $team, $by);
             $now = $this->clock->now();
             $approval->answer($answers, $by, true, $note, $now);
-            $this->record($approval, $by, Action::ApprovalApproved, Journal::APPROVER, self::named($answers), $note);
+            $this->record($approval, $by, Action::ApprovalApproved, Journal::APPROVER, self::named($answers), $note, [$requester->value => Reason::ApprovalAnswered]);
+            $this->inbox->settle($id, Reason::ApprovalNeeded, $by);
             if ([] === $this->waiting($approval, $team)) {
                 $approval->close(ApprovalState::Approved, $now);
+                $this->inbox->settle($id, Reason::ApprovalNeeded);
                 $this->editor->apply($task, $edit, $requester, $approval->note(), $approval->id());
             }
 
@@ -144,7 +152,8 @@ final readonly class Approvals
             $answers = $this->mine($approval, $team, $by);
             $approval->answer($answers, $by, false, $note, $this->clock->now());
             $approval->close(ApprovalState::Rejected, $this->clock->now());
-            $this->record($approval, $by, Action::ApprovalRejected, Journal::APPROVER, self::named($answers), $note);
+            $this->record($approval, $by, Action::ApprovalRejected, Journal::APPROVER, self::named($answers), $note, null === $team->find($approval->requestedBy()) ? [] : [$approval->requestedBy()->value => Reason::ApprovalAnswered]);
+            $this->inbox->settle($id, Reason::ApprovalNeeded);
 
             return $this->details([$approval])[0];
         });
@@ -161,6 +170,7 @@ final readonly class Approvals
             }
             $approval->close(ApprovalState::Cancelled, $this->clock->now());
             $this->record($approval, $by, Action::ApprovalCancelled, null, [], null);
+            $this->inbox->settle($id, Reason::ApprovalNeeded);
 
             return $this->details([$approval])[0];
         });
@@ -242,11 +252,14 @@ final readonly class Approvals
         return Journal::diff([], ['rules' => array_map(static fn (Rule $r): string => $r->name(), $rules)]);
     }
 
-    /** @param array<string, array{from: mixed, to: mixed}> $changes */
-    private function record(Approval $approval, Uuid $by, Action $action, Permission|string|null $permission, array $changes, ?string $note): void
+    /**
+     * @param array<string, array{from: mixed, to: mixed}> $changes
+     * @param array<string, Reason>                        $tell
+     */
+    private function record(Approval $approval, Uuid $by, Action $action, Permission|string|null $permission, array $changes, ?string $note, array $tell = []): void
     {
         $project = $this->projects->find($approval->projectId()) ?? throw DomainError::notFound('Project');
-        $this->journal->record($project, $by, $action, $permission, $approval->id(), $changes, $approval->taskId(), $note, $approval->id());
+        $this->journal->record($project, $by, $action, $permission, $approval->id(), $changes, $approval->taskId(), $note, $approval->id(), $tell);
     }
 
     /**

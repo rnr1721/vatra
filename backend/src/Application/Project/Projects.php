@@ -8,6 +8,7 @@ use App\Application\Journal\Journal;
 use App\Application\Shared\Clock;
 use App\Application\Shared\Transaction;
 use App\Application\Task\Departure;
+use App\Domain\Inbox\Reason;
 use App\Domain\Journal\Action;
 use App\Domain\Project\Membership;
 use App\Domain\Project\Permission;
@@ -177,7 +178,7 @@ final readonly class Projects
                 $this->projects->addMember($member);
             }
             $action = null === $current ? Action::MemberAdded : Action::MemberChanged;
-            $this->recordChange($this->project($id), $by, $action, Permission::ManageMembers, $target, $before, ['roles' => $team->roleNames($member)]);
+            $this->recordChange($this->project($id), $by, $action, Permission::ManageMembers, $target, $before, ['roles' => $team->roleNames($member)], [$target->value => Reason::Membership]);
 
             return $member;
         });
@@ -226,12 +227,13 @@ final readonly class Projects
     /**
      * @param array<string, mixed> $before
      * @param array<string, mixed> $after
+     * @param array<string, Reason> $tell
      */
-    private function recordChange(Project $project, Uuid $by, Action $action, Permission $permission, Uuid $subject, array $before, array $after): void
+    private function recordChange(Project $project, Uuid $by, Action $action, Permission $permission, Uuid $subject, array $before, array $after, array $tell = []): void
     {
         $changes = Journal::diff($before, $after);
         if ([] !== $changes) {
-            $this->journal->record($project, $by, $action, $permission, $subject, $changes);
+            $this->journal->record($project, $by, $action, $permission, $subject, $changes, tell: $tell);
         }
     }
 

@@ -92,6 +92,9 @@ interface TaskRepository
 
     public function findComment(Uuid $id): ?Comment;
 
+    /** @return list<Uuid> everyone who has written at least one comment */
+    public function commentersOf(Uuid $task): array;
+
     /** @return list<Comment> newest first */
     public function lastComments(Uuid $task, int $limit): array;
 

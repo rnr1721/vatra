@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Http;
 
 use App\Application\Decision\DecisionDetails;
+use App\Application\Inbox\InboxItem;
 use App\Application\Rule\ApprovalDetails;
 use App\Application\Task\TaskContext;
 use App\Application\Task\TaskDetails;
@@ -174,6 +175,18 @@ final class View
                 'decisions' => self::API.'/decisions?task='.$task->id(),
                 'approvals' => self::API.'/approvals?task='.$task->id(),
             ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function inboxItem(InboxItem $item): array
+    {
+        return [
+            'id' => $item->notice->id()->value,
+            'reason' => $item->notice->reason()->value,
+            'project' => ['id' => $item->notice->projectId()->value, 'key' => $item->projectKey],
+            'task' => $item->task,
+            'event' => self::event($item->event, $item->actor),
         ];
     }
 

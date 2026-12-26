@@ -12,6 +12,7 @@ use App\Domain\Project\ProjectRepository;
 use App\Domain\Project\ProjectTeam;
 use App\Domain\Project\Role;
 use App\Domain\Shared\Uuid;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
 
@@ -59,6 +60,17 @@ final readonly class DoctrineProjectRepository implements ProjectRepository
         }
 
         return $keys;
+    }
+
+    public function membersAmong(Uuid $project, array $actors): array
+    {
+        $rows = $this->em->createQueryBuilder()->select('m.actorId')->from(Membership::class, 'm')
+            ->where('m.projectId = :project AND m.actorId IN (:actors)')
+            ->setParameter('project', $project, UuidType::NAME)
+            ->setParameter('actors', array_map(strval(...), $actors), ArrayParameterType::STRING)
+            ->getQuery()->getResult();
+
+        return array_map(static fn (array $row): string => $row['actorId']->value, $rows);
     }
 
     public function keyExists(Uuid $workspace, string $key): bool

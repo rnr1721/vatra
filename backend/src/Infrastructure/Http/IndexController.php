@@ -31,7 +31,7 @@ final readonly class IndexController
         return new ApiResponse([
             'name' => 'Vatra',
             'authorization' => 'Authorization: Bearer <token>',
-            'start_with' => ['/api/v1/me', '/api/v1/projects', '/api/v1/tasks?assignee=me', '/api/v1/approvals?waiting_for=me', '/api/v1/decisions?waiting_for=me'],
+            'start_with' => ['/api/v1/me', '/api/v1/inbox', '/api/v1/projects', '/api/v1/tasks?assignee=me', '/api/v1/approvals?waiting_for=me', '/api/v1/decisions?waiting_for=me'],
             'paths' => $paths,
         ]);
     }
