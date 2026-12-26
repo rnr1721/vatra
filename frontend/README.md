@@ -30,6 +30,7 @@ node frontend/tests/board.mjs access.json
 
 - `src/api.ts` the only door to Vatra
 - `src/store.ts` what is on the screen and how it follows the journal
+- `src/markdown.ts` turns a text into a tree, `src/Rich.ts` shows it. Neither ever makes HTML. Check it alone with `node tests/markdown.mjs`
 - `src/i18n.ts` texts; a missing translation does not pass the type check
 - `src/styles.css` colours and layout. The flame colour means "someone waits for you" and nothing else.
 

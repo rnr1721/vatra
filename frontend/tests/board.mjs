@@ -245,6 +245,12 @@ await panel.getByRole('checkbox', { name: 'Owner' }).check()
 await panel.getByRole('button', { name: 'Send' }).click()
 await owner.locator('.news').getByText('Ada mentioned you').waitFor()
 await ada.unroute('**/context')
+// Markdown, as agents write it, and nothing that could become a page
+await api(adaToken, 'POST', '/tasks/' + (await api(adaToken, 'GET', `/projects/${project}/tasks?number=1`)).items[0].id + '/comments', { body: '## Report\n\n1. **Paid** `4242`\n2. Refused\n\n- [x] tests\n\n| Card | Result |\n|---|---|\n| Visa | ok |\n\n```\n<img src=x onerror=alert(1)>\n**not bold**\n```' })
+const report = panel.locator('.body').last()
+await report.getByRole('heading', { name: 'Report' }).waitFor()
+assert.deepEqual([await report.locator('strong').allInnerTexts(), await report.locator('td').allInnerTexts(), await report.locator('ol > li').count(), await report.getByRole('checkbox').isChecked(), await report.locator('img').count()], [['Paid'], ['Visa', 'ok'], 2, true, 0])
+assert.match(await report.locator('pre').innerText(), /<img src=x onerror=alert\(1\)>\n\*\*not bold\*\*/)
 // Links work, and only links
 await panel.getByPlaceholder('Write a comment').fill('See https://example.com/a?b=1, BIKE-2 and NOPE-1, not javascript:alert(1)')
 await panel.getByRole('button', { name: 'Send' }).click()
