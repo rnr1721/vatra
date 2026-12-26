@@ -34,3 +34,5 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 28 | An idempotency key is saved in one transaction with the change, and secrets are never saved with it | After a lost connection a repeat must be safe, and a token must not appear in the database |
 | 29 | Tasks are never deleted, a deleted status hands its tasks over to another one | History refers to them |
 | 30 | A member who leaves loses unfinished tasks and keeps finished ones | No work waits for someone who cannot open it, and finished work keeps its author |
+| 31 | The API lists its own paths, and objects carry links | Someone who comes with only an address and a token must not guess |
+| 32 | Lost access is restored from the server's console, not through the API | Whoever can run the console already has the database, so this opens nothing new |

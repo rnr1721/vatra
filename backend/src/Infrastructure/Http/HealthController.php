@@ -13,7 +13,7 @@ final readonly class HealthController
     {
     }
 
-    #[Route('/api/v1/health', methods: ['GET'], defaults: ['_public' => true])]
+    #[Route('/api/v1/health', methods: ['GET'], defaults: ['_public' => true], options: [IndexController::SUMMARY => 'State of the server. No token needed.'])]
     public function __invoke(): ApiResponse
     {
         try {

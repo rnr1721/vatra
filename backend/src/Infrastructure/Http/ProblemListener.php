@@ -50,7 +50,8 @@ final readonly class ProblemListener
             $headers = ['Retry-After' => '1'];
         } elseif ($error instanceof NotFoundHttpException && $error->getPrevious() instanceof ResourceNotFoundException) {
             // Not the same as "not_found": here the address itself is wrong, whoever asks.
-            [$status, $code, $detail] = [404, 'unknown_path', \sprintf('This API has no path %s.', $event->getRequest()->getPathInfo())];
+            [$status, $code, $detail] = [404, 'unknown_path', \sprintf('This API has no path %s. All paths are listed in the index.', $event->getRequest()->getPathInfo())];
+            $extra = ['index' => View::API];
         } elseif ($error instanceof HttpExceptionInterface) {
             $status = $error->getStatusCode();
             $headers = $error->getHeaders();
