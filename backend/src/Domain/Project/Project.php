@@ -10,6 +10,9 @@ use App\Domain\Shared\Uuid;
 
 class Project
 {
+    /** Leaves room for ordinary tasks after it. */
+    private const int MAX_TASK_NUMBER = 1_000_000;
+
     private string $key;
     private string $name;
     private ?string $description;
@@ -77,10 +80,24 @@ class Project
         return $this->lastEventNumber;
     }
 
-    /** Call only while the project is locked, otherwise two tasks could get one number. */
-    public function nextTaskNumber(): int
+    /**
+     * Call only while the project is locked, otherwise two tasks could get one number.
+     *
+     * @param int|null $wanted only forward: whoever moves in from elsewhere keeps the numbers people know
+     */
+    public function nextTaskNumber(?int $wanted = null): int
     {
-        return ++$this->lastTaskNumber;
+        if (null === $wanted) {
+            return ++$this->lastTaskNumber;
+        }
+        if ($wanted < 1 || $wanted > self::MAX_TASK_NUMBER) {
+            throw new DomainError('invalid_number', \sprintf('The number must be from 1 to %d.', self::MAX_TASK_NUMBER));
+        }
+        if ($wanted <= $this->lastTaskNumber) {
+            throw DomainError::conflict('number_taken', \sprintf('Numbers up to %d are taken or were skipped. Without "number" the task gets the next one.', $this->lastTaskNumber));
+        }
+
+        return $this->lastTaskNumber = $wanted;
     }
 
     /** Call only while the project is locked. */

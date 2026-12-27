@@ -59,6 +59,8 @@ And if you would rather say it than click it, there is an [assistant](modules/as
 
 Your code lives on GitHub or Bitbucket? With [one more module](modules/repositories) a pull request that names `WEB-12` shows up in the task and can move it when it is merged.
 
+Your tasks live in Jira? [Move them](modules/importer) with their keys, comments and people. It looks first and tells you what will stay behind.
+
 ## Run it for a team
 
 [PostgreSQL and Docker, HTTPS, backups, updates, access](docs/server.md). On every change CI builds this setup, restarts it and restores it from a backup.

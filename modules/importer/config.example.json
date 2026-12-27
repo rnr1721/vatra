@@ -1,0 +1,14 @@
+{
+  "vatra": "http://127.0.0.1:8000",
+  "language": "en",
+  "source": {
+    "provider": "jira",
+    "site": "https://company.atlassian.net",
+    "email": "you@example.com",
+    "token": "ATATT…",
+    "project": "SHOP"
+  },
+  "people": {
+    "Name in Jira": "Name in Vatra"
+  }
+}
