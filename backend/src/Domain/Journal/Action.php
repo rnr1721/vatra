@@ -39,4 +39,6 @@ enum Action: string
     case TaskChanged = 'task.changed';
     case CommentCreated = 'comment.created';
     case CommentChanged = 'comment.changed';
+    case AttachmentAdded = 'attachment.added';
+    case AttachmentRemoved = 'attachment.removed';
 }

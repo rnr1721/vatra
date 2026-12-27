@@ -35,15 +35,15 @@ final class Http
 {
     /**
      * @param list<string>              $headers
-     * @param array<string, mixed>|null $body
+     * @param array<string, mixed>|string|null $body a string is sent as it is
      */
-    public static function send(string $method, string $url, array $headers, ?array $body = null): Answer
+    public static function send(string $method, string $url, array $headers, array|string|null $body = null): Answer
     {
         $stream = @fopen($url, 'r', false, stream_context_create(['http' => [
             'method' => $method,
-            'header' => [...$headers, 'Content-Type: application/json', 'User-Agent: Vatra-Importer'],
-            'content' => null === $body ? '' : json_encode((object) $body, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES),
-            'timeout' => 30,
+            'header' => [...$headers, ...(\is_string($body) ? [] : ['Content-Type: application/json']), 'User-Agent: Vatra-Importer'],
+            'content' => \is_string($body) ? $body : (null === $body ? '' : json_encode((object) $body, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES)),
+            'timeout' => \is_string($body) ? 300 : 30,
             'ignore_errors' => true,
             'follow_location' => 0, // A redirect could carry a token to another place.
         ]]));
@@ -70,6 +70,28 @@ final class Http
         $detail = $data['detail'] ?? $data['errorMessages'][0] ?? $data['message'] ?? null;
 
         throw new Refusal($status, \is_string($detail) ? $detail : 'answered '.$status, self::wait($found), \is_string($data['code'] ?? null) ? $data['code'] : '');
+    }
+
+    /**
+     * Writes an answer that may be large into a stream.
+     *
+     * @param list<string> $headers
+     * @param resource     $into
+     */
+    public static function download(string $url, array $headers, $into): void
+    {
+        $stream = @fopen($url, 'r', false, stream_context_create(['http' => ['header' => [...$headers, 'User-Agent: Vatra-Importer'], 'timeout' => 60, 'ignore_errors' => true, 'follow_location' => 0]]));
+        if (false === $stream) {
+            throw new Refusal(0, 'does not answer');
+        }
+        $status = (int) (explode(' ', stream_get_meta_data($stream)['wrapper_data'][0] ?? '')[1] ?? 0);
+        if (200 !== $status) {
+            throw new Refusal($status, 'answered '.$status);
+        }
+        stream_copy_to_stream($stream, $into);
+        if (stream_get_meta_data($stream)['timed_out']) {
+            throw new Refusal(0, 'did not finish the answer');
+        }
     }
 
     /** @param array<string, string> $headers */

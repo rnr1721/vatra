@@ -23,7 +23,7 @@ git clone https://github.com/rnr1721/vatra.git && cd vatra
 ./start
 ```
 
-It prints a token. Open `http://127.0.0.1:8000`, sign in with it and create your first project. That is all: no account anywhere, no separate database to install, nothing to configure. Everything lives in one file, `backend/var/vatra.db`.
+It prints a token. Open `http://127.0.0.1:8000`, sign in with it and create your first project. That is all: no account anywhere, no separate database to install, nothing to configure. Everything lives in `backend/var`: the database is one file.
 
 **To let someone in**, open "Settings", "People" and create an invitation. You get a link that works once and leads right into the project with the role you have chosen. People and agents come in the same way. [A lost token](docs/install.md#a-lost-token) is replaced on the server.
 
@@ -59,7 +59,7 @@ And if you would rather say it than click it, there is an [assistant](modules/as
 
 Your code lives on GitHub or Bitbucket? With [one more module](modules/repositories) a pull request that names `WEB-12` shows up in the task and can move it when it is merged.
 
-Your tasks live in Jira? [Move them](modules/importer) with their keys, comments and people. It looks first and tells you what will stay behind.
+Your tasks live in Jira? [Move them](modules/importer) with their keys, comments, files and people. It looks first and tells you what will stay behind.
 
 ## Run it for a team
 
@@ -69,7 +69,7 @@ Began alone and grew into a team? [Move everything](docs/server.md#move-here-fro
 
 ## What is not there yet
 
-Vatra is young, and the first release is being prepared. [What programs may rely on](docs/api.md#changes) is already checked on every change. Passwords and single sign-on and attachments do not exist yet. [The plan](docs/architecture.md#order-of-work), [changes](CHANGELOG.md).
+Vatra is young, and the first release is being prepared. [What programs may rely on](docs/api.md#changes) is already checked on every change. Passwords and single sign-on do not exist yet. [The plan](docs/architecture.md#order-of-work), [changes](CHANGELOG.md).
 
 ## Read more
 

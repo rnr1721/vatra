@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Http;
 
+use App\Application\Task\Attachments;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\RouterInterface;
 
@@ -13,7 +14,7 @@ final readonly class IndexController
     /** Route option with one sentence about what the path does. */
     public const string SUMMARY = 'summary';
 
-    public function __construct(private RouterInterface $router)
+    public function __construct(private RouterInterface $router, private Attachments $attachments)
     {
     }
 
@@ -32,6 +33,7 @@ final readonly class IndexController
             'name' => 'Vatra',
             'authorization' => 'Authorization: Bearer <token>',
             'start_with' => ['/api/v1/me', '/api/v1/inbox', '/api/v1/projects', '/api/v1/tasks?assignee=me', '/api/v1/approvals?waiting_for=me', '/api/v1/decisions?waiting_for=me'],
+            'limits' => ['file_bytes' => $this->attachments->maxBytes()],
             'paths' => $paths,
         ]);
     }

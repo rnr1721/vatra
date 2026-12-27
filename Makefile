@@ -124,11 +124,11 @@ export: install ## Write everything into vatra.jsonl, to move to another server
 
 reset: ## Delete the local database and start from zero (asks first; yes=1 skips the question)
 	@if [ "$(yes)" != "1" ]; then \
-		read -r -p "This deletes the local database backend/var/vatra.db. Continue? [y/N] " answer; \
+		read -r -p "This deletes the local database backend/var/vatra.db and the files of tasks. Continue? [y/N] " answer; \
 		[[ "$$answer" == [yY] ]] || { echo "Nothing was deleted."; exit 1; }; \
 	fi
 	@$(MAKE) clean
-	@rm -rf backend/var/vatra.db* backend/var/cli backend/var/cli.version
+	@rm -rf backend/var/vatra.db* backend/var/files backend/var/cli backend/var/cli.version
 	@echo "Clean. Run: make start"
 
 help: ## Show this help

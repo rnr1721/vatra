@@ -57,7 +57,7 @@ final class Jira implements Source
 
     public function never(): array
     {
-        return ['the history of changes', 'files (links to them are kept, and open while Jira works)', 'watchers and votes'];
+        return ['the history of changes', 'watchers and votes'];
     }
 
     public function issues(): iterable
@@ -75,15 +75,7 @@ final class Jira implements Source
 
     public function remarks(Issue $issue): array
     {
-        [$comments, $files] = $issue->origin;
-        // A search gives only the first twenty.
-        if ($issue->remarks > \count($comments)) {
-            $comments = [];
-            do {
-                $page = $this->read("/issue/$issue->key/comment?orderBy=created&maxResults=100&startAt=".\count($comments));
-                array_push($comments, ...$page['comments']);
-            } while ([] !== $page['comments'] && \count($comments) < $page['total']);
-        }
+        $comments = $this->allComments($issue->key, $issue->origin, $issue->remarks);
         $remarks = [];
         foreach ($comments as $comment) {
             if ($this->isClosed($comment)) {
@@ -93,12 +85,38 @@ final class Jira implements Source
                 (string) $comment['id'],
                 $comment['author']['displayName'] ?? '?',
                 self::time($comment['created']),
-                (new Adf($files))->markdown($comment['body'] ?? null),
+                (new Adf())->markdown($comment['body'] ?? null),
                 "$issue->url?focusedCommentId={$comment['id']}",
             );
         }
 
         return $remarks;
+    }
+
+    /**
+     * A search gives only the first twenty.
+     *
+     * @param list<array<string, mixed>> $comments
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function allComments(string $key, array $comments, int $total): array
+    {
+        if ($total > \count($comments)) {
+            $comments = [];
+            do {
+                $page = $this->read("/issue/$key/comment?orderBy=created&maxResults=100&startAt=".\count($comments));
+                array_push($comments, ...$page['comments']);
+            } while ([] !== $page['comments'] && \count($comments) < $page['total']);
+        }
+
+        return $comments;
+    }
+
+    public function download(File $file, $into): void
+    {
+        // Without this Jira sends to another address, and a token must not travel there.
+        Http::download($this->site."/rest/api/3/attachment/content/$file->id?redirect=false", [$this->authorization()], $into);
     }
 
     public function idsIn(string $comment): array
@@ -129,11 +147,14 @@ final class Jira implements Source
         $fields = $item['fields'];
         $key = $item['key'];
         $left = [];
-        $files = [];
-        foreach ($fields['attachment'] ?? [] as $file) {
-            $files[$file['filename']] = strtr($file['content'], [' ' => '%20', '(' => '%28', ')' => '%29']);
-        }
-        $adf = new Adf($files);
+        $files = array_map(static fn (array $f): File => new File(
+            (string) $f['id'],
+            $f['filename'],
+            (int) $f['size'],
+            1 === preg_match('#^[\w.+-]+/[\w.+-]+$#D', $f['mimeType'] ?? '') ? $f['mimeType'] : 'application/octet-stream',
+            strtr($f['content'], [' ' => '%20', '(' => '%28', ')' => '%29']),
+        ), $fields['attachment'] ?? []);
+        $adf = new Adf();
         $text = $adf->markdown($fields['description'] ?? null);
         $environment = $adf->markdown($fields['environment'] ?? null);
         foreach ($adf->unknown() as $kind) {
@@ -158,7 +179,6 @@ final class Jira implements Source
 
                 return Adf::escape($link['type'][$isOutward ? 'outward' : 'inward'] ?? '').' '.($link[$isOutward ? 'outwardIssue' : 'inwardIssue']['key'] ?? '?');
             }, $fields['issuelinks'] ?? [])),
-            'files' => implode(', ', array_map(static fn (string $name, string $address): string => '['.Adf::escape(strtr($name, '[]', '()'))."]($address)", array_keys($files), $files)),
         ];
         $custom = $this->custom();
         foreach ($fields as $id => $value) {
@@ -180,6 +200,23 @@ final class Jira implements Source
             }
         }
         $comments = $fields['comment']['comments'] ?? [];
+        // If a search does not speak of comments at all, they must not get lost in silence.
+        $total = (int) ($fields['comment']['total'] ?? $this->read("/issue/$key/comment?maxResults=1")['total']);
+        if ([] !== $files) {
+            // Files of closed comments lie among all the others, and only the comments know which ones they are.
+            $comments = $this->allComments($key, $comments, $total);
+            $closed = [];
+            foreach (array_filter($comments, $this->isClosed(...)) as $comment) {
+                array_walk_recursive($comment['body'], static function (mixed $value, string|int $name) use (&$closed): void {
+                    'alt' === $name && $closed[] = $value;
+                });
+            }
+            $open = array_values(array_filter($files, static fn (File $f): bool => !\in_array($f->name, $closed, true)));
+            if (\count($open) < \count($files)) {
+                $left[] = 'files of comments that only some may see';
+                $files = $open;
+            }
+        }
         foreach (array_filter($comments, $this->isClosed(...)) as $_) {
             $left[] = 'comments that only some may see';
         }
@@ -195,12 +232,12 @@ final class Jira implements Source
             $fields['parent']['key'] ?? null,
             $fields['assignee']['displayName'] ?? null,
             array_filter($facts, static fn (string $f): bool => '' !== $f),
-            // If a search does not speak of comments at all, they must not get lost in silence.
-            (int) ($fields['comment']['total'] ?? $this->read("/issue/$key/comment?maxResults=1")['total']),
+            $files,
+            $total,
             $left,
             "$this->site/browse/$key",
             null !== ($fields['security'] ?? null) && !$this->isEverythingWanted(),
-            [$comments, $files],
+            $comments,
         );
     }
 
@@ -241,8 +278,11 @@ final class Jira implements Source
     /** @return array<mixed> */
     private function read(string $path): array
     {
-        $token = $this->config['token'] ?? getenv('JIRA_TOKEN');
+        return patiently('Jira', fn (): Answer => Http::send('GET', $this->site.'/rest/api/3'.$path, ['Accept: application/json', $this->authorization()]))->data;
+    }
 
-        return patiently('Jira', fn (): Answer => Http::send('GET', $this->site.'/rest/api/3'.$path, ['Accept: application/json', 'Authorization: Basic '.base64_encode($this->config['email'].':'.$token)]))->data;
+    private function authorization(): string
+    {
+        return 'Authorization: Basic '.base64_encode($this->config['email'].':'.($this->config['token'] ?? getenv('JIRA_TOKEN')));
     }
 }

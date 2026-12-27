@@ -89,3 +89,7 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 83 | A task can be created with a number of one's own, only greater than all before, by whoever manages the project | Branches, commits and people know the old keys. Going only forward keeps numbers unique without a search |
 | 84 | What only some may see in the old tracker does not come unless asked for | Here everyone in a project reads everything, and nobody would notice until it is too late |
 | 85 | What others rely on is a list in the repository, and a test compares it with what there is | A promise nobody checks is broken by accident. Only what is missing fails, so adding stays easy |
+| 86 | Files lie on the disk, each under its own id, behind an interface with three methods | A database full of films is slow to copy. Without sharing equal files, removing one never touches another. S3 is one more class when someone needs it |
+| 87 | A file is the body of a request, without a form | The shortest for a program, and it never has to be in memory whole |
+| 88 | A file can only be read with a token and only be saved | Someone's HTML or SVG opened from our address could act in the name of whoever opens it |
+| 89 | `app:export` carries the files too | It promises everything, and a move that loses contracts is not a move |

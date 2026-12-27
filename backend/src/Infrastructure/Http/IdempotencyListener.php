@@ -8,6 +8,7 @@ use App\Domain\Actor\Actor;
 use App\Domain\Shared\DomainError;
 use App\Infrastructure\Persistence\IdempotencyKeys;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ControllerArgumentsEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -24,6 +25,8 @@ final readonly class IdempotencyListener
 
     /** Route default with the name of a field that is shown only once and must never be stored. */
     public const string SECRET = '_secret';
+    /** Route default: the body is a file and may be large. */
+    public const string FILE = '_file';
 
     public function __construct(private IdempotencyKeys $keys)
     {
@@ -42,7 +45,7 @@ final readonly class IdempotencyListener
         }
 
         $controller = $event->getController();
-        $hash = hash('sha256', $request->getMethod()."\n".$request->getRequestUri()."\n".$request->getContent());
+        $hash = hash('sha256', $request->getMethod()."\n".$request->getRequestUri()."\n".($request->attributes->get(self::FILE) ? self::digest($request) : $request->getContent()));
         $secret = $request->attributes->get(self::SECRET);
         $event->setController(fn (mixed ...$arguments): Response => $this->keys->once(
             $actor->id(),
@@ -51,6 +54,15 @@ final readonly class IdempotencyListener
             static fn (): Response => $controller(...$arguments),
             static fn (Response $response): ?string => self::storable($response, $secret),
         ));
+    }
+
+    /** A file is read piece by piece and never held in memory whole. */
+    private static function digest(Request $request): string
+    {
+        $hash = hash_init('sha256');
+        hash_update_stream($hash, $request->getContent(true));
+
+        return hash_final($hash);
     }
 
     private static function storable(Response $response, ?string $secret): ?string

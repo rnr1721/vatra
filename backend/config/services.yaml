@@ -20,6 +20,7 @@ services:
     App\Domain\Workspace\InvitationRepository: '@App\Infrastructure\Persistence\DoctrineInvitationRepository'
     App\Domain\Project\ProjectRepository: '@App\Infrastructure\Persistence\DoctrineProjectRepository'
     App\Domain\Task\TaskRepository: '@App\Infrastructure\Persistence\DoctrineTaskRepository'
+    App\Domain\Task\AttachmentRepository: '@App\Infrastructure\Persistence\DoctrineAttachmentRepository'
     App\Domain\Rule\RuleRepository: '@App\Infrastructure\Persistence\DoctrineRuleRepository'
     App\Domain\Decision\DecisionRepository: '@App\Infrastructure\Persistence\DoctrineDecisionRepository'
     App\Domain\Inbox\InboxRepository: '@App\Infrastructure\Persistence\DoctrineInboxRepository'
@@ -32,4 +33,8 @@ services:
     App\Application\Task\Pace:
         arguments:
             $perHour: '%env(int:TASK_LIMIT)%'
+    App\Application\Task\Attachments:
+        arguments:
+            $maxMegabytes: '%env(int:FILE_LIMIT_MB)%'
+    App\Application\Shared\FileStorage: '@App\Infrastructure\Files\LocalFiles'
     App\Application\Shared\Clock: '@App\Infrastructure\Time\SystemClock'

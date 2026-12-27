@@ -58,9 +58,11 @@ $issue = static fn (int $number, string $title, array $fields = [], ?string $key
     'summary' => $title, 'description' => null, 'issuetype' => ['name' => 'Story'], 'priority' => ['name' => 'Medium'], 'status' => ['name' => 'To Do', 'statusCategory' => ['key' => 'new']],
     'labels' => [], 'reporter' => ['displayName' => 'Bob_Old'], 'assignee' => null, 'created' => '2024-05-01T10:00:00.000+0300', 'comment' => ['comments' => []], 'worklog' => ['total' => 0, 'worklogs' => []], 'customfield_1' => '0|i0001:', 'customfield_9' => null,
 ]];
+$picture = random_bytes(300000);
+$file = static fn (int $id, string $name, int $size): array => ['id' => (string) $id, 'filename' => $name, 'size' => $size, 'mimeType' => 'image/png', 'content' => "https://jira.example.com/a/$name"];
 $review = ['name' => 'In Review', 'statusCategory' => ['key' => 'indeterminate']];
 $closed = ['name' => 'Done', 'statusCategory' => ['key' => 'done']];
-$world = ['project' => $K, 'fields' => [
+$world = ['project' => $K, 'files' => [1 => base64_encode($picture), 5 => base64_encode($picture)], 'fields' => [
     ['id' => 'summary', 'name' => 'Summary'],
     ['id' => 'customfield_1', 'name' => 'Rank', 'schema' => ['custom' => 'com.pyxis.greenhopper.jira:gh-lexo-rank']],
     ['id' => 'customfield_2', 'name' => 'Sprint', 'schema' => ['custom' => 'com.pyxis.greenhopper.jira:gh-sprint']],
@@ -71,8 +73,8 @@ $world = ['project' => $K, 'fields' => [
         'description' => $text('Pay by *card*, see https://example.com/a_b_c and snake_case', '# not a heading'), 'status' => $review, 'priority' => ['name' => 'Highest'], 'labels' => ['backend', 'PayPal'], 'assignee' => ['displayName' => 'Rita Lee'],
         'duedate' => '2027-01-31', 'timeoriginalestimate' => 5400, 'parent' => ['key' => "$K-9"], 'customfield_2' => [['name' => 'Sprint 1'], ['name' => 'Sprint 2']], 'customfield_3' => 5.0, 'customfield_4' => ['value' => 'Red'],
         'components' => [['name' => 'Checkout']], 'timespent' => 60, 'issuelinks' => [['type' => ['outward' => 'blocks', 'inward' => 'is blocked by'], 'outwardIssue' => ['key' => "$K-5"]]],
-        'attachment' => [['filename' => 'plan (1).png', 'content' => 'https://jira.example.com/a/plan (1).png']],
-        'comment' => ['comments' => [$said(1, 'Rita Lee', 'Started'), $said(2, 'Bob_Old', 'Only for admins', ['visibility' => ['type' => 'role', 'value' => 'Administrators']]), $said(3, 'Bob_Old', 'Good')]],
+        'attachment' => [$file(1, 'plan (1).png', strlen($picture)), $file(2, 'film.mp4', 60 * 1024 * 1024), $file(3, 'gone.txt', 5), $file(4, 'salaries.xls', 9), $file(5, 'plan (1).png', strlen($picture))],
+        'comment' => ['comments' => [$said(1, 'Rita Lee', 'Started'), $said(2, 'Bob_Old', 'Only for admins', ['visibility' => ['type' => 'role', 'value' => 'Administrators'], 'body' => ['type' => 'doc', 'content' => [['type' => 'mediaSingle', 'content' => [['type' => 'media', 'attrs' => ['alt' => 'salaries.xls']]]]]]]), $said(3, 'Bob_Old', 'Good')]],
     ]),
     $issue(3, 'Old bug', ['status' => $closed, 'issuetype' => ['name' => 'Bug'], 'assignee' => ['displayName' => 'Rita Lee'], 'resolution' => ['name' => "Won't Do"], 'parent' => ['key' => "$K-2"]]),
     $issue(5, 'Talk', ['assignee' => ['displayName' => 'Bob_Old'], 'comment' => ['comments' => array_map(static fn (int $i): array => $said(100 + $i, 'Bob_Old', "Word $i"), range(1, 95))]]),
@@ -101,9 +103,9 @@ $me = array_values(array_filter($api('GET', $P.'/members')['items'], static fn (
 $api('PUT', "$P/members/$me", ['role_ids' => [$roles['Owner']]]);
 $report = $run();
 foreach ([
-    'Tasks: 4, of them already here: 0. Comments: 98.', 'Numbers stay as they are.', 'Status "In Review" (1): will be added as "In progress"', 'Status "To Do" (2): is here', 'Status "Done" (1): is here',
+    'Tasks: 4, of them already here: 0. Comments: 98. Files: 4, 60.6 MB.', '- files larger than 50 MB (links to them are kept): '.$K.'-2 film.mp4', 'Numbers stay as they are.', 'Status "In Review" (1): will be added as "In progress"', 'Status "To Do" (2): is here', 'Status "Done" (1): is here',
     'Options of "type" will be: Story, Bug, Epic', 'Options of "priority" will be: Medium, Highest', '"Rita Lee" does 1 unfinished: "Rita Lee" here', '"Bob_Old" does 1 unfinished: nobody here has this name',
-    '- the field "Team colour", in 1 tasks', '- time spent, in 1 tasks', '- comments that only some may see, in 1 tasks', '- 1 whole tasks that only some may see', '- the history of changes, always', 'Nothing has been written.',
+    '- the field "Team colour", in 1 tasks', '- time spent, in 1 tasks', '- comments that only some may see, in 1 tasks', '- files of comments that only some may see, in 1 tasks', '- 1 whole tasks that only some may see', '- the history of changes, always', 'Nothing has been written.',
 ] as $line) {
     $has($line, $report, 'the report: '.$line);
 }
@@ -128,8 +130,10 @@ $same($card['id'], $all["$K-3"]['parent_id'], 'and another under it');
 $site = "http://127.0.0.1:$port";
 $same(implode("\n", [
     'Pay by \*card\*, see https://example.com/a_b_c and snake_case', '', '\# not a heading', '', '---', "Moved from [$K-2]($site/browse/$K-2)", '',
-    '- Reported by: Bob_Old, 2024-05-01 10:00', '- Components: Checkout', "- Linked: blocks $K-5", '- Files: [plan (1).png](https://jira.example.com/a/plan%20%281%29.png)', '- Sprint: Sprint 2',
+    '- Reported by: Bob_Old, 2024-05-01 10:00', '- Components: Checkout', "- Linked: blocks $K-5", '- Sprint: Sprint 2', '- Files: [film.mp4](https://jira.example.com/a/film.mp4)',
 ]), $card['description'], 'the text, and what has no field here');
+$kept = $api('GET', '/tasks/'.$card['id'].'/attachments')['items'];
+$same([['plan (1).png', 'plan (1).png'], [hash('sha256', $picture), hash('sha256', $picture)]], [array_column($kept, 'name'), array_column($kept, 'sha256')], 'files come themselves, also two with the same name');
 $same([null, true, true], [$all["$K-3"]['assignee'], str_contains($all["$K-3"]['description'], '- Assignee: Rita Lee'), str_contains($all["$K-3"]['description'], "- Resolution: Won't Do")], 'who has done it stands in the text, so nobody is called to old work');
 $has('- Assignee: Bob_Old', $all["$K-5"]['description'], 'and so does someone who is not here');
 $has('- Part of: OTHER-1', $all["$K-9"]['description'], 'and a parent from another project');
@@ -149,21 +153,22 @@ $here = $api('POST', $P.'/tasks', ['title' => 'Born here'])['key'];
 $same("$K-10", $here, 'new tasks go on after the old ones');
 $world['issues'][0]['fields']['summary'] = 'Renamed there';
 $world['issues'][0]['fields']['comment']['comments'][] = $said(4, 'Rita Lee', 'One more');
+$world['files'][3] = base64_encode('found');
 $world['issues'][] = $issue(10, 'Late', ['issuetype' => ['name' => 'STORY']]);
 $world['issues'][] = $issue(12, 'Later', ['issuetype' => ['name' => 'Chore']]);
 $has("1 of the new ones cannot keep their numbers: numbers up to $K-10 are taken here", $run(), 'it warns');
-$has('New tasks: 2. New comments: 1. Numbers that had to change: 1.', $run('--go'), 'only what is new comes');
+$has('New tasks: 2. New comments: 1. New files: 1. Numbers that had to change: 1.', $run('--go'), 'only what is new comes');
 $all = $tasks();
 $same(['Renamed here', 3], [$all["$K-2"]['title'], count($comments("$K-2"))], 'what is here is left alone, and the discussion goes on');
 $same(["$K-10" => null, "$K-11" => "$K-10", "$K-12" => "$K-12"], array_map(static fn (array $t): ?string => $t['fields']['jira'], array_slice($all, 4)), 'every task knows where it comes from');
 $same(['Story', 'Bug', 'Epic', 'Chore'], $api('GET', $P.'/fields')['items'][0]['options'], 'in a project in use options are only added');
-$has('New tasks: 0. New comments: 0.', $run('--go'), 'and once more nothing');
+$has('New tasks: 0. New comments: 0. New files: 0.', $run('--go'), 'and once more nothing');
 
 // Everything, when asked for, and mistakes
 $configure(['restricted_too' => true], ['people' => ['Bob_Old' => 'Rita Lee', 'The boss' => 'Nobody']]);
 $has('nobody in the project has this name', $run(), 'a wrong name is noticed before anything is done');
 $configure(['restricted_too' => true], ['people' => ['The boss' => 'Rita Lee'], 'language' => 'ru']);
-$has('New tasks: 1. New comments: 1.', $run('--go'), 'closed ones come only when asked for');
+$has('New tasks: 1. New comments: 1. New files: 0.', $run('--go'), 'closed ones come only when asked for');
 $secret = array_values(array_filter($tasks(), static fn (array $t): bool => 'Salaries' === $t['title']))[0];
 $same(['Rita Lee', true], [$secret['assignee']['name'], str_contains($secret['description'], "Перенесено из [$K-6]")], 'with another name and in another language');
 $configure(['token' => 'wrong']);

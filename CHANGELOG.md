@@ -6,7 +6,7 @@ What matters to those who run Vatra or build on its API. Everything else is in t
 
 The first release.
 
-**For people:** a board that shows what waits for your word, in English, Ukrainian and Russian, also on a phone. Tasks with subtasks and fields of your own, comments in Markdown, search, decisions with their reasons, history of everything.
+**For people:** a board that shows what waits for your word, in English, Ukrainian and Russian, also on a phone. Tasks with subtasks and fields of your own, comments in Markdown, files, search, decisions with their reasons, history of everything.
 
 **For teams:** roles, rules that hold and approvals, invitations, suspending a member, a journal of the project and of the workspace.
 

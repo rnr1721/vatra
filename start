@@ -8,7 +8,7 @@
 # The server stays in the foreground. To run it in the background:
 #   ./start > access.json 2> vatra.log &
 #
-# Settings: HOST, PORT, PUBLIC_URL, ACTOR_NAME, ACTOR_LABEL, DATABASE_URL, RATE_LIMIT, TASK_LIMIT.
+# Settings: HOST, PORT, PUBLIC_URL, ACTOR_NAME, ACTOR_LABEL, DATABASE_URL, RATE_LIMIT, TASK_LIMIT, FILES_DIR, FILE_LIMIT_MB.
 set -euo pipefail
 
 HOST="${HOST:-127.0.0.1}"
@@ -52,4 +52,5 @@ php bin/console app:setup "${args[@]}"
 # The built-in PHP server is fine for a first look or a small team on a trusted network.
 # For permanent use there is compose.yaml.
 export PHP_CLI_SERVER_WORKERS="${PHP_CLI_SERVER_WORKERS:-4}"
-exec php -S "$HOST:$PORT" -t public public/index.php >&2
+# Bodies of requests are JSON or files, and PHP must not try to read them as forms.
+exec php -d enable_post_data_reading=0 -S "$HOST:$PORT" -t public public/index.php >&2

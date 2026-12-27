@@ -10,7 +10,7 @@ final class Import
     private const array CLASSES = ['not_started' => 'Not started', 'in_progress' => 'In progress', 'done' => 'Done'];
     private const array NEEDED = ['project.manage', 'workflow.manage', 'tasks.create', 'tasks.change', 'tasks.comment'];
     /** Nobody may do more than 60 things in one task within an hour, so long discussions come in thicker pieces. */
-    private const int COMMENTS_AT_MOST = 40;
+    private const int THINGS_AT_MOST = 40;
     private const int LONGEST_COMMENT = 48000;
     private const int LONGEST_TEXT = 90000;
 
@@ -19,6 +19,7 @@ final class Import
     /** @var array<string, array{id: string, parent_id: string|null}> key in the source => task */
     private array $here = [];
     private int $lastNumber = 0;
+    private int $maxFile = 0;
     private bool $isEmpty;
     /** @var array<string, array<string, mixed>> name in small letters => status */
     private array $statuses = [];
@@ -50,7 +51,7 @@ final class Import
             $this->source->title(),
             "→ Vatra, project {$this->project['key']} \"{$this->project['name']}\"",
             '',
-            "Tasks: {$seen['issues']}, of them already here: {$seen['known']}. Comments: {$seen['comments']}.",
+            "Tasks: {$seen['issues']}, of them already here: {$seen['known']}. Comments: {$seen['comments']}. Files: {$seen['files']}, ".self::megabytes($seen['bytes']).'.',
         ];
         if (null !== $this->source->projectKey() && $this->source->projectKey() !== $this->project['key']) {
             $lines[] = "The keys will change: {$this->source->projectKey()}-7 becomes {$this->project['key']}-7. Commits and texts that name the old ones will not lead here. To keep them, import into a project with the key {$this->source->projectKey()}.";
@@ -78,6 +79,9 @@ final class Import
         foreach ($seen['left'] as $what => $count) {
             $lines[] = "- $what, in $count tasks";
         }
+        if ([] !== $seen['large']) {
+            $lines[] = '- files larger than '.self::megabytes($this->maxFile).' (links to them are kept): '.implode(', ', $seen['large']).'. To take them too, raise FILE_LIMIT_MB on the server of Vatra';
+        }
         if ($seen['closed'] > 0) {
             $lines[] = "- $seen[closed] whole tasks that only some may see there: here everyone in the project would. To take them and such comments too, add \"restricted_too\": true";
         }
@@ -94,7 +98,7 @@ final class Import
         $this->readProject();
         $seen = $this->survey();
         $this->prepare($seen);
-        $count = ['tasks' => 0, 'comments' => 0, 'renumbered' => 0];
+        $count = ['tasks' => 0, 'comments' => 0, 'files' => 0, 'renumbered' => 0];
         $done = 0;
         foreach ($this->source->issues() as $issue) {
             if ($issue->isClosed) {
@@ -105,6 +109,7 @@ final class Import
                 $count['renumbered'] += (int) !$this->create($issue);
                 ++$count['tasks'];
             }
+            $count['files'] += $this->files($issue, $isNew);
             $count['comments'] += $this->comment($issue, $isNew);
             // A parent with a greater number is not here yet.
             if (null === ($this->state->unfinished($issue->key)['parent'] ?? null)) {
@@ -117,7 +122,7 @@ final class Import
         foreach (array_keys($this->state->allUnfinished()) as $key) {
             $this->finish((string) $key);
         }
-        echo "Done. New tasks: $count[tasks]. New comments: $count[comments].".($count['renumbered'] > 0 ? " Numbers that had to change: $count[renumbered]." : '')."\n";
+        echo "Done. New tasks: $count[tasks]. New comments: $count[comments]. New files: $count[files].".($count['renumbered'] > 0 ? " Numbers that had to change: $count[renumbered]." : '')."\n";
     }
 
     private function readProject(): void
@@ -132,6 +137,7 @@ final class Import
         if ([] !== $missing) {
             stop("In the project {$this->project['key']} the module needs a role that may do everything, at least while it imports. It lacks: ".implode(', ', $missing).'.');
         }
+        $this->maxFile = $this->vatra->call('GET', '')['limits']['file_bytes'] ?? stop('This Vatra is too old for the import. Update it first.');
         $path = '/projects/'.$this->project['id'];
         $this->statuses = $this->fields = $this->members = $this->here = [];
         foreach ($this->vatra->call('GET', $path.'/statuses')['items'] as $status) {
@@ -170,7 +176,7 @@ final class Import
     /** @return array<string, mixed> what there is, without keeping the issues themselves in memory */
     private function survey(): array
     {
-        $seen = ['issues' => 0, 'known' => 0, 'comments' => 0, 'closed' => 0, 'renumbered' => 0, 'statuses' => [], 'options' => ['type' => [], 'priority' => []], 'fields' => [], 'people' => [], 'left' => []];
+        $seen = ['issues' => 0, 'known' => 0, 'comments' => 0, 'files' => 0, 'bytes' => 0, 'large' => [], 'closed' => 0, 'renumbered' => 0, 'statuses' => [], 'options' => ['type' => [], 'priority' => []], 'fields' => [], 'people' => [], 'left' => []];
         foreach ($this->source->issues() as $issue) {
             if ($issue->isClosed) {
                 ++$seen['closed'];
@@ -181,6 +187,13 @@ final class Import
             $seen['known'] += (int) $isKnown;
             $seen['renumbered'] += (int) (!$isKnown && null !== $issue->number && $issue->number <= $this->lastNumber);
             $seen['comments'] += $issue->remarks;
+            foreach ($issue->files as $file) {
+                ++$seen['files'];
+                $seen['bytes'] += $file->size;
+                if ($file->size > $this->maxFile) {
+                    $seen['large'][] = "$issue->key $file->name";
+                }
+            }
             $seen['statuses'][$issue->status] ??= [$issue->class, 0];
             ++$seen['statuses'][$issue->status][1];
             foreach ($issue->values as $field => $value) {
@@ -287,6 +300,10 @@ final class Import
         if (null !== $issue->assignee && null === $assignee) {
             $facts['assignee'] = Adf::escape($issue->assignee);
         }
+        $large = array_filter($issue->files, fn (File $f): bool => $f->size > $this->maxFile);
+        if ([] !== $large) {
+            $facts['files'] = implode(', ', array_map(static fn (File $f): string => '['.Adf::escape(strtr($f->name, '[]', '()'))."]($f->url)", $large));
+        }
         // The parent may come later or live in another project, and then it stands in the text.
         $isParentLater = null !== $issue->parent && null === $parent;
         if ($isParentLater && !str_starts_with($issue->parent, $this->source->projectKey().'-')) {
@@ -338,6 +355,51 @@ final class Import
         return ('' === $text ? '' : $text."\n\n").$end;
     }
 
+    /** @return int how many have come. A file is known by its name and size, so what has failed once comes the next time */
+    private function files(Issue $issue, bool $isNew): int
+    {
+        $task = $this->here[$issue->key]['id'];
+        $known = [];
+        if (!$isNew && [] !== $issue->files) {
+            foreach ($this->vatra->call('GET', "/tasks/$task/attachments")['items'] as $file) {
+                $known[] = $file['name'].' '.$file['size'];
+            }
+        }
+        $come = 0;
+        foreach ($issue->files as $file) {
+            if ($file->size > $this->maxFile || 0 === $file->size) {
+                continue;
+            }
+            $place = array_search($file->name.' '.$file->size, $known, true);
+            if (false !== $place) {
+                unset($known[$place]); // Two files may have the same name and size.
+                continue;
+            }
+            $content = tmpfile() ?: throw new \RuntimeException('Cannot create a temporary file.');
+            try {
+                patiently(ucfirst($this->source->name()), function () use ($file, $content): Answer {
+                    ftruncate($content, 0);
+                    rewind($content);
+                    $this->source->download($file, $content);
+
+                    return new Answer(200, [], []);
+                });
+                rewind($content);
+                $this->vatra->attach($task, $file, (string) stream_get_contents($content));
+                ++$come;
+            } catch (Refusal $refusal) {
+                if ($refusal->isTemporary()) {
+                    throw $refusal;
+                }
+                say("$issue->key: \"$file->name\" has not come. {$refusal->getMessage()}");
+            } finally {
+                fclose($content);
+            }
+        }
+
+        return $come;
+    }
+
     /** @return int how many of the source have come */
     private function comment(Issue $issue, bool $isNew): int
     {
@@ -355,7 +417,7 @@ final class Import
         if ([] === $remarks) {
             return 0;
         }
-        foreach ($this->pieces($remarks) as $ids => $piece) {
+        foreach ($this->pieces($remarks, max(10, self::THINGS_AT_MOST - \count($issue->files))) as $ids => $piece) {
             $this->vatra->call('POST', "/tasks/$task/comments", ['body' => $piece], 'import-'.hash('sha256', "$task $ids"));
         }
 
@@ -367,9 +429,9 @@ final class Import
      *
      * @return iterable<string, string> ids => one comment. The words of others stay under their names, and the author is the import
      */
-    private function pieces(array $remarks): iterable
+    private function pieces(array $remarks, int $most): iterable
     {
-        $together = (int) ceil(\count($remarks) / self::COMMENTS_AT_MOST);
+        $together = (int) ceil(\count($remarks) / $most);
         $piece = [];
         $length = 0;
         foreach ($remarks as $remark) {
@@ -412,6 +474,11 @@ final class Import
             }
         }
         $this->state->finish($key);
+    }
+
+    private static function megabytes(int $bytes): string
+    {
+        return round($bytes / 1024 / 1024, 1).' MB';
     }
 
     /** @return array{id: string, name: string}|null */

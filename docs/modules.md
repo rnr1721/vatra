@@ -76,6 +76,7 @@ A page of events is `{"items": […], "next": 42}`. Send `next` as `after`. When
 | --- | --- |
 | `task.created`, `task.changed` | |
 | `comment.created`, `comment.changed` | The task is in `task_id` |
+| `attachment.added`, `attachment.removed` | Name, size and kind are in `changes`. The file is at `/attachments/{subject_id}/content` |
 | `approval.requested`, `approval.approved`, `approval.rejected`, `approval.cancelled` | The change itself comes as `task.changed` after the last needed word |
 | `decision.proposed`, `decision.accepted`, `decision.rejected`, `decision.withdrawn`, `decision.replaced` | |
 | `status.created`, `status.changed`, `status.deleted` | |
@@ -87,7 +88,7 @@ A page of events is `{"items": […], "next": 42}`. Send `next` as `after`. When
 
 A workspace has a journal of its own, `GET /api/v1/workspaces/{id}/events`, for its managers. It is read in the same way and holds `workspace.created`, `workspace.changed`, the same `member.…` actions, `invitation.created`, `invitation.used` and `invitation.revoked`.
 
-An item of the inbox is `{"id": "…", "reason": "mentioned", "project": {…}, "task": {…} or null, "event": {…}}`. The `reason` is one of `mentioned`, `assigned`, `unassigned`, `commented`, `task_changed`, `approval_needed`, `approval_answered`, `approval_lapsed`, `decision_needed`, `decision_answered`, `decision_made`, `membership`.
+An item of the inbox is `{"id": "…", "reason": "mentioned", "project": {…}, "task": {…} or null, "event": {…}}`. The `reason` is one of `mentioned`, `assigned`, `unassigned`, `commented`, `attached`, `task_changed`, `approval_needed`, `approval_answered`, `approval_lapsed`, `decision_needed`, `decision_answered`, `decision_made`, `membership`.
 
 New actions and reasons may appear later, so ignore what you do not know. Those in this list are never renamed.
 

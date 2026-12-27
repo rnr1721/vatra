@@ -44,6 +44,9 @@ All paths start with `/api/v1` and need a token, except `/api/v1` itself and `/h
 | GET, POST | `/projects/{id}/tasks` | Tasks of one project, create one |
 | GET, PATCH | `/tasks/{id}` | Read, change |
 | GET, POST | `/tasks/{id}/comments` | Read, write |
+| GET, POST | `/tasks/{id}/attachments` | Files of a task, attach one |
+| GET, DELETE | `/attachments/{id}` | What is known about a file, remove it for good |
+| GET | `/attachments/{id}/content` | The file itself |
 | GET | `/tasks/{id}/context` | Everything needed to continue the task, in one answer |
 | PATCH | `/comments/{id}` | Edit my own comment |
 | GET | `/projects/{id}/events`, `/tasks/{id}/events` | The journal: who, what, when, by which permission |
@@ -79,6 +82,8 @@ Worth knowing:
 - `GET /tasks?search=card refund` finds tasks where every word is in the title, the description or a comment, in all your projects. Parts of words are enough, capital letters do not matter in any language, and a key like `WEB-12` finds that task.
 - An approval says in `waits_for` whose word is needed and how many `members` have that role. With 0 nobody can answer: give the role to someone or change the rule.
 - Descriptions and comments are Markdown. The API gives and takes them as they are written, and the board shows headings, lists, boxes, quotes, code, tables and links. HTML is shown as text and pictures as links.
+- To attach a file, send its content as the body, without a form: `curl --data-binary @plan.png -H "Content-Type: image/png" -H "Authorization: Bearer …" ".../tasks/{id}/attachments?name=plan.png"`. `GET /api/v1` says in `limits` how large it may be, usually 50 MB. Files never change: a new version is a new file. Whoever may comment may attach; one's own files anyone removes, and any file whoever manages the project.
+- Files come only with a token and only to be saved. `media_type` is what the sender said, nobody has checked it. Through `api_request` in MCP texts up to 200 KB come as text and pictures as pictures.
 - Task filters: `assignee` (id, `me`, `none`), `status`, `status_class` (`not_started`, `in_progress`, `done`), `parent` (id, `none`), `number`. Tasks, comments and events come in pages: send `next` back as `after`. The `limit` is 50 by default and at most 200.
 - The first statuses, fields and roles of a project are named in English, or by `"language": "uk"` or `"ru"` when it is created. Programs should rely on the class of a status and the key of a field, which are the same everywhere.
 - A new project has the fields `type`, `priority`, `estimate`, `due_date` and `tags`, and may change this set. Values go in `fields`, for example `{"fields":{"priority":"High","estimate":3}}`; those you do not name stay as they are. A value that is not set is `null`, never zero or an empty list.

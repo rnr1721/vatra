@@ -32,6 +32,9 @@ function stop(string $line): never
     exit(1);
 }
 
+// A file is held in memory while it is sent.
+ini_set('memory_limit', '1G');
+
 $file = $argv[1] ?? stop('Usage: php importer.php config.json [--join <invitation code>] [--go]');
 $config = json_decode((string) @file_get_contents($file), true);
 if (!\is_array($config) || !\is_string($config['vatra'] ?? null) || !\is_array($config['source'] ?? null)) {
