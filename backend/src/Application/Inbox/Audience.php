@@ -88,7 +88,7 @@ final readonly class Audience
     {
         $tell = [];
         foreach ($team->members() as $member) {
-            if ($team->permissionsOf($member->actorId())->has(Permission::AcceptDecisions)) {
+            if (!$member->isSuspended() && $team->permissionsOf($member->actorId())->has(Permission::AcceptDecisions)) {
                 $tell[$member->actorId()->value] = Reason::DecisionNeeded;
             }
         }

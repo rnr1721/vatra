@@ -86,6 +86,9 @@ export const can = (permission: string): boolean => {
   return mine.includes('*') || mine.includes(permission)
 }
 
+/** Where a manager has suspended me. */
+export const closed = computed(() => state.workspaces.filter((w) => w.suspended).map((w) => w.name).join(', '))
+
 export const waiting = computed(() => state.approvals.length + state.decisions.length)
 
 /** What is new, without the requests that are already shown above with their buttons. */
@@ -179,8 +182,8 @@ export async function readMine(): Promise<void> {
     get<Page<Approval>>('/approvals?waiting_for=me'), get<Page<Decision>>('/decisions?waiting_for=me'), getAll<InboxItem>('/inbox', 200),
   ])
   Object.assign(state, { approvals: approvals.items, decisions: decisions.items, inbox })
-  // Someone has just added me to a project I do not know yet.
-  if (inbox.some((item) => item.reason === 'membership' && !state.projects.some((p) => p.id === item.project.id))) {
+  // Someone has just added me to a project I do not know yet, or may have let me back.
+  if (closed.value !== '' || inbox.some((item) => item.reason === 'membership' && !state.projects.some((p) => p.id === item.project.id))) {
     await readProjects()
     await followRoute()
   }
@@ -219,8 +222,8 @@ async function follow(): Promise<void> {
   try {
     events = await getAll<JournalEvent>(`/projects/${project.id}/events?after=${project.last_event}`)
   } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 404) throw error
-    // I am not in this project any more.
+    if (!(error instanceof ApiError) || (error.status !== 404 && error.code !== 'suspended')) throw error
+    // I am not in this project any more, or not for now.
     await forgetProject()
     return
   }

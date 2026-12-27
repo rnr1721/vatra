@@ -7,6 +7,7 @@
         <id name="workspaceId" column="workspace_id" type="domain_uuid"/>
         <id name="actorId" column="actor_id" type="domain_uuid"/>
         <field name="manager" column="is_manager" type="boolean"/>
+        <field name="suspendedAt" column="suspended_at" type="datetime_immutable" nullable="true"/>
         <field name="createdAt" column="created_at" type="datetime_immutable"/>
     </entity>
 </doctrine-mapping>

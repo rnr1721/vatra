@@ -2,7 +2,7 @@
 
 export interface Person { id: string; name: string; label: string | null }
 export interface Me extends Person { can_create_workspaces: boolean }
-export interface Workspace { id: string; name: string; manager: boolean }
+export interface Workspace { id: string; name: string; manager: boolean; suspended: boolean }
 export interface Project {
   id: string
   workspace_id: string
@@ -18,10 +18,10 @@ export interface Status { id: string; name: string; class: StatusClass; position
 export type FieldType = 'text' | 'number' | 'date' | 'choice' | 'tags'
 export type FieldValue = string | number | string[] | null
 export interface Field { id: string; key: string; name: string; type: FieldType; description: string | null; options: string[] | null }
-export interface Member { actor: Person; role_ids: string[] }
-export interface Colleague { actor: Person; manager: boolean }
+export interface Member { actor: Person; role_ids: string[]; suspended: boolean }
+export interface Colleague { actor: Person; manager: boolean; suspended_at: string | null }
 export interface Invited { invited_by: { name: string }; workspace: { name: string }; project: { name: string; description: string | null } | null; roles: string[] }
-export interface Token { id: string; title: string; created_at: string; current: boolean }
+export interface Token { id: string; title: string; created_at: string; expires_at: string | null; last_used_at: string | null; current: boolean }
 export interface Invitation { id: string; works: boolean; project_id: string | null; note: string | null; manager: boolean; expires_at: string }
 export interface Role { id: string; name: string; permissions: string[] }
 export interface Condition { status_id?: string; status_class?: StatusClass; fields?: Record<string, string | number> }
@@ -57,6 +57,8 @@ export interface JournalEvent {
   action: string
   actor: Person
   subject_id: string
+  /** Only in the journals of a project and of a workspace, and only about members. */
+  member?: Person
   task_id: string | null
   changes: Record<string, Change>
   note: string | null

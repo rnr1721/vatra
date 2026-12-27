@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Workspace;
 
 use App\Application\Access\IssueToken;
+use App\Application\Journal\Journal;
 use App\Application\Project\Appointment;
 use App\Application\Shared\Clock;
 use App\Application\Shared\Transaction;
@@ -16,6 +17,8 @@ use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Uuid;
 use App\Domain\Workspace\Invitation;
 use App\Domain\Workspace\InvitationRepository;
+use App\Domain\Workspace\Workspace;
+use App\Domain\Workspace\WorkspaceAction;
 use App\Domain\Workspace\WorkspaceMember;
 use App\Domain\Workspace\WorkspaceRepository;
 
@@ -29,6 +32,7 @@ final readonly class Invitations
         private ProjectRepository $projects,
         private Appointment $appointment,
         private IssueToken $issueToken,
+        private WorkspaceJournal $journal,
         private Transaction $transaction,
         private Clock $clock,
     ) {
@@ -54,6 +58,12 @@ final readonly class Invitations
                 $this->appointment->assertPossible($by, $project, $roles);
             }
             $this->invitations->add($invitation);
+            $this->journal->record($this->workspace($workspace), $by, WorkspaceAction::InvitationCreated, $invitation->id(), Journal::diff([], [
+                'note' => $invitation->note(),
+                'manager' => $manager,
+                'project_id' => $project?->value,
+                'role_ids' => null === $project ? null : array_map(strval(...), $invitation->roleIds()),
+            ]));
 
             return [$invitation, $code];
         });
@@ -98,6 +108,7 @@ final readonly class Invitations
                 throw DomainError::notFound('Invitation');
             }
             $invitation->revoke($this->clock->now());
+            $this->journal->record($this->workspace($workspace), $by, WorkspaceAction::InvitationRevoked, $id, Journal::diff(['note' => $invitation->note()], []));
         });
     }
 
@@ -153,19 +164,30 @@ final readonly class Invitations
             } elseif ($team->has($actor->id()) && (null === $project || null !== $this->projects->team($project)->find($actor->id()))) {
                 throw DomainError::conflict('already_a_member', 'You are already here.');
             }
+            if ($team->has($actor->id())) {
+                $team->requireMember($actor->id());
+            }
             $invitation->use($actor->id(), $now);
+            $joined = $this->workspace($workspace);
+            $this->journal->record($joined, $actor->id(), WorkspaceAction::InvitationUsed, $id, Journal::diff(['note' => $invitation->note()], []));
             $token = null === $existing ? ($this->issueToken)($actor->id(), 'First access') : null;
             if ($team->has($actor->id())) {
                 $member = $team->find($actor->id());
             } else {
                 $member = new WorkspaceMember($workspace, $actor->id(), $invitation->manager(), $now);
                 $this->workspaces->addMember($member);
+                $this->journal->record($joined, $actor->id(), WorkspaceAction::MemberAdded, $actor->id(), Journal::diff([], ['manager' => $member->isManager()]));
             }
             if (null !== $project) {
                 $this->appointment->make($invitation->invitedBy(), $project, $actor->id(), $invitation->roleIds());
             }
 
-            return new Joined($this->workspaces->find($workspace) ?? throw DomainError::notFound('Workspace'), $actor, $member, $token, null === $project ? null : $this->projects->find($project));
+            return new Joined($joined, $actor, $member, $token, null === $project ? null : $this->projects->find($project));
         });
+    }
+
+    private function workspace(Uuid $id): Workspace
+    {
+        return $this->workspaces->find($id) ?? throw DomainError::notFound('Workspace');
     }
 }

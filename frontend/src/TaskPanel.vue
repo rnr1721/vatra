@@ -150,7 +150,7 @@ const mayAnswer = (list: { id: string }[], id: string): boolean => list.some((it
 
       <div class="fields">
         <label>{{ t('status') }}<select :key="'s' + round" :value="task.status.id" :disabled="!mayChange" @change="change({ status_id: ($event.target as HTMLSelectElement).value })"><option v-for="status in state.statuses" :key="status.id" :value="status.id">{{ status.name }}</option></select></label>
-        <label>{{ t('assignee') }}<select :key="'a' + round" :value="task.assignee?.id ?? ''" :disabled="!mayChange" @change="change({ assignee_id: ($event.target as HTMLSelectElement).value || null })"><option value="">{{ t('nobody') }}</option><option v-for="member in state.members" :key="member.actor.id" :value="member.actor.id">{{ member.actor.name }}</option></select></label>
+        <label>{{ t('assignee') }}<select :key="'a' + round" :value="task.assignee?.id ?? ''" :disabled="!mayChange" @change="change({ assignee_id: ($event.target as HTMLSelectElement).value || null })"><option value="">{{ t('nobody') }}</option><option v-for="member in state.members.filter((m) => !m.suspended || m.actor.id === task.assignee?.id)" :key="member.actor.id" :value="member.actor.id">{{ member.actor.name }}</option></select></label>
         <FieldInput v-for="field in state.fields" :key="field.id" :round="round" :field="field" :value="task.fields[field.key] ?? null" :disabled="!mayChange" @change="setField(field.key, $event)" />
       </div>
 

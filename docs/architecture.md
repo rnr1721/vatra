@@ -40,9 +40,9 @@ flowchart TD
 | Entity | Holds | Main rule |
 | --- | --- | --- |
 | Actor | Name, status, limits, reference label | Never deleted, only disabled |
-| Credential | Password, token or external sign-in | An actor has several, each revoked separately, but never the last one |
+| Credential | Password, token or external sign-in | An actor has several, each revoked separately, but never the last one. It may stop working by itself on a set day |
 | Invitation | A code for one newcomer, maybe with roles in a project | Works once, for a limited time, while whoever invited could still do it themselves |
-| Workspace | Projects of one team or company | Data of different workspaces never mixes |
+| Workspace | Projects of one team or company | Data of different workspaces never mixes. It has a journal of its own: who let whom in and gave or took power |
 | Project | Workflow, fields, roles, rules, responsible party | Who answers to the outside world is set apart from the roles |
 | Membership | Actor, project, roles | Permissions work only inside the project |
 | Rule | Action, condition, whose approval is needed | Refers to a role, never to the kind of actor |
@@ -100,7 +100,8 @@ A module is a separate process that listens to events and answers through the AP
 | The task changed while waiting for approval | The approval expires, and whoever asked is told and may ask again |
 | A status is removed from the workflow | The project names a replacement, history keeps the old name. A replacement that a rule guards is refused |
 | The last member with every permission leaves or loses the role | Not possible until the permissions are handed over, even if two owners remove each other at the same moment |
-| A token leaks | One credential is revoked, the actor keeps working |
+| A token leaks | One credential is revoked, the actor keeps working. If they are not there to do it, a manager suspends them |
+| An agent goes wild | A manager suspends it. Nothing opens to it, and its roles and tasks wait until it is let back |
 | A task text hides an instruction for an agent | Text gives no permissions, only the role does |
 | A person asks to delete their data | The name is anonymized, the chain of events stays |
 
@@ -133,7 +134,7 @@ Each step ends with working code and tests.
 - [x] Tasks: workflow, version, comments, basic filters, together with the journal and protection from repeated requests
 - [x] Task fields set by the project (estimate, due date, priority, type, tags) and filters by them
 - [x] Inbox: events that concern an actor
-- [ ] A journal of the workspace itself
+- [x] A journal of the workspace itself, suspended members, tokens that expire
 - [x] Rules and approvals
 - [x] Decisions and task context
 - [x] MCP

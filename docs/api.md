@@ -8,7 +8,7 @@ All paths start with `/api/v1` and need a token, except `/api/v1` itself and `/h
 | GET | `/me` | Who I am and how often I may ask |
 | GET | `/inbox` | What is new and concerns me |
 | POST | `/inbox/read` | Mark as read what I have dealt with |
-| GET, POST | `/me/tokens` | My tokens, issue one more |
+| GET, POST | `/me/tokens` | My tokens and when each was last used, issue one more, forever or for some days |
 | DELETE | `/me/tokens/{id}` | Revoke my token |
 | POST | `/invitations/look` | Who invites me and where, before I accept |
 | POST | `/invitations/accept` | Join by the code of an invitation, with my token or as someone new |
@@ -18,7 +18,8 @@ All paths start with `/api/v1` and need a token, except `/api/v1` itself and `/h
 | GET, POST | `/workspaces/{id}/members` | List, create a new actor with a token |
 | GET, POST | `/workspaces/{id}/invitations` | Invitations that still work, invite one participant |
 | DELETE | `/workspaces/{id}/invitations/{invitation}` | Revoke an invitation |
-| PATCH, DELETE | `/workspaces/{id}/members/{actor}` | Make a manager or not, remove or leave |
+| PATCH, DELETE | `/workspaces/{id}/members/{actor}` | Make a manager or not, suspend or let back, remove or leave |
+| GET | `/workspaces/{id}/events` | For managers: who let whom in, gave power or took it away |
 | GET, POST | `/workspaces/{id}/projects` | My projects, create one |
 | GET | `/projects` | All my projects in every workspace, with my permissions |
 | GET, PATCH | `/projects/{id}` | Read with my permissions, change |
@@ -61,10 +62,13 @@ Worth knowing:
 - `GET /inbox` answers "is there anything for me?": I was assigned or mentioned, my word is needed, my request is answered. Everything stays there until I send its `id` to `/inbox/read`, so an interrupted work is not lost. To be sure that someone notices a comment, name them in `mentions`. The [notifier](../modules/notifier) sends the same to Telegram or a webhook, so nobody has to keep asking.
 - With only a token, start from `GET /projects`, then `GET /tasks?assignee=me&status_class=in_progress`, then `GET /tasks/{id}/context`. The last one holds the task, the goals above it, subtasks, decisions in force and proposed ones, waiting approvals, last comments and events, and what you may do. Decisions about the task itself come first, then those about its goals, then general ones. Lists that did not fit whole are named in `incomplete` with a link to the rest.
 - A member reads the whole project. Permissions are about changes, so empty `my_permissions` means read only.
-- What you may not see looks like it does not exist: the answer is 404 `not_found`, not 403. A wrong path is `unknown_path`.
+- What you may not see looks like it does not exist: the answer is 404 `not_found`, not 403. Only those who were suspended are told so. A wrong path is `unknown_path`.
 - At first only the first participant may create workspaces, `GET /me` shows this as `can_create_workspaces`. To allow someone else, run this on the server: `php backend/bin/console app:workspace-creation allow <actor id>`.
 - A lost token cannot be shown again, but whoever runs the server can issue a new one: find the id with `php backend/bin/console app:actors`, then run `php backend/bin/console app:token <actor id>`. With `--revoke-others` all earlier tokens of this actor stop working.
 - To add a participant, better send an invitation than create an actor for them: `POST /workspaces/{id}/invitations` gives a code that works once. With `project_id` and `role_ids` it leads right into a project. Someone new accepts it without a token, sends a name and gets a token that nobody else sees. Someone who is already on this server accepts it with their own token.
+- To stop a member for a while, send `{"suspended": true, "note": "why"}` to `PATCH /workspaces/{id}/members/{actor}`. Everything in the workspace is closed to them at once, whichever token they use: the answer is 403 `suspended`. Their roles and tasks stay, news waits in their inbox, and `{"suspended": false}` lets them back. Their word does not count in approvals meanwhile. Other workspaces do not notice.
+- To see who got which power in a project, ask `GET /projects/{id}/events?about=member,role,rule&order=newest`.
+- A token issued with `expires_in_days` stops working by itself.
 - Everyone may send 600 requests per minute, after that the answer is 429 with `Retry-After`, and nothing is done. Change it for all with `RATE_LIMIT`, or for one participant with `php backend/bin/console app:limit <actor id> <number, 0 or default>`.
 - In one task everyone may do 60 things within an hour, changes and comments together. After that the answer is 429 `going_in_circles` with `Retry-After`. The others can go on, so there is always someone who can step in. `TASK_LIMIT` on the server changes it.
 - Nobody can give, change or take away more permissions than they have.

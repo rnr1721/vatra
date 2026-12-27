@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Workspace;
 
+use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Uuid;
 
 /**
@@ -12,6 +13,8 @@ use App\Domain\Shared\Uuid;
  */
 class WorkspaceMember
 {
+    private ?\DateTimeImmutable $suspendedAt = null;
+
     public function __construct(
         private Uuid $workspaceId,
         private Uuid $actorId,
@@ -38,6 +41,32 @@ class WorkspaceMember
     public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    public function isSuspended(): bool
+    {
+        return null !== $this->suspendedAt;
+    }
+
+    public function suspendedAt(): ?\DateTimeImmutable
+    {
+        return $this->suspendedAt;
+    }
+
+    /** Closes the workspace and all its projects for a while. The place, the roles and the tasks stay. */
+    public function suspend(\DateTimeImmutable $now): void
+    {
+        $this->suspendedAt ??= $now;
+    }
+
+    public function resume(): void
+    {
+        $this->suspendedAt = null;
+    }
+
+    public static function closed(): DomainError
+    {
+        return DomainError::forbidden('suspended', 'A manager of the workspace has suspended you here. Your roles and tasks are kept, and nothing opens until a manager lets you back.');
     }
 
     public function setManager(bool $manager): void

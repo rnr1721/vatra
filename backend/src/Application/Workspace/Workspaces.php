@@ -11,10 +11,13 @@ use App\Application\Shared\Transaction;
 use App\Application\Task\Departure;
 use App\Domain\Actor\Actor;
 use App\Domain\Actor\ActorRepository;
+use App\Domain\Inbox\Reason;
+use App\Domain\Journal\Action;
 use App\Domain\Project\ProjectRepository;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Uuid;
 use App\Domain\Workspace\Workspace;
+use App\Domain\Workspace\WorkspaceAction;
 use App\Domain\Workspace\WorkspaceMember;
 use App\Domain\Workspace\WorkspaceRepository;
 
@@ -25,6 +28,8 @@ final readonly class Workspaces
         private ProjectRepository $projects,
         private ActorRepository $actors,
         private Departure $departure,
+        private Journal $journal,
+        private WorkspaceJournal $workspaceJournal,
         private IssueToken $issueToken,
         private Transaction $transaction,
         private Clock $clock,
@@ -42,6 +47,7 @@ final readonly class Workspaces
             $workspace = new Workspace(Uuid::generate($now), $name, $now);
             $this->workspaces->add($workspace);
             $this->workspaces->addMember(new WorkspaceMember($workspace->id(), $by->id(), true, $now));
+            $this->workspaceJournal->record($workspace, $by->id(), WorkspaceAction::WorkspaceCreated, $workspace->id(), Journal::diff([], ['name' => $workspace->name()]));
 
             return $workspace;
         });
@@ -59,8 +65,13 @@ final readonly class Workspaces
         return $this->transaction->run(function () use ($by, $id, $name): Workspace {
             $this->workspaces->lock($id);
             $this->workspaces->team($id)->requireManager($by);
-            $workspace = $this->workspaces->find($id) ?? throw DomainError::notFound('Workspace');
+            $workspace = $this->workspace($id);
+            $before = ['name' => $workspace->name()];
             $workspace->rename($name);
+            $changes = Journal::diff($before, ['name' => $workspace->name()]);
+            if ([] !== $changes) {
+                $this->workspaceJournal->record($workspace, $by, WorkspaceAction::WorkspaceChanged, $id, $changes);
+            }
 
             return $workspace;
         });
@@ -88,20 +99,63 @@ final readonly class Workspaces
             $this->actors->add($actor);
             $token = ($this->issueToken)($actor->id(), 'First access');
             $this->workspaces->addMember($member);
+            $this->workspaceJournal->record($this->workspace($id), $by, WorkspaceAction::MemberAdded, $actor->id(), Journal::diff([], ['manager' => $manager]));
 
             return new NewMember($actor, $member, $token);
         });
     }
 
-    public function setManager(Uuid $by, Uuid $id, Uuid $target, bool $manager): WorkspaceMember
+    /**
+     * @param bool|null   $manager   null keeps it as it is
+     * @param bool|null   $suspended null keeps it as it is
+     * @param string|null $note      why, for the journal
+     */
+    public function changeMember(Uuid $by, Uuid $id, Uuid $target, ?bool $manager, ?bool $suspended, ?string $note): WorkspaceMember
     {
-        return $this->transaction->run(function () use ($by, $id, $target, $manager): WorkspaceMember {
+        return $this->transaction->run(function () use ($by, $id, $target, $manager, $suspended, $note): WorkspaceMember {
             $this->workspaces->lock($id);
             $team = $this->workspaces->team($id);
-            $team->setManager($by, $target, $manager);
+            $team->requireManager($by);
+            $member = $team->find($target);
+            $before = ['manager' => $member->isManager()];
+            $wasSuspended = $member->isSuspended();
+            if (null !== $manager) {
+                $team->setManager($by, $target, $manager);
+                $changes = Journal::diff($before, ['manager' => $manager]);
+                if ([] !== $changes) {
+                    $this->workspaceJournal->record($this->workspace($id), $by, WorkspaceAction::MemberChanged, $target, $changes, $note);
+                }
+            }
+            if (null !== $suspended && $suspended !== $wasSuspended) {
+                $suspended ? $team->suspend($by, $target, $this->clock->now()) : $team->resume($by, $target);
+                $this->workspaceJournal->record($this->workspace($id), $by, $suspended ? WorkspaceAction::MemberSuspended : WorkspaceAction::MemberResumed, $target, note: $note);
+                $this->closeProjects($by, $id, $target, $suspended, $note);
+            }
 
-            return $team->find($target);
+            return $member;
         });
+    }
+
+    /** The project learns of it too: there may be tasks and approvals that wait for this member. */
+    private function closeProjects(Uuid $by, Uuid $id, Uuid $target, bool $suspended, ?string $note): void
+    {
+        foreach ($this->projects->withMember($target, $id) as $project) {
+            $this->projects->lock($project->id());
+            $membership = $this->projects->team($project->id())->find($target);
+            if (null === $membership) {
+                continue; // Left the project a moment ago.
+            }
+            $membership->setSuspended($suspended);
+            $this->journal->record(
+                $project,
+                $by,
+                $suspended ? Action::MemberSuspended : Action::MemberResumed,
+                Journal::WORKSPACE_MANAGER,
+                $target,
+                note: $note,
+                tell: $suspended ? [] : [$target->value => Reason::Membership],
+            );
+        }
     }
 
     /** Leaving the workspace means leaving all its projects. */
@@ -111,9 +165,9 @@ final readonly class Workspaces
             $this->workspaces->lock($id);
             $member = $this->workspaces->team($id)->remove($by, $target);
 
-            foreach ($this->projects->ofActor($target, $id) as $access) {
-                $this->projects->lock($access->project->id());
-                $team = $this->projects->team($access->project->id());
+            foreach ($this->projects->withMember($target, $id) as $project) {
+                $this->projects->lock($project->id());
+                $team = $this->projects->team($project->id());
                 $membership = $team->find($target);
                 if (null === $membership) {
                     continue; // Left the project a moment ago.
@@ -121,12 +175,18 @@ final readonly class Workspaces
                 try {
                     $team->drop($membership);
                 } catch (DomainError $error) {
-                    throw DomainError::conflict($error->errorCode, \sprintf('Project %s: %s', $access->project->key(), $error->getMessage()));
+                    throw DomainError::conflict($error->errorCode, \sprintf('Project %s: %s', $project->key(), $error->getMessage()));
                 }
-                $this->departure->complete($access->project, $team, $membership, $by, $by->equals($target) ? null : Journal::WORKSPACE_MANAGER);
+                $this->departure->complete($project, $team, $membership, $by, $by->equals($target) ? null : Journal::WORKSPACE_MANAGER);
             }
 
             $this->workspaces->removeMember($member);
+            $this->workspaceJournal->record($this->workspace($id), $by, WorkspaceAction::MemberRemoved, $target, Journal::diff(['manager' => $member->isManager()], []));
         });
+    }
+
+    private function workspace(Uuid $id): Workspace
+    {
+        return $this->workspaces->find($id) ?? throw DomainError::notFound('Workspace');
     }
 }

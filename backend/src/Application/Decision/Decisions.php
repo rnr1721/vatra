@@ -201,8 +201,9 @@ final readonly class Decisions
     private function visibleTeam(Uuid $by, Uuid $project): ProjectTeam
     {
         $team = $this->projects->team($project);
+        $team->permissionsOf($by, 'Decision');
 
-        return null === $team->find($by) ? throw DomainError::notFound('Decision') : $team;
+        return $team;
     }
 
     private function find(Uuid $id): Decision

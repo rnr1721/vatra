@@ -33,7 +33,7 @@ export async function readSettings(): Promise<void> {
   Object.assign(settings, { of: known.id, roles, rules, permissions })
 }
 
-/** A workspace has no journal, so whoever has joined is found only by asking again. */
+/** Only managers may read the journal of a workspace, so everyone finds those who have joined by asking again. */
 export async function readColleagues(): Promise<void> {
   const workspace = '/workspaces/' + state.project!.workspace_id
   settings.colleagues = (await get<Page<Colleague>>(workspace + '/members')).items
