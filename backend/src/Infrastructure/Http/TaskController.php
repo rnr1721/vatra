@@ -39,10 +39,10 @@ final readonly class TaskController
         return $this->matching($request, $actor, $project);
     }
 
-    #[Route('/projects/{project}/tasks', methods: ['POST'], options: [IndexController::SUMMARY => 'Create a task.'])]
+    #[Route('/projects/{project}/tasks', methods: ['POST'], options: [IndexController::SUMMARY => 'Create a task. Whoever may manage the project can give it a number greater than all before, to keep the keys of a project that moves in.'])]
     public function create(Uuid $project, Request $request, Actor $actor): ApiResponse
     {
-        $input = Input::of($request, ['title', 'description', 'status_id', 'assignee_id', 'parent_id', 'fields']);
+        $input = Input::of($request, ['title', 'description', 'status_id', 'assignee_id', 'parent_id', 'fields', 'number']);
 
         return new ApiResponse(View::task($this->tasks->create(
             $actor->id(),
@@ -53,6 +53,7 @@ final readonly class TaskController
             $input->optionalUuid('assignee_id'),
             $input->optionalUuid('parent_id'),
             $input->object('fields'),
+            $input->optionalInt('number'),
         )), 201);
     }
 

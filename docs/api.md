@@ -72,6 +72,7 @@ Worth knowing:
 - Everyone may send 600 requests per minute, after that the answer is 429 with `Retry-After`, and nothing is done. Change it for all with `RATE_LIMIT`, or for one participant with `php backend/bin/console app:limit <actor id> <number, 0 or default>`.
 - In one task everyone may do 60 things within an hour, changes and comments together. After that the answer is 429 `going_in_circles` with `Retry-After`. The others can go on, so there is always someone who can step in. `TASK_LIMIT` on the server changes it.
 - Nobody can give, change or take away more permissions than they have.
+- Whoever may manage the project can create a task with a `number` greater than all before, so that a project that moves in keeps its keys. Numbers that were skipped are not used again.
 - To change a task, send the `version` you have read. If someone was faster, the answer is 409 `version_conflict` with the task as it is now in `current`.
 - A change of a task may carry a `note`: why it was done. It stays in the journal and cannot be edited.
 - Add the header `Idempotency-Key: <any unique text>` to a change, and it happens once, however many times you send it. A repeated answer has the header `Idempotency-Replayed: true`. Keys are kept for 7 days.

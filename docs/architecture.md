@@ -57,7 +57,7 @@ flowchart TD
 
 **Fields and statuses.** Estimate, due date, priority, type and tags come as a standard set, so a new project is ready to use. The project can change the set. Every status has a class: not started, in progress or done. This way reports and modules understand any workflow, whatever its statuses are called.
 
-**Order inside a project.** Every change first locks its project, so changes of one project go one by one, and different projects do not wait for each other. That is why task numbers and journal numbers have no gaps, and a reader who remembers the last number never misses an event.
+**Order inside a project.** Every change first locks its project, so changes of one project go one by one, and different projects do not wait for each other. That is why no two tasks get one number, journal numbers have no gaps, and a reader who remembers the last number never misses an event.
 
 **Decisions from discussion.** An actor may find an agreement in the comments and propose it as a decision with a link to the source. It becomes accepted by whoever has the permission `decisions.accept`, so the project decides whose word is the last one.
 
@@ -146,7 +146,7 @@ Each step ends with working code and tests.
 - [x] An assistant that sets up a project by words, as a module
 - [x] Pull requests of GitHub and Bitbucket in tasks, as a module
 - [x] Search by words in tasks and comments
-- [ ] Import from Jira: dry run, repeat without duplicates, a list of everything that was not transferred
+- [x] Import from Jira: dry run, repeat without duplicates, a list of everything that was not transferred
 - [x] Move from SQLite to PostgreSQL
 - [ ] The five checks above, the third one by a real person
 

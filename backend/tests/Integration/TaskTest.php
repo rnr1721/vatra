@@ -189,4 +189,14 @@ final class TaskTest extends ProjectApiTestCase
     {
         return array_column($this->call(200, 'GET', $path, $this->owner)['items'], 'title');
     }
+
+    public function testAProjectThatMovesInKeepsItsNumbers(): void
+    {
+        self::assertSame('WEB-7', $this->task('Seventh', ['number' => 7])['key']);
+        self::assertSame('WEB-8', $this->task('Next')['key'], 'The rest go on from there.');
+        self::assertSame('number_taken', $this->call(409, 'POST', $this->project.'/tasks', $this->owner, ['title' => 'x', 'number' => 3])['code'], 'A number that was skipped is not used again: someone may know it.');
+        self::assertSame('invalid_number', $this->call(422, 'POST', $this->project.'/tasks', $this->owner, ['title' => 'x', 'number' => 2147483647])['code']);
+        self::assertSame('permission_required', $this->call(403, 'POST', $this->project.'/tasks', $this->bob, ['title' => 'x', 'number' => 100])['code']);
+        self::assertSame('WEB-9', $this->task('A refusal takes no number')['key']);
+    }
 }
