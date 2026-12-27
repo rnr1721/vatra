@@ -287,3 +287,13 @@ form.adding > label:not(.check), form.adding > fieldset, form.adding > .pair { w
   input:not([type='checkbox']), textarea, select { font-size: 16px; } /* Otherwise iOS zooms the page in. */
 }
 @media (hover: none) { .quiet { padding-block: 9px; } }
+
+/* Files of a task */
+.files.over { outline: 2px dashed var(--moss); outline-offset: 8px; border-radius: 4px; }
+.files li { padding: 6px 0; }
+.files li p { overflow-wrap: anywhere; }
+.files .link { display: inline; width: auto; text-decoration: underline; text-underline-offset: 3px; }
+.files .picture { display: block; margin-bottom: 4px; }
+.files .picture img { display: block; max-width: 100%; max-height: 260px; border: 1px solid var(--frost); border-radius: 4px; }
+.files li > .quiet { padding: 0; font-size: 13px; }
+@media (max-width: 760px) { .files .wide-only { display: none; } }

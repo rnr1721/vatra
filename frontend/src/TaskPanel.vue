@@ -5,6 +5,7 @@ import Answer from './Answer.vue'
 import Changes from './Changes.vue'
 import { Rich, RichPage } from './Rich'
 import FieldInput from './FieldInput.vue'
+import Files from './Files.vue'
 import { moment, t, tOr } from './i18n'
 import { answer, can, changeTask, closeTask, complain, createTask, markRead, openTask, place, refresh, state } from './store'
 
@@ -167,6 +168,8 @@ const mayAnswer = (list: { id: string }[], id: string): boolean => list.some((it
       </template>
       <button v-else class="text hint" :disabled="!mayChange" @click="edit('description')">{{ t('noDescription') }}</button>
 
+      <Files :task="id" :files="context.attachments" @change="read" />
+
       <template v-if="context.subtasks.length > 0 || can('tasks.create')">
         <h2>{{ t('subtasks') }}</h2>
         <ul class="subtasks">
@@ -217,7 +220,8 @@ const mayAnswer = (list: { id: string }[], id: string): boolean => list.some((it
         <ol class="history">
           <li v-for="event in [...context.events].reverse()" :key="event.number">
             <p class="said">{{ sentence(event) }} <time :datetime="event.created_at">{{ moment(event.created_at) }}</time></p>
-            <Changes v-if="event.action !== 'task.created'" :changes="event.changes" />
+            <p v-if="event.action.startsWith('attachment.')">{{ event.changes.name?.to ?? event.changes.name?.from }}</p>
+            <Changes v-else-if="event.action !== 'task.created'" :changes="event.changes" />
             <blockquote v-if="event.note"><Rich :text="event.note" /></blockquote>
           </li>
         </ol>

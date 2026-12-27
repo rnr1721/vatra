@@ -89,6 +89,7 @@ export interface Decision {
   created_at: string
 }
 export interface Comment { id: string; author: Person; body: string; created_at: string; edited_at: string | null }
+export interface Attachment { id: string; name: string; media_type: string; size: number; added_by: Person; created_at: string }
 export interface InboxItem {
   id: string
   reason: string
@@ -105,6 +106,7 @@ export interface Context {
   decisions: Decision[]
   proposed_decisions: Decision[]
   waiting_approvals: Approval[]
+  attachments: Attachment[]
   comments: Comment[]
   events: JournalEvent[]
   incomplete: Record<string, string>
@@ -131,7 +133,7 @@ export function keepToken(value: string | null, remember = false): void {
 }
 
 async function send(method: string, path: string, headers: Record<string, string>, body: unknown): Promise<Response> {
-  return fetch('/api/v1' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
+  return fetch('/api/v1' + path, { method, headers, body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body) })
 }
 
 export async function request<T>(method: string, path: string, body?: unknown): Promise<{ status: number; data: T }> {
@@ -168,6 +170,14 @@ function randomKey(): string {
 
 export const get = async <T>(path: string): Promise<T> => (await request<T>('GET', path)).data
 export const post = async <T>(path: string, body: unknown = {}): Promise<T> => (await request<T>('POST', path, body)).data
+
+/** A file can only be read with the token, so a plain link to it would not work. */
+export async function getFile(id: string): Promise<Blob> {
+  const response = await fetch(`/api/v1/attachments/${id}/content`, { headers: { Authorization: 'Bearer ' + token } }).catch(() => { throw new ApiError(0, 'offline', 'offline') })
+  if (response.ok) return response.blob()
+  const data = await response.json().catch(() => null)
+  throw new ApiError(response.status, data?.code ?? 'unknown', data?.detail ?? String(response.status))
+}
 
 /** Reads all pages, but not without end. */
 export async function getAll<T>(path: string, max = 1000): Promise<T[]> {

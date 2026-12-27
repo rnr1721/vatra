@@ -18,6 +18,7 @@ use App\Domain\Project\Project;
 use App\Domain\Project\ProjectAccess;
 use App\Domain\Project\Role;
 use App\Domain\Rule\Rule;
+use App\Domain\Task\Attachment;
 use App\Domain\Task\Comment;
 use App\Domain\Task\Field;
 use App\Domain\Task\FieldType;
@@ -193,7 +194,7 @@ final class View
             'created_by' => self::shortActor($details->createdBy),
             'created_at' => self::time($task->createdAt()),
             'updated_at' => self::time($task->updatedAt()),
-            'links' => self::links('/tasks/'.$task->id(), ['context', 'comments', 'events']) + [
+            'links' => self::links('/tasks/'.$task->id(), ['context', 'comments', 'attachments', 'events']) + [
                 'decisions' => self::API.'/decisions?task='.$task->id(),
                 'approvals' => self::API.'/approvals?task='.$task->id(),
             ],
@@ -305,6 +306,7 @@ final class View
             'decisions' => array_map(self::decision(...), $context->decisions),
             'proposed_decisions' => array_map(self::decision(...), $context->proposed),
             'waiting_approvals' => array_map(self::approval(...), $context->approvals),
+            'attachments' => array_map(static fn (Attachment $a): array => self::attachment($a, $context->actors[$a->addedBy()->value]), $context->attachments),
             'comments' => array_map(static fn (Comment $c): array => self::comment($c, $context->actors[$c->authorId()->value]), $context->comments),
             'events' => array_map(static fn (Event $e): array => self::event($e, $context->actors[$e->actorId()->value]), $context->events),
             'statuses' => array_map(self::status(...), $context->statuses),
@@ -331,6 +333,22 @@ final class View
             'body' => $comment->body(),
             'created_at' => self::time($comment->createdAt()),
             'edited_at' => null === $comment->editedAt() ? null : self::time($comment->editedAt()),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function attachment(Attachment $attachment, Actor $addedBy): array
+    {
+        return [
+            'id' => $attachment->id()->value,
+            'task_id' => $attachment->taskId()->value,
+            'name' => $attachment->name(),
+            'media_type' => $attachment->mediaType(),
+            'size' => $attachment->size(),
+            'sha256' => $attachment->sha256(),
+            'added_by' => self::shortActor($addedBy),
+            'created_at' => self::time($attachment->createdAt()),
+            'links' => self::links('/attachments/'.$attachment->id(), ['content']),
         ];
     }
 

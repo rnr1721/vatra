@@ -14,13 +14,14 @@ final class SuspensionTest extends ProjectApiTestCase
         $this->call(201, 'POST', $this->project.'/rules', $this->owner, ['name' => 'Review', 'effect' => 'approval', 'approver_role_id' => $this->roles['Owner'], 'becomes' => ['status_class' => 'done']]);
         $approval = $this->call(202, 'PATCH', '/tasks/'.$task['id'], $this->bob, ['version' => $task['version'], 'status_id' => $this->statuses['Done']]);
         $comment = $this->call(201, 'POST', '/tasks/'.$task['id'].'/comments', $this->bob, ['body' => 'Mine']);
+        $attachment = self::json($this->handle(\Symfony\Component\HttpFoundation\Request::create('/api/v1/tasks/'.$task['id'].'/attachments?name=a.txt', 'POST', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$this->owner, 'CONTENT_TYPE' => 'text/plain'], content: 'x')));
         $decision = $this->call(201, 'POST', $this->project.'/decisions', $this->bob, ['what' => 'This', 'why' => 'That']);
         $field = $this->call(200, 'GET', $this->project.'/fields', $this->owner)['items'][0]['id'];
         $rule = $this->call(200, 'GET', $this->project.'/rules', $this->owner)['items'][0]['id'];
         $invitation = $this->call(201, 'POST', $this->workspace.'/invitations', $this->owner, []);
         $ids = [
             'workspace' => substr($this->workspace, 12), 'project' => substr($this->project, 10), 'task' => $task['id'], 'approval' => $approval['id'], 'comment' => $comment['id'],
-            'decision' => $decision['id'], 'status' => $this->statuses['Done'], 'field' => $field, 'rule' => $rule, 'role' => $role, 'member' => $this->ownerId, 'invitation' => $invitation['id'],
+            'decision' => $decision['id'], 'status' => $this->statuses['Done'], 'field' => $field, 'rule' => $rule, 'role' => $role, 'member' => $this->ownerId, 'invitation' => $invitation['id'], 'attachment' => $attachment['id'],
         ];
 
         $this->suspend(true);
@@ -36,6 +37,7 @@ final class SuspensionTest extends ProjectApiTestCase
                 !\in_array($method, ['POST', 'PUT', 'PATCH'], true) => null,
                 default => self::body($route['path'], $method, $ids),
             };
+            $path .= str_ends_with($path, '/attachments') && 'POST' === $method ? '?name=new.txt' : '';
             self::assertSame('suspended', $this->call(403, $method, $path, $this->bob, $body)['code'], $method.' '.$path);
             ++$checked;
         }

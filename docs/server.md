@@ -25,6 +25,7 @@ Settings go into the same `.env`:
 | `BIND` | Where to listen | `127.0.0.1:8000`, only this machine |
 | `RATE_LIMIT` | Requests per minute for one participant, 0 for no limit | 600 |
 | `TASK_LIMIT` | How much one participant may do in one task within an hour, 0 for no limit. It stops programs that keep answering each other | 60 |
+| `FILE_LIMIT_MB` | How large one file of a task may be | 50 |
 | `ACTOR_NAME` | Name of the first participant | Owner |
 
 ## HTTPS
@@ -41,10 +42,11 @@ Set `PUBLIC_URL` to the same address and run `docker compose up -d` again.
 
 ## Backups
 
-Everything worth keeping is in the database.
+Everything worth keeping is in the database and in the files of tasks. The database first: then every file it knows is in the second one.
 
 ```sh
 docker compose exec -T db pg_dump -U vatra vatra > vatra.sql
+docker compose exec -T app tar -C var -c files > files.tar
 ```
 
 To restore on a clean machine, with the same `.env`:
@@ -53,15 +55,16 @@ To restore on a clean machine, with the same `.env`:
 docker compose up -d --wait db
 docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U vatra vatra < vatra.sql
 docker compose up -d --build
+docker compose exec -T app tar -C var -x < files.tar
 ```
 
 Tokens keep working after that: the database holds only their hashes. A backup you have never restored is only a hope, so try it once.
 
-With `./start` and SQLite the data is one file, `backend/var/vatra.db`. Stop the server before you copy it.
+With `./start` and SQLite the data is `backend/var/vatra.db`, and `backend/var/files` with the files of tasks. Stop the server before you copy them.
 
 ## Move here from `./start`
 
-You have begun alone with `./start` and SQLite, and now there is a team. Everything moves: tasks, comments, decisions, the whole journal, roles, rules and tokens. Nobody has to sign in again.
+You have begun alone with `./start` and SQLite, and now there is a team. Everything moves: tasks, comments, decisions, files, the whole journal, roles, rules and tokens. Nobody has to sign in again.
 
 1. Bring both sides to the same version with `git pull`. Stop `./start`, so that nothing new is written meanwhile.
 2. Where Vatra has lived so far:
@@ -76,7 +79,7 @@ You have begun alone with `./start` and SQLite, and now there is a team. Everyth
    ```sh
    docker compose build app
    docker compose up -d --wait db
-   docker compose run --rm -T --entrypoint php app bin/console app:import < vatra.jsonl
+   docker compose run --rm -T -u www-data --entrypoint php app bin/console app:import < vatra.jsonl
    docker compose up -d
    ```
 
@@ -116,6 +119,7 @@ The database is updated at the start. What is new and whether something needs yo
 
 - Passwords and single sign-on do not exist yet, only tokens.
 - The journal cannot be edited through Vatra, but whoever has access to the database can still change it.
-- Files cannot be attached to tasks yet.
+- Files lie on the disk of the server, `S3` and the like are not supported yet. When less than 200 MB are left, new files are refused, so that the database can go on.
+- Files are not checked for viruses. Vatra only hands them out to be saved and never opens or runs them.
 - One server handles everything. We have not measured how large a team it can carry.
 - It is AGPL: use it inside a company as you like. If you change it and offer it to others over a network, offer them your changes too.

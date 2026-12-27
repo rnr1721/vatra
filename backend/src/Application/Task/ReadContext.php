@@ -16,6 +16,8 @@ use App\Domain\Rule\ApprovalState;
 use App\Domain\Rule\RuleRepository;
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Uuid;
+use App\Domain\Task\Attachment;
+use App\Domain\Task\AttachmentRepository;
 use App\Domain\Task\Comment;
 use App\Domain\Task\TaskFilter;
 use App\Domain\Task\TaskRepository;
@@ -33,6 +35,7 @@ final readonly class ReadContext
         private VisibleTask $visibleTask,
         private TaskRepository $repository,
         private ProjectRepository $projects,
+        private AttachmentRepository $attachments,
         private RuleRepository $rules,
         private EventRepository $events,
         private ActorRepository $actors,
@@ -64,6 +67,7 @@ final readonly class ReadContext
         $decisions = $last('decisions', $about(DecisionState::Accepted), self::LAST);
         $proposed = $last('proposed_decisions', $about(DecisionState::Proposed), self::LAST);
         $approvals = $last('waiting_approvals', $this->approvals->matching(new ApprovalFilter($by, task: $id, state: ApprovalState::Pending), self::LAST + 1, null, false), self::LAST);
+        $files = $this->attachments->ofTask($id);
         $comments = array_reverse($last('comments', $this->repository->lastComments($id, self::LAST + 1), self::LAST));
         $events = array_reverse($last('events', $this->events->lastOfTask($id, self::LAST + 1), self::LAST));
 
@@ -76,12 +80,14 @@ final readonly class ReadContext
             $decisions,
             $proposed,
             $approvals,
+            $files,
             $comments,
             $events,
             $this->repository->workflow($project)->statuses(),
             $this->repository->fieldSet($project)->fields(),
             $this->rules->ofProject($project)->rules(),
             $this->actors->findMany([
+                ...array_map(static fn (Attachment $a): Uuid => $a->addedBy(), $files),
                 ...array_map(static fn (Comment $c): Uuid => $c->authorId(), $comments),
                 ...array_map(static fn (Event $e): Uuid => $e->actorId(), $events),
             ]),

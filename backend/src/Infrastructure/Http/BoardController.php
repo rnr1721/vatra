@@ -27,7 +27,7 @@ final readonly class BoardController
             'Content-Type' => 'text/html; charset=utf-8',
             'Cache-Control' => 'no-cache', // The files it refers to have a hash in the name and may be cached.
             // Only our own files. Someone's text in a task can never become a script.
-            'Content-Security-Policy' => "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+            'Content-Security-Policy' => "default-src 'self'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
             'X-Content-Type-Options' => 'nosniff',
             'Referrer-Policy' => 'no-referrer',
         ]);

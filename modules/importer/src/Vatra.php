@@ -24,6 +24,15 @@ final readonly class Vatra
         ], $body))->data;
     }
 
+    public function attach(string $task, File $file, string $content): void
+    {
+        patiently('Vatra', fn (): Answer => Http::send('POST', $this->address."/api/v1/tasks/$task/attachments?name=".rawurlencode($file->name), [
+            'Authorization: Bearer '.$this->token,
+            'Content-Type: '.$file->mediaType,
+            'Idempotency-Key: import-'.hash('sha256', $task.$file->id.hash('sha256', $content)),
+        ], $content));
+    }
+
     /** @return iterable<array<string, mixed>> */
     public function all(string $path): iterable
     {

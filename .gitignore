@@ -9,3 +9,5 @@
 /modules/example/example.json*
 /.env
 /vatra.jsonl
+/vatra.sql
+/files.tar

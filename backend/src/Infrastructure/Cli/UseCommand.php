@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Cli;
 
 use App\Application\Access\Authenticate;
+use App\Application\Task\Attachments;
 use App\Application\Workspace\Invitations;
 use App\Domain\Actor\Actor;
 use App\Domain\Shared\DomainError;
@@ -13,6 +14,9 @@ use App\Infrastructure\Mcp\ApiRequest;
 use App\Infrastructure\Mcp\Toolbox;
 use App\Infrastructure\Mcp\ToolCaller;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Domain\Shared\Uuid;
+use App\Infrastructure\Http\ApiResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -37,6 +41,7 @@ final class UseCommand extends Command
         private readonly ToolCaller $caller,
         private readonly Authenticate $authenticate,
         private readonly Invitations $invitations,
+        private readonly Attachments $attachments,
         private readonly EntityManagerInterface $em,
         #[Autowire('%env(default:cli_home:VATRA_HOME)%')] private readonly string $home,
     ) {
@@ -58,6 +63,7 @@ final class UseCommand extends Command
                 'help' === $command => $this->help($words[0] ?? null, $output),
                 'login' === $command => $this->login($words[0] ?? '', $output),
                 'join' === $command => $this->join($words, $output),
+                'attach' === $command => $this->attach($words, $output),
                 'wait' === $command => $this->wait($words[0] ?? '600', $output),
                 \in_array($command, self::METHODS, true) => $this->show($this->answer(ApiRequest::NAME, $this->api($command, $words)), $output),
                 default => $this->show($this->answer(self::name($command), $this->arguments(self::name($command), $words)), $output),
@@ -85,6 +91,11 @@ final class UseCommand extends Command
 
     private function show(Response $response, OutputInterface $output): int
     {
+        if ($response instanceof StreamedResponse) {
+            $response->sendContent(); // A file, as it is: ./vatra GET /attachments/<id>/content > plan.png
+
+            return Command::SUCCESS;
+        }
         $body = (string) $response->getContent();
         $data = json_decode($body);
         if ('' !== $body) {
@@ -125,6 +136,30 @@ final class UseCommand extends Command
             $this->em->clear(); // Others write to the same database, so nothing may be remembered.
             sleep(min(2, $left));
         }
+    }
+
+    /** @param list<string> $words */
+    private function attach(array $words, OutputInterface $output): int
+    {
+        $given = array_column(array_map(self::pair(...), $words), 1, 0);
+        $path = $given['file'] ?? null;
+        if (!isset($given['task_id'], $path)) {
+            throw new DomainError('field_required', 'Usage: ./vatra attach task_id=WEB-12 file=plan.png [name="Another name.png"]');
+        }
+        $path = str_starts_with($path, '/') ? $path : (getenv('VATRA_FROM') ?: '.').'/'.$path;
+        $file = is_file($path) ? @fopen($path, 'r') : false;
+        if (false === $file) {
+            throw new DomainError('file_not_found', \sprintf('There is no file %s here, or it cannot be read.', $path));
+        }
+        $task = $this->answer('get_task', ['task_id' => $given['task_id']]);
+        if ($task->getStatusCode() >= 400) {
+            return $this->show($task, $output);
+        }
+        $me = $this->me();
+        $id = json_decode((string) $task->getContent(), true)['task']['id'];
+        $added = $this->attachments->add($me->id(), Uuid::fromString($id), $given['name'] ?? basename($path), null, $file);
+
+        return $this->show(new ApiResponse(View::attachment($added, $me), 201), $output);
     }
 
     private function me(): Actor
@@ -206,6 +241,7 @@ final class UseCommand extends Command
                 '  ./vatra add_comment task_id=WEB-12 body=-        "-" reads the value from the input',
                 '  ./vatra GET /projects                            any other request to the API', '');
             array_push($lines, '',
+                '  attach task_id= file=  Attach a file. To get one: GET /attachments/<id>/content > plan.png',
                 '  wait [seconds]         Wait until something concerns you, then show the inbox. 600 if not said, or "forever"',
                 '  login <token>          Remember who you are. VATRA_TOKEN in the environment is stronger',
                 '  join <code> name=…     Come in by an invitation as someone new, without name= as yourself',

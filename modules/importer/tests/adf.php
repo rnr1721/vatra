@@ -26,11 +26,11 @@ $cases = [
     'boxes and decisions' => [[$n('taskList', [$n('taskItem', [$t('done')], ['state' => 'DONE']), $n('taskList', [$n('taskItem', [$t('inside')], ['state' => 'TODO'])])]), $n('decisionList', [$n('decisionItem', [$t('SQLite')], ['state' => 'DECIDED'])])], "- [x] done\n  - [ ] inside\n\n- SQLite"],
     'a table' => [[$n('table', [$n('tableRow', [$n('tableHeader', [$p($t('A|B'))]), $n('tableHeader', [$p($t('C'))])]), $n('tableRow', [$n('tableCell', [$p($t('1')), $p($t('2'))])])])], "| A\\|B | C |\n| --- | --- |\n| 1 2 |  |"],
     'code, quotes and panels' => [[$n('codeBlock', [$t("if (a) {\n  b();\n}")], ['language' => 'js']), $n('panel', [$p($t('Careful')), $p($t('Really'))], ['panelType' => 'warning']), $n('rule')], "```js\nif (a) {\n  b();\n}\n```\n\n> Careful\n> \n> Really\n\n---"],
-    'people, dates, faces and files' => [[$p(['type' => 'mention', 'attrs' => ['text' => '@Rita']], $t(' till '), ['type' => 'date', 'attrs' => ['timestamp' => '1735689600000']], $t(' '), ['type' => 'emoji', 'attrs' => ['shortName' => ':fire:', 'text' => '🔥']], $t(' '), ['type' => 'status', 'attrs' => ['text' => 'READY']]), $n('mediaSingle', [['type' => 'media', 'attrs' => ['id' => 'x', 'type' => 'file', 'alt' => 'a.png']]]), $n('mediaGroup', [['type' => 'media', 'attrs' => ['id' => 'y']]])], "@Rita till 2025-01-01 🔥 READY\n\n[a.png](https://e.com/a.png)\n\n(file)"],
+    'people, dates, faces and files' => [[$p(['type' => 'mention', 'attrs' => ['text' => '@Rita']], $t(' till '), ['type' => 'date', 'attrs' => ['timestamp' => '1735689600000']], $t(' '), ['type' => 'emoji', 'attrs' => ['shortName' => ':fire:', 'text' => '🔥']], $t(' '), ['type' => 'status', 'attrs' => ['text' => 'READY']]), $n('mediaSingle', [['type' => 'media', 'attrs' => ['id' => 'x', 'type' => 'file', 'alt' => 'a.png']]]), $n('mediaGroup', [['type' => 'media', 'attrs' => ['id' => 'y']]])], "@Rita till 2025-01-01 🔥 READY\n\n(a.png)\n\n(file)"],
     'something new keeps its words' => [[$n('hologram', [$p($t('still here'))])], 'still here'],
 ];
 foreach ($cases as $what => [$content, $expected]) {
-    $adf = new Adf(['a.png' => 'https://e.com/a.png']);
+    $adf = new Adf();
     $actual = $adf->markdown(['type' => 'doc', 'content' => $content]);
     if ($expected !== $actual) {
         fwrite(\STDERR, "FAILED: $what\nexpected\n$expected\nactual\n$actual\n");

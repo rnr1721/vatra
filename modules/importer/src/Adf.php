@@ -12,11 +12,6 @@ final class Adf
     /** @var array<string, true> kinds of nodes that were not understood */
     private array $unknown = [];
 
-    /** @param array<string, string> $files name of a file => its address */
-    public function __construct(private readonly array $files = [])
-    {
-    }
-
     /** @param array<string, mixed>|string|null $document */
     public function markdown(array|string|null $document): string
     {
@@ -236,11 +231,15 @@ final class Adf
         return implode("\n", [$write($first), '|'.str_repeat(' --- |', $width), ...array_map($write, $lines)]);
     }
 
-    /** @param array<string, mixed> $attributes */
+    /**
+     * The file itself is among the files of the task, and here stands its name.
+     *
+     * @param array<string, mixed> $attributes
+     */
     private function file(array $attributes): string
     {
         $name = trim((string) ($attributes['alt'] ?? ''));
-        $address = $attributes['url'] ?? $this->files[$name] ?? null;
+        $address = $attributes['url'] ?? null;
         $shown = '' === $name ? 'file' : self::escape($name);
 
         return null === $address ? "($shown)" : "[$shown]($address)";

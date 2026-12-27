@@ -13,6 +13,14 @@ final readonly class Remark
     }
 }
 
+/** A file of a task. */
+final readonly class File
+{
+    public function __construct(public string $id, public string $name, public int $size, public string $mediaType, public string $url)
+    {
+    }
+}
+
 /** A task as it was somewhere else. */
 final readonly class Issue
 {
@@ -22,6 +30,7 @@ final readonly class Issue
      * @param string                $class    not_started, in_progress or done
      * @param array<string, mixed>  $values   key of a field in Vatra => value: type, priority, estimate, story_points, due_date, tags
      * @param array<string, string> $facts    what has no field here and still must not be lost: name of the fact in Words => Markdown
+     * @param list<File>            $files
      * @param int                   $remarks  how many comments there are
      * @param list<string>          $left     kinds of things that stay behind, for the report
      * @param bool                  $isClosed only some may see it there, so it stays there
@@ -38,6 +47,7 @@ final readonly class Issue
         public ?string $parent,
         public ?string $assignee,
         public array $facts,
+        public array $files,
         public int $remarks,
         public array $left,
         public string $url,
@@ -64,6 +74,9 @@ interface Source
 
     /** @return list<Remark> comments of one issue, oldest first */
     public function remarks(Issue $issue): array;
+
+    /** @param resource $into gets the content of a file */
+    public function download(File $file, $into): void;
 
     /**
      * Options of a field in the order they should have, the most urgent priority last.

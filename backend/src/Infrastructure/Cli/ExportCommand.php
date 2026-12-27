@@ -26,12 +26,14 @@ final class ExportCommand extends Command
 
             return Command::FAILURE;
         }
-        $lines = 0;
-        $this->transfer->export(static function (string $line) use ($output, &$lines): void {
+        $rows = 0;
+        $files = 0;
+        $lost = $this->transfer->export(static function (string $line) use ($output, &$rows, &$files): void {
             $output->writeln($line, OutputInterface::OUTPUT_RAW);
-            ++$lines;
+            $rows += (int) str_starts_with($line, '[');
+            $files += (int) (str_starts_with($line, '{"file"') && str_ends_with($line, ',"last":true}'));
         });
-        fwrite(\STDERR, Json::line(['status' => 'ok', 'rows' => $lines - 2])."\n");
+        fwrite(\STDERR, Json::line(['status' => 'ok', 'rows' => $rows, 'files' => $files] + ([] === $lost ? [] : ['lost_files' => $lost]))."\n");
 
         return Command::SUCCESS;
     }

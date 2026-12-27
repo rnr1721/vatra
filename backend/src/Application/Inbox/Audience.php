@@ -64,6 +64,12 @@ final readonly class Audience
         return $this->members($task->projectId(), $tell);
     }
 
+    /** @return array<string, Reason> */
+    public function ofFile(Task $task): array
+    {
+        return $this->members($task->projectId(), array_fill_keys(array_map(strval(...), array_filter([$task->assigneeId(), $task->createdBy()])), Reason::Attached));
+    }
+
     /**
      * @param list<Rule> $waiting
      *

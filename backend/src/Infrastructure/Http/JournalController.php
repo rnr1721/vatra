@@ -18,7 +18,7 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/api/v1')]
 final readonly class JournalController
 {
-    private const array ABOUT = ['task', 'comment', 'approval', 'decision', 'member', 'role', 'rule', 'status', 'field', 'project'];
+    private const array ABOUT = ['task', 'comment', 'attachment', 'approval', 'decision', 'member', 'role', 'rule', 'status', 'field', 'project'];
 
     public function __construct(private ReadJournal $journal, private ActorRepository $actors)
     {

@@ -4,7 +4,7 @@ Moves a project from another tracker into Vatra. Jira Cloud is supported now.
 
 - **Keys stay.** `SHOP-71` is still `SHOP-71`, so branches, commits and links in texts lead to the same task.
 - **It looks first.** Without `--go` it only says what will come, what will change and what will stay behind.
-- **It can be run again.** Only new tasks and comments are added. So import, try it for a week next to Jira, and run it once more on the day you move.
+- **It can be run again.** Only new tasks, comments and files are added. So import, try it for a week next to Jira, and run it once more on the day you move.
 - **It only reads** the other side.
 
 ## Start
@@ -36,7 +36,7 @@ If it stops halfway, run the same again. Two thousand tasks with four thousand c
 | `people` | For those whose names differ: `{"Name in Jira": "Name in Vatra"}` |
 | `project` | The key in Vatra, only if the import is in several projects |
 | `source.only` | A part of the project in JQL, for example `created >= -365d` |
-| `source.restricted_too` | `true` to take tasks with a security level and comments for some roles too. In Vatra everyone in the project will read them |
+| `source.restricted_too` | `true` to take tasks with a security level and comments for some roles too. In Vatra everyone in the project will read them. A file from such a comment is recognised by its name in the comment, so look at the files of such tasks yourself |
 | `language` | Of what the import writes into tasks: `en`, `uk` or `ru` |
 
 ## What becomes what
@@ -50,11 +50,12 @@ If it stops halfway, run the same again. Two thousand tasks with four thousand c
 | Epic, parent | The task it stands under |
 | Assignee | The same person, if the task is not finished. For finished ones a line in the text, so nobody is called to old work |
 | Comments | Comments of the import, each with the name, the time and a link. Very long discussions come several in one |
-| Reporter, components, versions, sprint, resolution, environment, links, files | Lines under the description |
+| Files | Files of the task. Those larger than Vatra allows stay as links to Jira |
+| Reporter, components, versions, sprint, resolution, environment, links | Lines under the description |
 
 The import does not pretend to be other people. The journal says honestly that the import has written this today, and the text says who said it and when.
 
-What stays in Jira: the history of changes, the files themselves, work logs, watchers, and fields of your own. The first run counts them.
+What stays in Jira: the history of changes, work logs, watchers, and fields of your own. The first run counts them.
 
 After the import you may want to delete the standard statuses you do not use. The field "Jira" keeps the old key: the next run finds by it what is already here, so delete it only when you have moved for good.
 

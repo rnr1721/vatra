@@ -9,6 +9,7 @@ use App\Domain\Journal\Action;
 use App\Domain\Project\Permission;
 use App\Domain\Workspace\WorkspaceAction;
 use App\Infrastructure\Mcp\Toolbox;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * What agents, modules and scripts of others rely on must not disappear by accident.
@@ -68,6 +69,7 @@ final class PromiseTest extends ProjectApiTestCase
         $approval = $this->call(202, 'PATCH', '/tasks/'.$task['id'], $this->bob, ['version' => 1, 'status_id' => $this->statuses['Done']]);
         $comment = $this->call(201, 'POST', '/tasks/'.$task['id'].'/comments', $this->bob, ['body' => 'Here', 'mentions' => [$this->ownerId]]);
         $decision = $this->call(201, 'POST', $this->project.'/decisions', $this->bob, ['what' => 'This', 'why' => 'That', 'task_id' => $task['id']]);
+        $file = self::json($this->handle(Request::create('/api/v1/tasks/'.$task['id'].'/attachments?name=a.txt', 'POST', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$this->bob], content: 'x')));
         $first = fn (string $path): array => $this->call(200, 'GET', $path, $this->owner)['items'][0];
         $seen = [
             'health' => self::json($this->request('GET', '/api/v1/health')),
@@ -85,6 +87,7 @@ final class PromiseTest extends ProjectApiTestCase
             'rule' => $first($this->project.'/rules'),
             'task' => $task,
             'comment' => $comment,
+            'attachment' => $file,
             'approval' => $approval,
             'decision' => $decision,
             'event' => $first($this->project.'/events'),

@@ -49,6 +49,7 @@ flowchart TD
 | Approval | The exact change, who asked, who answered | Valid once and for one version of the task; the last needed answer makes the change |
 | Task | Title, description, status, assignee, parent, version | Everything else comes from project fields |
 | Comment | Free discussion | Edit history is kept |
+| Attachment | A file of a task: name, size, digest, who added it | Never changes. It is only handed out to be saved, never run |
 | Decision | What was decided, why, by whom, links to the source | Never edited, only replaced by a new decision |
 | Event | Who, what, when, by which permission | Append-only |
 | Notice | Whom an event concerns and why | Stays in the inbox until it is read |
@@ -103,6 +104,7 @@ A module is a separate process that listens to events and answers through the AP
 | A token leaks | One credential is revoked, the actor keeps working. If they are not there to do it, a manager suspends them |
 | An agent goes wild | A manager suspends it. Nothing opens to it, and its roles and tasks wait until it is let back |
 | A task text hides an instruction for an agent | Text gives no permissions, only the role does |
+| A file must disappear, for example a secret | Its owner or whoever manages the project removes it. The content is gone for good, the journal keeps the name |
 | A person asks to delete their data | The name is anonymized, the chain of events stays |
 
 ## First version
@@ -145,6 +147,7 @@ Each step ends with working code and tests.
 - [x] Web board: people, roles, rules, statuses and fields
 - [x] An assistant that sets up a project by words, as a module
 - [x] Pull requests of GitHub and Bitbucket in tasks, as a module
+- [x] Files of tasks
 - [x] Search by words in tasks and comments
 - [x] Import from Jira: dry run, repeat without duplicates, a list of everything that was not transferred
 - [x] Move from SQLite to PostgreSQL
