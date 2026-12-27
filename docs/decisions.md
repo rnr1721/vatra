@@ -82,6 +82,6 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 76 | A manager cannot see or revoke tokens of others | A token opens every workspace its owner belongs to. Suspending does the same for one workspace, at once and for all tokens |
 | 77 | The last use of a token is written once an hour at most | It is enough to find a forgotten token, and reading does not turn into writing |
 | 78 | The journal of a workspace is read only by its managers | It says who was invited and why someone was suspended |
-| 79 | The module for repositories asks GitHub and does not wait for webhooks | A webhook needs an address open to the world, and most start at home or in an office. Asking "has anything changed?" costs nothing with a token |
+| 79 | The module for repositories asks GitHub and Bitbucket and does not wait for webhooks | A webhook needs an address open to the world, and most start at home or in an office. Asking "has anything changed?" costs nothing with a token |
 | 80 | Pull requests from forks are not heard until they are merged | In a public repository anyone could write into the project and in front of its agents. Merging is already the word of the team |
 | 81 | A key in the title or the branch moves the task, a key in the description only mentions it | Descriptions name neighbours, and a wrong "Done" is worse than one more click |

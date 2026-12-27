@@ -68,7 +68,7 @@ final class Http
         if (($status >= 200 && $status < 300) || 304 === $status) {
             return new Answer($status, \is_array($data) ? $data : [], $found);
         }
-        $detail = $data['detail'] ?? $data['message'] ?? null;
+        $detail = $data['detail'] ?? $data['message'] ?? $data['error']['message'] ?? null;
 
         throw new Refusal($status, \is_string($detail) ? $detail : 'answered '.$status, self::wait($found), \is_string($data['code'] ?? null) ? $data['code'] : '');
     }

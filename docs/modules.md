@@ -93,6 +93,6 @@ New actions and reasons may appear later, so ignore what you do not know. Those 
 
 ## Other systems
 
-[Repositories](../modules/repositories) is an example: it tells tasks what happens to pull requests on GitHub, and has one class for everything that is special about GitHub.
+[Repositories](../modules/repositories) is an example: it tells tasks what happens to pull requests on GitHub and Bitbucket, and has one small class for what is special about each.
 
 A module that connects Vatra with a chat, a repository or a calendar translates between the two and keeps the names of the other system to itself. The core never learns them.
