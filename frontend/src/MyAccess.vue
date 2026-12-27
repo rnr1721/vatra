@@ -27,8 +27,10 @@ const facts = (token: Token): string => [
   token.current ? t('thisToken') : token.last_used_at ? t('tokenUsed', { date: date(token.last_used_at) }) : t('tokenUnused'),
 ].join(', ')
 const read = async (): Promise<void> => { tokens.value = (await get<Page<Token>>('/me/tokens')).items }
+const version = ref('')
 onMounted(() => {
   dialog.value?.showModal()
+  get<{ version: string }>('/health').then((health) => { version.value = health.version }).catch(complain)
   read().catch(complain)
 })
 async function issue(): Promise<void> {
@@ -82,5 +84,6 @@ async function revoke(token: Token): Promise<void> {
       </select></label>
       <div class="buttons"><button class="main">{{ t('issueToken') }}</button><button type="button" class="quiet" @click="dialog?.close()">{{ t('close') }}</button></div>
     </form>
+    <p v-if="version" class="hint">Vatra {{ version }}</p>
   </dialog>
 </template>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Infrastructure\Mcp;
 
+use App\Release;
 use App\Domain\Actor\Actor;
 use App\Infrastructure\Http\ApiResponse;
 use App\Infrastructure\Http\IndexController;
@@ -23,7 +24,7 @@ final readonly class McpController
     private const string MODERN = '2026-07-28';
     private const array LEGACY = ['2025-11-25', '2025-06-18'];
     private const string META = 'io.modelcontextprotocol/';
-    private const array SERVER = ['name' => 'vatra', 'title' => 'Vatra', 'version' => '0.1.0'];
+    private const array SERVER = ['name' => 'vatra', 'title' => 'Vatra', 'version' => Release::VERSION];
     private const int HOUR = 3600000;
 
     public function __construct(

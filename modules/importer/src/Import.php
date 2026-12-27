@@ -140,10 +140,16 @@ final class Import
         foreach ($this->vatra->call('GET', $path.'/fields')['items'] as $field) {
             $this->fields[$field['key']] = $field;
         }
+        $twice = [];
         foreach ($this->vatra->call('GET', $path.'/members')['items'] as $member) {
             if (!$member['suspended']) {
-                $this->members[mb_strtolower($member['actor']['name'])] = $member['actor'];
+                $name = mb_strtolower($member['actor']['name']);
+                isset($this->members[$name]) ? $twice[$name] = $member['actor']['name'] : $this->members[$name] = $member['actor'];
             }
+        }
+        foreach ($twice as $name => $shown) {
+            say("Several members here are called \"$shown\", so nothing is assigned to them.");
+            unset($this->members[$name]);
         }
         foreach ($this->people as $name => $wanted) {
             if (!isset($this->members[mb_strtolower($wanted)])) {
@@ -211,7 +217,12 @@ final class Import
             if ([] === $names || (isset($this->fields[$field]) && 'choice' !== $this->fields[$field]['type'])) {
                 continue;
             }
-            $names = $this->source->order($field, $names);
+            // Two kinds of projects in one Jira may have "Bug" and "bug".
+            $unique = [];
+            foreach ($this->source->order($field, $names) as $name) {
+                $unique[mb_strtolower($name)] ??= $name;
+            }
+            $names = array_values($unique);
             $there = $this->isEmpty ? [] : ($this->fields[$field]['options'] ?? []);
             $known = array_map(mb_strtolower(...), $there);
             $all = [...$there, ...array_filter($names, static fn (string $n): bool => !\in_array(mb_strtolower($n), $known, true))];

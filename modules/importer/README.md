@@ -9,7 +9,11 @@ Moves a project from another tracker into Vatra. Jira Cloud is supported now.
 
 ## Start
 
-You need PHP 8.3+ with openssl.
+You need PHP 8.3+ with openssl. With only Docker put this before every command below:
+
+```sh
+docker run --rm -it --network host -v "$PWD":/app -w /app php:8.4-cli
+```
 
 1. In Vatra create a project with **the same key** as in Jira, and leave it empty.
 2. Invite your people into it. Whoever has the same name as in Jira gets their unfinished tasks.
@@ -25,7 +29,7 @@ You need PHP 8.3+ with openssl.
 7. When you like what it says, the same with `--go` and without `--join`.
 8. After the move remove "Import" from the project and revoke the token of Atlassian.
 
-If it stops halfway, run the same again. With the usual limit of 600 requests a minute a thousand tasks take several minutes.
+If it stops halfway, run the same again. Two thousand tasks with four thousand comments took two minutes and a half without a limit. With the usual one of 600 requests a minute expect about a quarter of an hour. To lift it for the import, find its id with `php backend/bin/console app:actors` and run there `app:limit <actor id> 0`.
 
 | In the config | |
 | --- | --- |

@@ -65,7 +65,7 @@ final class Jira implements Source
         $jql = "project = \"$this->project\"".(isset($this->config['only']) ? " AND ({$this->config['only']})" : '').' ORDER BY key ASC';
         $next = '';
         do {
-            $page = $this->read('/search/jql?'.http_build_query(['jql' => $jql, 'maxResults' => self::PAGE, 'fields' => '*all'] + ('' === $next ? [] : ['nextPageToken' => $next])));
+            $page = $this->read('/search/jql?'.http_build_query(['jql' => $jql, 'maxResults' => self::PAGE, 'fields' => '*all,comment,attachment'] + ('' === $next ? [] : ['nextPageToken' => $next])));
             foreach ($page['issues'] ?? throw new \RuntimeException('Jira gave an answer without issues.') as $item) {
                 yield $this->issue($item);
             }
@@ -195,7 +195,8 @@ final class Jira implements Source
             $fields['parent']['key'] ?? null,
             $fields['assignee']['displayName'] ?? null,
             array_filter($facts, static fn (string $f): bool => '' !== $f),
-            (int) ($fields['comment']['total'] ?? \count($comments)),
+            // If a search does not speak of comments at all, they must not get lost in silence.
+            (int) ($fields['comment']['total'] ?? $this->read("/issue/$key/comment?maxResults=1")['total']),
             $left,
             "$this->site/browse/$key",
             null !== ($fields['security'] ?? null) && !$this->isEverythingWanted(),
