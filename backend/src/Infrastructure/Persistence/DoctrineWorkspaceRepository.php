@@ -6,6 +6,7 @@ namespace App\Infrastructure\Persistence;
 
 use App\Domain\Shared\Uuid;
 use App\Domain\Workspace\Workspace;
+use App\Domain\Workspace\WorkspaceEvent;
 use App\Domain\Workspace\WorkspaceMember;
 use App\Domain\Workspace\WorkspaceRepository;
 use App\Domain\Workspace\WorkspaceTeam;
@@ -33,6 +34,24 @@ final readonly class DoctrineWorkspaceRepository implements WorkspaceRepository
         $this->em->remove($member);
     }
 
+    public function addEvent(WorkspaceEvent $event): void
+    {
+        $this->em->persist($event);
+    }
+
+    public function events(Uuid $workspace, ?int $after, int $limit, bool $newestFirst): array
+    {
+        $query = $this->em->createQueryBuilder()
+            ->select('e')->from(WorkspaceEvent::class, 'e')
+            ->where('e.workspaceId = :id')->setParameter('id', $workspace, UuidType::NAME)
+            ->orderBy('e.number', $newestFirst ? 'DESC' : 'ASC')->setMaxResults($limit);
+        if (null !== $after) {
+            $query->andWhere('e.number '.($newestFirst ? '<' : '>').' :after')->setParameter('after', $after);
+        }
+
+        return $query->getQuery()->getResult();
+    }
+
     public function find(Uuid $id): ?Workspace
     {
         return $this->em->find(Workspace::class, $id);
@@ -41,6 +60,11 @@ final readonly class DoctrineWorkspaceRepository implements WorkspaceRepository
     public function lock(Uuid $id): void
     {
         $this->rowLock->take('workspace', $id);
+        // It may have been read before the lock, and its counter must be current.
+        $known = $this->em->getUnitOfWork()->tryGetById(['id' => $id], Workspace::class);
+        if ($known instanceof Workspace) {
+            $this->em->refresh($known);
+        }
     }
 
     public function team(Uuid $id): WorkspaceTeam

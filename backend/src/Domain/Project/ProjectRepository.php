@@ -45,9 +45,16 @@ interface ProjectRepository
     public function team(Uuid $id): ProjectTeam;
 
     /**
-     * Projects the actor belongs to, in one workspace or in all of them.
+     * Projects open to the actor, in one workspace or in all of them.
      *
      * @return list<ProjectAccess> ordered by id
      */
     public function ofActor(Uuid $actor, ?Uuid $workspace = null): array;
+
+    /**
+     * Where the actor has a place, even if they are suspended.
+     *
+     * @return list<Project> ordered by id
+     */
+    public function withMember(Uuid $actor, Uuid $workspace): array;
 }

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Infrastructure\Persistence;
 
 use App\Domain\Shared\DomainError;
+use App\Application\Shared\FileStorage;
+use App\Domain\Shared\Uuid;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
@@ -27,15 +29,23 @@ final readonly class Transfer
     private const string VERSIONS = 'doctrine_migration_versions';
     private const int FLAGS = \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_PRESERVE_ZERO_FRACTION;
 
-    public function __construct(private Connection $connection)
+    /** Divisible by three, so that pieces in Base64 fit together. */
+    private const int PIECE = 768 * 1024;
+
+    public function __construct(private Connection $connection, private FileStorage $files)
     {
     }
 
-    /** @param callable(string): void $write one line */
-    public function export(callable $write): void
+    /**
+     * @param callable(string): void $write one line
+     *
+     * @return list<string> names of files that the database knows and the disk does not have
+     */
+    public function export(callable $write): array
     {
+        $lost = [];
         // One transaction, so that the parts fit together even if someone keeps working.
-        $this->connection->transactional(function () use ($write): void {
+        $this->connection->transactional(function () use ($write, &$lost): void {
             if ($this->connection->getDatabasePlatform() instanceof PostgreSQLPlatform) {
                 $this->connection->executeStatement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
             }
@@ -44,8 +54,11 @@ final readonly class Transfer
             foreach ($this->tables() as $name => $table) {
                 $tables[$name] = $this->digest($table, static fn (array $row) => $write(json_encode([$name, $row], self::FLAGS)));
             }
+            $lost = $this->exportFiles($write);
             $write(json_encode(['end' => $tables], self::FLAGS));
         });
+
+        return $lost;
     }
 
     /**
@@ -55,7 +68,26 @@ final readonly class Transfer
      */
     public function import(iterable $lines): array
     {
-        return $this->connection->transactional(function () use ($lines): array {
+        $saved = [];
+        try {
+            return $this->importAll($lines, $saved);
+        } catch (\Throwable $error) {
+            array_map($this->files->delete(...), $saved);
+
+            throw $error;
+        }
+    }
+
+    /**
+     * @param iterable<string> $lines
+     * @param list<Uuid>       $saved files that have been written
+     *
+     * @return array<string, int>
+     */
+    private function importAll(iterable $lines, array &$saved): array
+    {
+        return $this->connection->transactional(function () use ($lines, &$saved): array {
+            $file = null;
             $tables = $this->tables();
             if (0 !== (int) $this->connection->fetchOne('SELECT COUNT(*) FROM actor')) {
                 throw new DomainError('not_empty', 'This database already has participants. Everything can be moved only into an empty one, so that nothing is mixed or overwritten.');
@@ -75,6 +107,13 @@ final readonly class Transfer
                     }
                 } elseif (isset($data['end'])) {
                     $end = $data['end'];
+                } elseif (isset($data['file'])) {
+                    $file ??= tmpfile() ?: throw new \RuntimeException('Cannot create a temporary file.');
+                    fwrite($file, (string) base64_decode((string) ($data['data'] ?? ''), true));
+                    if ($data['last'] ?? false) {
+                        $this->importFile(Uuid::fromString($data['file']), $file, $saved);
+                        $file = null;
+                    }
                 } elseif (\is_array($data) && isset($data[0], $data[1], $tables[$data[0]])) {
                     $this->insert($tables[$data[0]], $data[1], $later);
                 } else {
@@ -197,5 +236,45 @@ final readonly class Transfer
     private function version(): string
     {
         return (string) $this->connection->fetchOne('SELECT MAX(version) FROM '.self::VERSIONS);
+    }
+
+    /**
+     * @param callable(string): void $write
+     *
+     * @return list<string>
+     */
+    private function exportFiles(callable $write): array
+    {
+        $lost = [];
+        foreach ($this->connection->iterateKeyValue('SELECT id, name FROM task_attachment ORDER BY id') as $id => $name) {
+            $file = $this->files->open(Uuid::fromString($id));
+            if (null === $file) {
+                $lost[] = $name;
+                continue;
+            }
+            do {
+                $piece = (string) stream_get_contents($file, self::PIECE);
+                $isLast = feof($file) || '' === $piece;
+                $write(json_encode(['file' => $id, 'data' => base64_encode($piece)] + ($isLast ? ['last' => true] : []), self::FLAGS));
+            } while (!$isLast);
+            fclose($file);
+        }
+
+        return $lost;
+    }
+
+    /**
+     * @param resource   $file
+     * @param list<Uuid> $saved
+     */
+    private function importFile(Uuid $id, $file, array &$saved): void
+    {
+        $expected = $this->connection->fetchOne('SELECT sha256 FROM task_attachment WHERE id = ?', [$id->value]);
+        rewind($file);
+        $saved[] = $id;
+        [, $sha256] = $this->files->save($id, $file, \PHP_INT_MAX);
+        if ($expected !== $sha256) {
+            throw new DomainError('not_the_same', 'A file of a task did not come out the same, so nothing has been written. Export again.');
+        }
     }
 }

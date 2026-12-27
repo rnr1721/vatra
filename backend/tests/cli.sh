@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
-export DATABASE_URL="sqlite:///$dir/vatra.db" ACTOR_NAME=Ada
+export FILES_DIR="$dir/files" DATABASE_URL="sqlite:///$dir/vatra.db" ACTOR_NAME=Ada
 unset VATRA_TOKEN
 as() { local who=$1; shift; VATRA_HOME="$dir/$who" ./vatra "$@"; }
 is() { [ "$1" = "$2" ] || { echo "FAILED: $3: expected '$1', got '$2'"; exit 1; }; }
@@ -55,6 +55,13 @@ grep -q 'NOT DONE YET' "$dir/err"
 approval=$(as ada list_approvals waiting_for=me | jq -r '.items[0].id')
 as ada answer_approval approval_id="$approval" answer=approve >/dev/null
 is done "$(as bob get_task task_id=WEB-1 | jq -r .task.status.class)" "after the word it happens"
+
+# Files, said from where one stands
+printf 'Привет' > "$dir/note.txt"
+root=$PWD
+file=$(cd "$dir" && VATRA_HOME="$dir/bob" "$root/vatra" attach task_id=WEB-1 file=note.txt | jq -r .id)
+is Привет "$(as ada GET "/attachments/$file/content")" "a file comes back"
+exits 1 as ada attach task_id=WEB-1 file=nowhere; is file_not_found "$(jq -r .code "$dir/out")" "a file that is not there"
 
 # Mistakes
 exits 1 as ada fly; is unknown_command "$(jq -r .code "$dir/out")" "an unknown command"

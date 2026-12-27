@@ -1,0 +1,20 @@
+{
+  "vatra": "http://127.0.0.1:8000",
+  "name": "Repositories",
+  "language": "en",
+  "every_seconds": 60,
+  "repositories": [
+    {
+      "provider": "github",
+      "repository": "owner/name",
+      "token": "github_pat_…",
+      "move": {"open": "In progress", "merged": "Done"}
+    },
+    {
+      "provider": "bitbucket",
+      "repository": "workspace/name",
+      "token": "ATCTT…",
+      "move": {"open": "In progress", "merged": "Done"}
+    }
+  ]
+}

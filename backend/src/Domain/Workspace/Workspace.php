@@ -11,6 +11,7 @@ use App\Domain\Shared\Uuid;
 class Workspace
 {
     private string $name;
+    private int $lastEventNumber = 0;
 
     public function __construct(
         private Uuid $id,
@@ -33,6 +34,12 @@ class Workspace
     public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    /** Call only while the workspace is locked. */
+    public function nextEventNumber(): int
+    {
+        return ++$this->lastEventNumber;
     }
 
     public function rename(string $name): void

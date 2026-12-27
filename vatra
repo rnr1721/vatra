@@ -5,6 +5,7 @@
 # Settings: DATABASE_URL, VATRA_TOKEN, VATRA_HOME (where to remember who you are, if several live on one machine)
 # and ACTOR_NAME for the first run.
 set -euo pipefail
+export VATRA_FROM="$PWD" # Paths of files are said from where you are.
 cd "$(dirname "${BASH_SOURCE[0]}")"
 home="${VATRA_HOME:-$PWD/backend/var/cli}"
 export VATRA_HOME="$home"

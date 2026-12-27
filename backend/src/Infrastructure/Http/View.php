@@ -18,12 +18,14 @@ use App\Domain\Project\Project;
 use App\Domain\Project\ProjectAccess;
 use App\Domain\Project\Role;
 use App\Domain\Rule\Rule;
+use App\Domain\Task\Attachment;
 use App\Domain\Task\Comment;
 use App\Domain\Task\Field;
 use App\Domain\Task\FieldType;
 use App\Domain\Task\Status;
 use App\Domain\Workspace\Invitation;
 use App\Domain\Workspace\Workspace;
+use App\Domain\Workspace\WorkspaceEvent;
 use App\Domain\Workspace\WorkspaceMember;
 
 /** How the core looks from the outside. One place, so the same thing is always described the same way. */
@@ -74,6 +76,8 @@ final class View
             'id' => $credential->id()->value,
             'title' => $credential->title(),
             'current' => $isCurrent,
+            'expires_at' => null === $credential->expiresAt() ? null : self::time($credential->expiresAt()),
+            'last_used_at' => null === $credential->lastUsedAt() ? null : self::time($credential->lastUsedAt()),
             'created_at' => self::time($credential->createdAt()),
         ];
     }
@@ -97,6 +101,7 @@ final class View
         return [
             'actor' => self::shortActor($actor),
             'manager' => $member->isManager(),
+            'suspended_at' => null === $member->suspendedAt() ? null : self::time($member->suspendedAt()),
             'joined_at' => self::time($member->createdAt()),
         ];
     }
@@ -139,6 +144,7 @@ final class View
         return [
             'actor' => self::shortActor($actor),
             'role_ids' => array_map(strval(...), $member->roleIds()),
+            'suspended' => $member->isSuspended(),
             'joined_at' => self::time($member->createdAt()),
         ];
     }
@@ -188,7 +194,7 @@ final class View
             'created_by' => self::shortActor($details->createdBy),
             'created_at' => self::time($task->createdAt()),
             'updated_at' => self::time($task->updatedAt()),
-            'links' => self::links('/tasks/'.$task->id(), ['context', 'comments', 'events']) + [
+            'links' => self::links('/tasks/'.$task->id(), ['context', 'comments', 'attachments', 'events']) + [
                 'decisions' => self::API.'/decisions?task='.$task->id(),
                 'approvals' => self::API.'/approvals?task='.$task->id(),
             ],
@@ -300,6 +306,7 @@ final class View
             'decisions' => array_map(self::decision(...), $context->decisions),
             'proposed_decisions' => array_map(self::decision(...), $context->proposed),
             'waiting_approvals' => array_map(self::approval(...), $context->approvals),
+            'attachments' => array_map(static fn (Attachment $a): array => self::attachment($a, $context->actors[$a->addedBy()->value]), $context->attachments),
             'comments' => array_map(static fn (Comment $c): array => self::comment($c, $context->actors[$c->authorId()->value]), $context->comments),
             'events' => array_map(static fn (Event $e): array => self::event($e, $context->actors[$e->actorId()->value]), $context->events),
             'statuses' => array_map(self::status(...), $context->statuses),
@@ -330,6 +337,22 @@ final class View
     }
 
     /** @return array<string, mixed> */
+    public static function attachment(Attachment $attachment, Actor $addedBy): array
+    {
+        return [
+            'id' => $attachment->id()->value,
+            'task_id' => $attachment->taskId()->value,
+            'name' => $attachment->name(),
+            'media_type' => $attachment->mediaType(),
+            'size' => $attachment->size(),
+            'sha256' => $attachment->sha256(),
+            'added_by' => self::shortActor($addedBy),
+            'created_at' => self::time($attachment->createdAt()),
+            'links' => self::links('/attachments/'.$attachment->id(), ['content']),
+        ];
+    }
+
+    /** @return array<string, mixed> */
     public static function event(Event $event, Actor $actor): array
     {
         return [
@@ -344,6 +367,26 @@ final class View
             'approval_id' => $event->approvalId()?->value,
             'created_at' => self::time($event->createdAt()),
         ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function workspaceEvent(WorkspaceEvent $event, Actor $actor): array
+    {
+        return [
+            'number' => $event->number(),
+            'action' => $event->action()->value,
+            'actor' => self::shortActor($actor),
+            'subject_id' => $event->subjectId()->value,
+            'changes' => (object) $event->changes(),
+            'note' => $event->note(),
+            'created_at' => self::time($event->createdAt()),
+        ];
+    }
+
+    /** @return array{member?: array<string, mixed>} about whom an event is, if it is about a member: they may be gone from every list by now */
+    public static function eventMember(string $action, ?Actor $subject): array
+    {
+        return str_starts_with($action, 'member.') && null !== $subject ? ['member' => self::shortActor($subject)] : [];
     }
 
     /**

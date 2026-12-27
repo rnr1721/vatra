@@ -17,11 +17,11 @@ final readonly class IssueToken
     {
     }
 
-    public function __invoke(Uuid $actorId, string $title): AccessToken
+    public function __invoke(Uuid $actorId, string $title, ?int $days = null): AccessToken
     {
         $now = $this->clock->now();
         $token = AccessToken::generate();
-        $this->credentials->add(new Credential(Uuid::generate($now), $actorId, $token, $title, $now));
+        $this->credentials->add(new Credential(Uuid::generate($now), $actorId, $token, $title, $now, null === $days ? null : $now->modify(\sprintf('+%d days', $days))));
 
         return $token;
     }

@@ -10,7 +10,7 @@ import SignIn from './SignIn.vue'
 import TaskPanel from './TaskPanel.vue'
 import YourWord from './YourWord.vue'
 import { t } from './i18n'
-import { complain, openProject, route, signOut, start, state, toast, waiting } from './store'
+import { closed, complain, openProject, route, signOut, start, state, toast, waiting } from './store'
 
 const isCreating = ref(false)
 /** Projects are created by managers of a workspace, and by those who may make a workspace of their own. Nobody else should be offered it. */
@@ -64,8 +64,9 @@ onMounted(() => { if (state.isSignedIn) void enter() })
     <Settings v-if="state.project && route.settings" class="right" />
     <Board v-else-if="state.project" class="right" />
     <main v-else-if="!state.isLoading" class="right alone">
-      <h1>{{ t('noProjects') }}</h1>
-      <p>{{ t(mayCreate ? 'noProjectsHint' : 'noProjectsWait') }}</p>
+      <h1>{{ closed ? t('suspendedIn', { where: closed }) : t('noProjects') }}</h1>
+      <p v-if="closed">{{ t('suspendedHint') }}</p>
+      <p v-else>{{ t(mayCreate ? 'noProjectsHint' : 'noProjectsWait') }}</p>
       <button v-if="mayCreate" class="main" @click="isCreating = true">{{ t('createProject') }}</button>
     </main>
 

@@ -82,7 +82,7 @@ final readonly class Appointment
         }
         $rules = $this->rules->ofProject($team->projectId());
         foreach ($roles as $role) {
-            if ((null === $target || !$team->hasRole($target, $role)) && !$team->hasRole($by, $role) && $rules->isApprover($role)) {
+            if ((null === $target || !$team->find($target)?->hasRole($role)) && !$team->hasRole($by, $role) && $rules->isApprover($role)) {
                 throw DomainError::forbidden('approver_role', 'This role approves changes. Only those who have it themselves or manage the rules can give it.');
             }
         }

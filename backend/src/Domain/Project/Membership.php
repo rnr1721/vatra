@@ -11,6 +11,7 @@ class Membership
 {
     /** @var list<string> */
     private array $roleIds = [];
+    private bool $suspended = false;
 
     /** @param list<Uuid> $roleIds */
     public function __construct(
@@ -41,6 +42,22 @@ class Membership
     public function createdAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    public function hasRole(Uuid $role): bool
+    {
+        return \in_array($role->value, $this->roleIds, true);
+    }
+
+    /** Follows the place in the workspace: whoever is suspended there cannot do or see anything here either. */
+    public function isSuspended(): bool
+    {
+        return $this->suspended;
+    }
+
+    public function setSuspended(bool $suspended): void
+    {
+        $this->suspended = $suspended;
     }
 
     /** @param list<Uuid> $roleIds */

@@ -26,6 +26,8 @@ final readonly class VisibleTask
     {
         $team = $this->projects->team($this->projectOf($task));
 
-        return null === $team->find($by) ? throw DomainError::notFound('Task') : $team;
+        $team->permissionsOf($by, 'Task');
+
+        return $team;
     }
 }

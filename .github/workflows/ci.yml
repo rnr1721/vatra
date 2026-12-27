@@ -116,7 +116,7 @@ jobs:
           DATABASE_URL: sqlite:////tmp/modules.db
           PORT: 8001
         run: |
-          kill $(pgrep -f 'php -S 127.0.0.1:8000')
+          kill $(pgrep -f -- '-S 127.0.0.1:8000')
           ./start > modules.json &
           for _ in $(seq 60); do curl -fs http://127.0.0.1:8001/api/v1/health && break; sleep 2; done
 
@@ -125,6 +125,14 @@ jobs:
 
       - name: The assistant asks for a yes and goes around nothing
         run: php modules/assistant/tests/run.php modules.json
+
+      - name: Tasks learn what happens to pull requests
+        run: php modules/repositories/tests/run.php modules.json
+
+      - name: A project moves in from Jira
+        run: |
+          php modules/importer/tests/adf.php
+          docker run --rm --network host -v "$PWD":/app -w /app php:8.4-cli php modules/importer/tests/run.php modules.json
 
   # Every promise of docs/server.md: start, restart, backup, restore on a clean machine.
   server:

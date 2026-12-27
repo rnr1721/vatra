@@ -14,6 +14,8 @@ enum Action: string
     case RoleDeleted = 'role.deleted';
     case MemberAdded = 'member.added';
     case MemberChanged = 'member.changed';
+    case MemberSuspended = 'member.suspended';
+    case MemberResumed = 'member.resumed';
     case MemberRemoved = 'member.removed';
     case StatusCreated = 'status.created';
     case StatusChanged = 'status.changed';
@@ -37,4 +39,6 @@ enum Action: string
     case TaskChanged = 'task.changed';
     case CommentCreated = 'comment.created';
     case CommentChanged = 'comment.changed';
+    case AttachmentAdded = 'attachment.added';
+    case AttachmentRemoved = 'attachment.removed';
 }

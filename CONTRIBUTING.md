@@ -13,8 +13,10 @@ backend/    core and API
   src/Infrastructure/  Doctrine, HTTP, console
 modules/    separate programs that work through the API
   example/             the smallest module, to copy and change
-  assistant/            sets up a project by words, after a yes
+  assistant/           sets up a project by words, after a yes
   notifier/            tells people and agents what has come to their inbox
+  repositories/        tells tasks what happens to pull requests
+  importer/            moves a project in from Jira
 frontend/   web board, an ordinary client of the API (Vue, TypeScript)
   its built copy is in backend/public/app, so running Vatra needs no Node
 docker/     images for permanent use and development
@@ -47,3 +49,10 @@ vendor/bin/phpunit
 ```
 
 To run the tests on PostgreSQL this way, set `DATABASE_URL` to a separate empty database, because the tests wipe it.
+
+## A release
+
+1. In a pull request to `dev`: the version in `backend/src/Release.php`, the date in `CHANGELOG.md`, and `WRITE_PROMISE=1 vendor/bin/phpunit --filter PromiseTest`, which adds what is new to the promise.
+2. Merge `dev` into `main` when CI is green.
+3. On `main`: `git tag v0.1.0 && git push origin v0.1.0`, and a release on GitHub with the text from `CHANGELOG.md`.
+4. In `dev` set the next version with `-dev`.

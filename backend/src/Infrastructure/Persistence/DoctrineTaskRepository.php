@@ -88,7 +88,7 @@ final readonly class DoctrineTaskRepository implements TaskRepository
     public function matching(TaskFilter $filter, array $conditions): array
     {
         $query = $this->select(Task::class)
-            ->join(Membership::class, 'm', 'WITH', 'm.projectId = x.projectId AND m.actorId = :me')
+            ->join(Membership::class, 'm', 'WITH', 'm.projectId = x.projectId AND m.actorId = :me AND m.suspended = false')
             ->setParameter('me', $filter->visibleTo, UuidType::NAME)
             ->orderBy('x.id', $filter->newestFirst ? 'DESC' : 'ASC')->setMaxResults($filter->limit);
         foreach (['projectId' => $filter->project, 'statusId' => $filter->status, 'assigneeId' => $filter->assignee, 'parentId' => $filter->parent] as $field => $value) {
@@ -224,7 +224,7 @@ final readonly class DoctrineTaskRepository implements TaskRepository
     public function fieldsNamed(string $key, Uuid $visibleTo): array
     {
         return $this->select(Field::class)
-            ->join(Membership::class, 'm', 'WITH', 'm.projectId = x.projectId AND m.actorId = :me')
+            ->join(Membership::class, 'm', 'WITH', 'm.projectId = x.projectId AND m.actorId = :me AND m.suspended = false')
             ->setParameter('me', $visibleTo, UuidType::NAME)
             ->where('x.key = :key')->setParameter('key', $key)
             ->getQuery()->getResult();

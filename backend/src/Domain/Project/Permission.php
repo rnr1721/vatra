@@ -31,7 +31,7 @@ enum Permission: string
             self::ManageRules => 'Decide which changes are denied or need approval, and who approves them.',
             self::CreateTasks => 'Create tasks.',
             self::ChangeTasks => 'Change tasks: text, status, assignee, parent and fields.',
-            self::CommentTasks => 'Comment on tasks and edit own comments.',
+            self::CommentTasks => 'Comment on tasks and attach files, edit and remove one\'s own.',
             self::ProposeDecisions => 'Propose decisions.',
             self::AcceptDecisions => 'Have the last word about decisions: accept or reject them.',
         };

@@ -45,13 +45,17 @@ final readonly class Tasks
     /**
      * @param Uuid|null            $status null starts the task in the first status of the workflow
      * @param array<string, mixed> $values field key => value
+     * @param int|null             $number null means the next one
      */
-    public function create(Uuid $by, Uuid $project, string $title, ?string $description, ?Uuid $status, ?Uuid $assignee, ?Uuid $parent, array $values = []): TaskDetails
+    public function create(Uuid $by, Uuid $project, string $title, ?string $description, ?Uuid $status, ?Uuid $assignee, ?Uuid $parent, array $values = [], ?int $number = null): TaskDetails
     {
-        return $this->transaction->run(function () use ($by, $project, $title, $description, $status, $assignee, $parent, $values): TaskDetails {
+        return $this->transaction->run(function () use ($by, $project, $title, $description, $status, $assignee, $parent, $values, $number): TaskDetails {
             $this->projects->lock($project);
             $team = $this->projects->team($project);
             $team->require($by, Permission::CreateTasks);
+            if (null !== $number) {
+                $team->require($by, Permission::ManageProject);
+            }
             $workflow = $this->tasks->workflow($project);
             $this->editor->assertAssignable($team, $assignee);
             $this->editor->assertParentFits($project, null, $parent);
@@ -61,7 +65,7 @@ final readonly class Tasks
             $task = new Task(
                 Uuid::generate($now),
                 $project,
-                $owner->nextTaskNumber(),
+                $owner->nextTaskNumber($number),
                 $title,
                 $description,
                 (null === $status ? $workflow->initial() : $workflow->get($status))->id(),

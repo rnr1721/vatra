@@ -40,15 +40,16 @@ flowchart TD
 | Entity | Holds | Main rule |
 | --- | --- | --- |
 | Actor | Name, status, limits, reference label | Never deleted, only disabled |
-| Credential | Password, token or external sign-in | An actor has several, each revoked separately, but never the last one |
+| Credential | Password, token or external sign-in | An actor has several, each revoked separately, but never the last one. It may stop working by itself on a set day |
 | Invitation | A code for one newcomer, maybe with roles in a project | Works once, for a limited time, while whoever invited could still do it themselves |
-| Workspace | Projects of one team or company | Data of different workspaces never mixes |
+| Workspace | Projects of one team or company | Data of different workspaces never mixes. It has a journal of its own: who let whom in and gave or took power |
 | Project | Workflow, fields, roles, rules, responsible party | Who answers to the outside world is set apart from the roles |
 | Membership | Actor, project, roles | Permissions work only inside the project |
 | Rule | Action, condition, whose approval is needed | Refers to a role, never to the kind of actor |
 | Approval | The exact change, who asked, who answered | Valid once and for one version of the task; the last needed answer makes the change |
 | Task | Title, description, status, assignee, parent, version | Everything else comes from project fields |
 | Comment | Free discussion | Edit history is kept |
+| Attachment | A file of a task: name, size, digest, who added it | Never changes. It is only handed out to be saved, never run |
 | Decision | What was decided, why, by whom, links to the source | Never edited, only replaced by a new decision |
 | Event | Who, what, when, by which permission | Append-only |
 | Notice | Whom an event concerns and why | Stays in the inbox until it is read |
@@ -57,7 +58,7 @@ flowchart TD
 
 **Fields and statuses.** Estimate, due date, priority, type and tags come as a standard set, so a new project is ready to use. The project can change the set. Every status has a class: not started, in progress or done. This way reports and modules understand any workflow, whatever its statuses are called.
 
-**Order inside a project.** Every change first locks its project, so changes of one project go one by one, and different projects do not wait for each other. That is why task numbers and journal numbers have no gaps, and a reader who remembers the last number never misses an event.
+**Order inside a project.** Every change first locks its project, so changes of one project go one by one, and different projects do not wait for each other. That is why no two tasks get one number, journal numbers have no gaps, and a reader who remembers the last number never misses an event.
 
 **Decisions from discussion.** An actor may find an agreement in the comments and propose it as a decision with a link to the source. It becomes accepted by whoever has the permission `decisions.accept`, so the project decides whose word is the last one.
 
@@ -100,8 +101,10 @@ A module is a separate process that listens to events and answers through the AP
 | The task changed while waiting for approval | The approval expires, and whoever asked is told and may ask again |
 | A status is removed from the workflow | The project names a replacement, history keeps the old name. A replacement that a rule guards is refused |
 | The last member with every permission leaves or loses the role | Not possible until the permissions are handed over, even if two owners remove each other at the same moment |
-| A token leaks | One credential is revoked, the actor keeps working |
+| A token leaks | One credential is revoked, the actor keeps working. If they are not there to do it, a manager suspends them |
+| An agent goes wild | A manager suspends it. Nothing opens to it, and its roles and tasks wait until it is let back |
 | A task text hides an instruction for an agent | Text gives no permissions, only the role does |
+| A file must disappear, for example a secret | Its owner or whoever manages the project removes it. The content is gone for good, the journal keeps the name |
 | A person asks to delete their data | The name is anonymized, the chain of events stays |
 
 ## First version
@@ -133,7 +136,7 @@ Each step ends with working code and tests.
 - [x] Tasks: workflow, version, comments, basic filters, together with the journal and protection from repeated requests
 - [x] Task fields set by the project (estimate, due date, priority, type, tags) and filters by them
 - [x] Inbox: events that concern an actor
-- [ ] A journal of the workspace itself
+- [x] A journal of the workspace itself, suspended members, tokens that expire
 - [x] Rules and approvals
 - [x] Decisions and task context
 - [x] MCP
@@ -143,8 +146,10 @@ Each step ends with working code and tests.
 - [x] Web board: projects, tasks, decisions, approvals, inbox
 - [x] Web board: people, roles, rules, statuses and fields
 - [x] An assistant that sets up a project by words, as a module
+- [x] Pull requests of GitHub and Bitbucket in tasks, as a module
+- [x] Files of tasks
 - [x] Search by words in tasks and comments
-- [ ] Import from Jira: dry run, repeat without duplicates, a list of everything that was not transferred
+- [x] Import from Jira: dry run, repeat without duplicates, a list of everything that was not transferred
 - [x] Move from SQLite to PostgreSQL
 - [ ] The five checks above, the third one by a real person
 

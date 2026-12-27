@@ -76,19 +76,26 @@ A page of events is `{"items": […], "next": 42}`. Send `next` as `after`. When
 | --- | --- |
 | `task.created`, `task.changed` | |
 | `comment.created`, `comment.changed` | The task is in `task_id` |
+| `attachment.added`, `attachment.removed` | Name, size and kind are in `changes`. The file is at `/attachments/{subject_id}/content` |
 | `approval.requested`, `approval.approved`, `approval.rejected`, `approval.cancelled` | The change itself comes as `task.changed` after the last needed word |
 | `decision.proposed`, `decision.accepted`, `decision.rejected`, `decision.withdrawn`, `decision.replaced` | |
 | `status.created`, `status.changed`, `status.deleted` | |
 | `field.created`, `field.changed`, `field.deleted` | |
 | `role.created`, `role.changed`, `role.deleted` | |
 | `rule.created`, `rule.changed`, `rule.deleted` | |
-| `member.added`, `member.changed`, `member.removed` | |
+| `member.added`, `member.changed`, `member.removed`, `member.suspended`, `member.resumed` | Who it is about is in `member` |
 | `project.created`, `project.changed` | |
 
-An item of the inbox is `{"id": "…", "reason": "mentioned", "project": {…}, "task": {…} or null, "event": {…}}`. The `reason` is one of `mentioned`, `assigned`, `unassigned`, `commented`, `task_changed`, `approval_needed`, `approval_answered`, `approval_lapsed`, `decision_needed`, `decision_answered`, `decision_made`, `membership`.
+A workspace has a journal of its own, `GET /api/v1/workspaces/{id}/events`, for its managers. It is read in the same way and holds `workspace.created`, `workspace.changed`, the same `member.…` actions, `invitation.created`, `invitation.used` and `invitation.revoked`.
+
+An item of the inbox is `{"id": "…", "reason": "mentioned", "project": {…}, "task": {…} or null, "event": {…}}`. The `reason` is one of `mentioned`, `assigned`, `unassigned`, `commented`, `attached`, `task_changed`, `approval_needed`, `approval_answered`, `approval_lapsed`, `decision_needed`, `decision_answered`, `decision_made`, `membership`.
 
 New actions and reasons may appear later, so ignore what you do not know. Those in this list are never renamed.
 
 ## Other systems
+
+[Importer](../modules/importer) moves a project from Jira and keeps nothing to itself: what is already here it finds by a field of the task.
+
+[Repositories](../modules/repositories) is an example: it tells tasks what happens to pull requests on GitHub and Bitbucket, and has one small class for what is special about each.
 
 A module that connects Vatra with a chat, a repository or a calendar translates between the two and keeps the names of the other system to itself. The core never learns them.

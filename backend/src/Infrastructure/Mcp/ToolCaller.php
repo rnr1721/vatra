@@ -11,6 +11,7 @@ use App\Infrastructure\Http\IdempotencyListener;
 use App\Infrastructure\Http\View;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 /**
@@ -19,6 +20,9 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
  */
 final readonly class ToolCaller
 {
+    private const int PICTURE = 3 * 1024 * 1024;
+    private const int TEXT = 200 * 1024;
+
     public function __construct(private HttpKernelInterface $kernel, private Toolbox $toolbox)
     {
     }
@@ -26,7 +30,7 @@ final readonly class ToolCaller
     /**
      * @param array<string, mixed> $arguments
      *
-     * @return array{content: list<array{type: string, text: string}>, isError: bool}|null null when there is no such tool
+     * @return array{content: list<array<string, string>>, isError: bool}|null null when there is no such tool
      */
     public function call(Actor $actor, string $name, array $arguments): ?array
     {
@@ -39,6 +43,9 @@ final readonly class ToolCaller
             return null;
         }
 
+        if ($response instanceof StreamedResponse) {
+            return self::file($response);
+        }
         $status = $response->getStatusCode();
         $body = (string) $response->getContent();
         if (202 === $status) {
@@ -211,6 +218,31 @@ final readonly class ToolCaller
             static fn (mixed $v): mixed => \is_bool($v) ? ($v ? 'true' : 'false') : (\is_array($v) ? self::query($v) : $v),
             array_filter($arguments, static fn (mixed $v): bool => null !== $v),
         );
+    }
+
+    /**
+     * A model reads texts and sees pictures. Everything else and everything large would only fill its head.
+     *
+     * @return array{content: list<array<string, string>>, isError: bool}
+     */
+    private static function file(StreamedResponse $response): array
+    {
+        $type = (string) $response->headers->get('Content-Type');
+        $size = (int) $response->headers->get('Content-Length');
+        $isPicture = \in_array($type, ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true);
+        if ($size <= ($isPicture ? self::PICTURE : self::TEXT)) {
+            ob_start();
+            $response->sendContent();
+            $content = (string) ob_get_clean();
+            if ($isPicture) {
+                return ['content' => [['type' => 'image', 'data' => base64_encode($content), 'mimeType' => $type]], 'isError' => false];
+            }
+            if (mb_check_encoding($content, 'UTF-8') && !str_contains($content, "\0")) {
+                return self::result($content, false);
+            }
+        }
+
+        return self::result(\sprintf('This file (%s, %d bytes) is not a text or a picture, or it is too large to be shown here. Download it from the same path over HTTP with your token.', $type, $size), true);
     }
 
     /** @return array{content: list<array{type: string, text: string}>, isError: bool} */

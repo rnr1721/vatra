@@ -7,6 +7,7 @@ namespace App\Infrastructure\Http;
 use App\Application\Workspace\Workspaces;
 use App\Domain\Actor\Actor;
 use App\Domain\Actor\ActorRepository;
+use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Uuid;
 use App\Domain\Workspace\Workspace;
 use App\Domain\Workspace\WorkspaceMember;
@@ -25,12 +26,16 @@ final readonly class WorkspaceController
     ) {
     }
 
-    #[Route('', methods: ['GET'], options: [IndexController::SUMMARY => 'My workspaces, and whether I manage them: managers create projects and invite.'])]
+    #[Route('', methods: ['GET'], options: [IndexController::SUMMARY => 'My workspaces, whether I manage them (managers create projects and invite) and whether I am suspended there.'])]
     public function list(Actor $actor): ApiResponse
     {
         // Only managers create projects and invite, so everyone sees at once whether it is worth trying.
         return new ApiResponse(View::items(array_map(
-            fn (Workspace $w): array => [...View::workspace($w), 'manager' => $this->repository->team($w->id())->isManager($actor->id())],
+            function (Workspace $w) use ($actor): array {
+                $team = $this->repository->team($w->id());
+
+                return [...View::workspace($w), 'manager' => $team->isManager($actor->id()), 'suspended' => $team->find($actor->id())->isSuspended()];
+            },
             $this->repository->ofActor($actor->id()),
         )));
     }
@@ -85,11 +90,21 @@ final readonly class WorkspaceController
         return new ApiResponse([...View::workspaceMember($new->member, $new->actor), 'token' => $new->token->plain], 201);
     }
 
-    #[Route('/{workspace}/members/{member}', methods: ['PATCH'], options: [IndexController::SUMMARY => 'Make a member a manager or not.'])]
+    #[Route('/{workspace}/members/{member}', methods: ['PATCH'], options: [IndexController::SUMMARY => 'Make a member a manager or not, or suspend them for a while: suspended closes everything here to them and keeps their roles and tasks. A note says why.'])]
     public function changeMember(Uuid $workspace, Uuid $member, Request $request, Actor $actor): ApiResponse
     {
-        $input = Input::of($request, ['manager']);
-        $changed = $this->workspaces->setManager($actor->id(), $workspace, $member, $input->bool('manager'));
+        $input = Input::of($request, ['manager', 'suspended', 'note']);
+        if (!$input->has('manager') && !$input->has('suspended')) {
+            throw new DomainError('field_required', 'Send "manager", "suspended" or both.');
+        }
+        $changed = $this->workspaces->changeMember(
+            $actor->id(),
+            $workspace,
+            $member,
+            $input->has('manager') ? $input->bool('manager') : null,
+            $input->has('suspended') ? $input->bool('suspended') : null,
+            $input->optionalString('note'),
+        );
 
         return new ApiResponse(View::workspaceMember($changed, $this->actors->findMany([$member])[$member->value]));
     }

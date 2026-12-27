@@ -12,6 +12,9 @@ services:
       ACTOR_NAME: ${ACTOR_NAME:-Owner}
       RATE_LIMIT: ${RATE_LIMIT:-600}
       TASK_LIMIT: ${TASK_LIMIT:-60}
+      FILE_LIMIT_MB: ${FILE_LIMIT_MB:-50}
+    volumes:
+      - files:/app/var/files
     ports:
       - "${BIND:-127.0.0.1:8000}:80"
     depends_on:
@@ -34,3 +37,4 @@ services:
     restart: unless-stopped
 volumes:
   db:
+  files:

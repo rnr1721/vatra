@@ -21,6 +21,8 @@ enum Reason: string
     case Unassigned = 'unassigned';
     case TaskChanged = 'task_changed';
     case Commented = 'commented';
+    /** A file was added to a task that you do or have created. */
+    case Attached = 'attached';
     /** You were added to a project or your roles have changed. */
     case Membership = 'membership';
 }

@@ -185,6 +185,7 @@ final class Subscriber
             'unassigned' => $who.' took this off you',
             'task_changed' => $who.' changed the task',
             'commented' => $who.' commented',
+            'attached' => $who.' attached '.($event['changes']['name']['to'] ?? 'a file'),
             'membership' => $who.' changed your place in the project',
             default => $who.': '.$event['action'], // A newer Vatra may know more reasons than this program.
         };

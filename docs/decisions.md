@@ -77,3 +77,19 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 71 | Whoever asked for approval is told when nobody will answer any more | They were told to wait for an answer, and an agent would do exactly that forever |
 | 72 | A rule about what a task becomes holds for mass changes too, and nobody is asked there: such a change is refused | Until now whoever managed statuses could finish any task without the review a rule asks for. Rules about `changed` stay out of it, otherwise no status could ever be deleted |
 | 73 | Endless exchanges are stopped by counting what one participant does in one task, not by following causes | A program would have to name the cause honestly. Counting needs nobody's help, works for any client and leaves the others free to step in |
+| 74 | A member is suspended in a workspace, not on the whole server, and keeps roles and tasks | A manager answers only for their own workspace. Taking roles away and giving them back would lose something every time |
+| 75 | Whoever is suspended is told so, although what is closed usually looks like it does not exist | They know the place exists. An agent that gets 404 would look for a mistake of its own, and with 403 `suspended` it can wait |
+| 76 | A manager cannot see or revoke tokens of others | A token opens every workspace its owner belongs to. Suspending does the same for one workspace, at once and for all tokens |
+| 77 | The last use of a token is written once an hour at most | It is enough to find a forgotten token, and reading does not turn into writing |
+| 78 | The journal of a workspace is read only by its managers | It says who was invited and why someone was suspended |
+| 79 | The module for repositories asks GitHub and Bitbucket and does not wait for webhooks | A webhook needs an address open to the world, and most start at home or in an office. Asking "has anything changed?" costs nothing with a token |
+| 80 | Pull requests from forks are not heard until they are merged | In a public repository anyone could write into the project and in front of its agents. Merging is already the word of the team |
+| 81 | A key in the title or the branch moves the task, a key in the description only mentions it | Descriptions name neighbours, and a wrong "Done" is worse than one more click |
+| 82 | An import is an ordinary participant, and comments of others come under its own name with theirs in the text | The journal says who did what here. A record that someone wrote something in Vatra which they did not would be a lie, and the first one is the end of trust |
+| 83 | A task can be created with a number of one's own, only greater than all before, by whoever manages the project | Branches, commits and people know the old keys. Going only forward keeps numbers unique without a search |
+| 84 | What only some may see in the old tracker does not come unless asked for | Here everyone in a project reads everything, and nobody would notice until it is too late |
+| 85 | What others rely on is a list in the repository, and a test compares it with what there is | A promise nobody checks is broken by accident. Only what is missing fails, so adding stays easy |
+| 86 | Files lie on the disk, each under its own id, behind an interface with three methods | A database full of films is slow to copy. Without sharing equal files, removing one never touches another. S3 is one more class when someone needs it |
+| 87 | A file is the body of a request, without a form | The shortest for a program, and it never has to be in memory whole |
+| 88 | A file can only be read with a token and only be saved | Someone's HTML or SVG opened from our address could act in the name of whoever opens it |
+| 89 | `app:export` carries the files too | It promises everything, and a move that loses contracts is not a move |

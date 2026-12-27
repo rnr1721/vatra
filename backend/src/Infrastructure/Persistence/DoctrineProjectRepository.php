@@ -97,7 +97,7 @@ final readonly class DoctrineProjectRepository implements ProjectRepository
     {
         $query = $this->em->createQueryBuilder()
             ->select('p')->from(Project::class, 'p')
-            ->join(Membership::class, 'm', 'WITH', 'm.projectId = p.id')
+            ->join(Membership::class, 'm', 'WITH', 'm.projectId = p.id AND m.suspended = false')
             ->where('m.actorId = :actor')->setParameter('actor', $actor, UuidType::NAME)
             ->orderBy('p.id');
         if (null !== $workspace) {
@@ -111,6 +111,17 @@ final readonly class DoctrineProjectRepository implements ProjectRepository
             static fn (Project $p): ProjectAccess => new ProjectAccess($p, PermissionSet::of($permissions[$p->id()->value] ?? [])),
             $query->getQuery()->getResult(),
         );
+    }
+
+    public function withMember(Uuid $actor, Uuid $workspace): array
+    {
+        return $this->em->createQueryBuilder()
+            ->select('p')->from(Project::class, 'p')
+            ->join(Membership::class, 'm', 'WITH', 'm.projectId = p.id')
+            ->where('m.actorId = :actor AND p.workspaceId = :workspace')
+            ->setParameter('actor', $actor, UuidType::NAME)->setParameter('workspace', $workspace, UuidType::NAME)
+            ->orderBy('p.id')
+            ->getQuery()->getResult();
     }
 
     /** @return array<string, list<string>> project id => permissions from all roles of the actor */

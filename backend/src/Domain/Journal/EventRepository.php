@@ -18,8 +18,13 @@ interface EventRepository
      */
     public function findMany(array $ids): array;
 
-    /** @return list<Event> in the order they happened */
-    public function ofProject(Uuid $project, int $after, int $limit): array;
+    /**
+     * @param int|null     $after number of the last event already read
+     * @param list<string> $about only these kinds: "member" means every action that starts with "member."
+     *
+     * @return list<Event>
+     */
+    public function ofProject(Uuid $project, ?int $after, int $limit, bool $newestFirst = false, array $about = []): array;
 
     /** @return list<Event> newest first, without comments: they are read on their own */
     public function lastOfTask(Uuid $task, int $limit): array;

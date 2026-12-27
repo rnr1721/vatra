@@ -6,6 +6,7 @@ namespace App\Domain\Project;
 
 use App\Domain\Shared\DomainError;
 use App\Domain\Shared\Uuid;
+use App\Domain\Workspace\WorkspaceMember;
 
 /**
  * Members and roles of one project and the rules about them:
@@ -63,9 +64,12 @@ final class ProjectTeam
         return \count(array_filter($this->members(), fn (Membership $m): bool => $this->hasRole($m->actorId(), $role)));
     }
 
+    /** Whether the word of this actor counts as the word of the role now. The word of someone suspended does not. */
     public function hasRole(Uuid $actor, Uuid $role): bool
     {
-        return \in_array($role->value, array_map(strval(...), $this->find($actor)?->roleIds() ?? []), true);
+        $member = $this->find($actor);
+
+        return null !== $member && !$member->isSuspended() && $member->hasRole($role);
     }
 
     /**
@@ -81,12 +85,17 @@ final class ProjectTeam
         return $names;
     }
 
-    /** To outsiders the project does not exist. */
-    public function permissionsOf(Uuid $actor): PermissionSet
+    /**
+     * What an actor may do now. Everything anyone does or reads in a project comes through here.
+     * To outsiders neither the project nor anything in it exists.
+     *
+     * @param string $what what they were looking for
+     */
+    public function permissionsOf(Uuid $actor, string $what = 'Project'): PermissionSet
     {
-        $member = $this->find($actor) ?? throw DomainError::notFound('Project');
+        $member = $this->find($actor) ?? throw DomainError::notFound($what);
 
-        return $this->union($member->roleIds());
+        return $member->isSuspended() ? throw WorkspaceMember::closed() : $this->union($member->roleIds());
     }
 
     public function require(Uuid $actor, Permission $permission): PermissionSet
@@ -113,7 +122,7 @@ final class ProjectTeam
         if (null === $member) {
             return $this->members[$target->value] = new Membership($this->projectId, $target, $roleIds, $now);
         }
-        $this->assertCovers($own, $this->permissionsOf($target));
+        $this->assertCovers($own, $this->union($member->roleIds()));
         $member->setRoles($roleIds);
         $this->assertOwned();
 
@@ -136,7 +145,7 @@ final class ProjectTeam
         $this->permissionsOf($by);
         $member = $this->find($target) ?? throw DomainError::notFound('Member');
         if (!$by->equals($target)) {
-            $this->assertCovers($this->require($by, Permission::ManageMembers), $this->permissionsOf($target));
+            $this->assertCovers($this->require($by, Permission::ManageMembers), $this->union($member->roleIds()));
         }
 
         return $this->drop($member);

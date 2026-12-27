@@ -5,6 +5,7 @@ import Answer from './Answer.vue'
 import Changes from './Changes.vue'
 import { Rich, RichPage } from './Rich'
 import FieldInput from './FieldInput.vue'
+import Files from './Files.vue'
 import { moment, t, tOr } from './i18n'
 import { answer, can, changeTask, closeTask, complain, createTask, markRead, openTask, place, refresh, state } from './store'
 
@@ -150,7 +151,7 @@ const mayAnswer = (list: { id: string }[], id: string): boolean => list.some((it
 
       <div class="fields">
         <label>{{ t('status') }}<select :key="'s' + round" :value="task.status.id" :disabled="!mayChange" @change="change({ status_id: ($event.target as HTMLSelectElement).value })"><option v-for="status in state.statuses" :key="status.id" :value="status.id">{{ status.name }}</option></select></label>
-        <label>{{ t('assignee') }}<select :key="'a' + round" :value="task.assignee?.id ?? ''" :disabled="!mayChange" @change="change({ assignee_id: ($event.target as HTMLSelectElement).value || null })"><option value="">{{ t('nobody') }}</option><option v-for="member in state.members" :key="member.actor.id" :value="member.actor.id">{{ member.actor.name }}</option></select></label>
+        <label>{{ t('assignee') }}<select :key="'a' + round" :value="task.assignee?.id ?? ''" :disabled="!mayChange" @change="change({ assignee_id: ($event.target as HTMLSelectElement).value || null })"><option value="">{{ t('nobody') }}</option><option v-for="member in state.members.filter((m) => !m.suspended || m.actor.id === task.assignee?.id)" :key="member.actor.id" :value="member.actor.id">{{ member.actor.name }}</option></select></label>
         <FieldInput v-for="field in state.fields" :key="field.id" :round="round" :field="field" :value="task.fields[field.key] ?? null" :disabled="!mayChange" @change="setField(field.key, $event)" />
       </div>
 
@@ -166,6 +167,8 @@ const mayAnswer = (list: { id: string }[], id: string): boolean => list.some((it
         <button v-if="mayChange" class="quiet" @click="edit('description')">{{ t('edit') }}</button>
       </template>
       <button v-else class="text hint" :disabled="!mayChange" @click="edit('description')">{{ t('noDescription') }}</button>
+
+      <Files :task="id" :files="context.attachments" @change="read" />
 
       <template v-if="context.subtasks.length > 0 || can('tasks.create')">
         <h2>{{ t('subtasks') }}</h2>
@@ -217,7 +220,8 @@ const mayAnswer = (list: { id: string }[], id: string): boolean => list.some((it
         <ol class="history">
           <li v-for="event in [...context.events].reverse()" :key="event.number">
             <p class="said">{{ sentence(event) }} <time :datetime="event.created_at">{{ moment(event.created_at) }}</time></p>
-            <Changes v-if="event.action !== 'task.created'" :changes="event.changes" />
+            <p v-if="event.action.startsWith('attachment.')">{{ event.changes.name?.to ?? event.changes.name?.from }}</p>
+            <Changes v-else-if="event.action !== 'task.created'" :changes="event.changes" />
             <blockquote v-if="event.note"><Rich :text="event.note" /></blockquote>
           </li>
         </ol>

@@ -2,7 +2,7 @@
 
 export interface Person { id: string; name: string; label: string | null }
 export interface Me extends Person { can_create_workspaces: boolean }
-export interface Workspace { id: string; name: string; manager: boolean }
+export interface Workspace { id: string; name: string; manager: boolean; suspended: boolean }
 export interface Project {
   id: string
   workspace_id: string
@@ -18,10 +18,10 @@ export interface Status { id: string; name: string; class: StatusClass; position
 export type FieldType = 'text' | 'number' | 'date' | 'choice' | 'tags'
 export type FieldValue = string | number | string[] | null
 export interface Field { id: string; key: string; name: string; type: FieldType; description: string | null; options: string[] | null }
-export interface Member { actor: Person; role_ids: string[] }
-export interface Colleague { actor: Person; manager: boolean }
+export interface Member { actor: Person; role_ids: string[]; suspended: boolean }
+export interface Colleague { actor: Person; manager: boolean; suspended_at: string | null }
 export interface Invited { invited_by: { name: string }; workspace: { name: string }; project: { name: string; description: string | null } | null; roles: string[] }
-export interface Token { id: string; title: string; created_at: string; current: boolean }
+export interface Token { id: string; title: string; created_at: string; expires_at: string | null; last_used_at: string | null; current: boolean }
 export interface Invitation { id: string; works: boolean; project_id: string | null; note: string | null; manager: boolean; expires_at: string }
 export interface Role { id: string; name: string; permissions: string[] }
 export interface Condition { status_id?: string; status_class?: StatusClass; fields?: Record<string, string | number> }
@@ -57,6 +57,8 @@ export interface JournalEvent {
   action: string
   actor: Person
   subject_id: string
+  /** Only in the journals of a project and of a workspace, and only about members. */
+  member?: Person
   task_id: string | null
   changes: Record<string, Change>
   note: string | null
@@ -87,6 +89,7 @@ export interface Decision {
   created_at: string
 }
 export interface Comment { id: string; author: Person; body: string; created_at: string; edited_at: string | null }
+export interface Attachment { id: string; name: string; media_type: string; size: number; added_by: Person; created_at: string }
 export interface InboxItem {
   id: string
   reason: string
@@ -103,6 +106,7 @@ export interface Context {
   decisions: Decision[]
   proposed_decisions: Decision[]
   waiting_approvals: Approval[]
+  attachments: Attachment[]
   comments: Comment[]
   events: JournalEvent[]
   incomplete: Record<string, string>
@@ -129,7 +133,7 @@ export function keepToken(value: string | null, remember = false): void {
 }
 
 async function send(method: string, path: string, headers: Record<string, string>, body: unknown): Promise<Response> {
-  return fetch('/api/v1' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
+  return fetch('/api/v1' + path, { method, headers, body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body) })
 }
 
 export async function request<T>(method: string, path: string, body?: unknown): Promise<{ status: number; data: T }> {
@@ -166,6 +170,14 @@ function randomKey(): string {
 
 export const get = async <T>(path: string): Promise<T> => (await request<T>('GET', path)).data
 export const post = async <T>(path: string, body: unknown = {}): Promise<T> => (await request<T>('POST', path, body)).data
+
+/** A file can only be read with the token, so a plain link to it would not work. */
+export async function getFile(id: string): Promise<Blob> {
+  const response = await fetch(`/api/v1/attachments/${id}/content`, { headers: { Authorization: 'Bearer ' + token } }).catch(() => { throw new ApiError(0, 'offline', 'offline') })
+  if (response.ok) return response.blob()
+  const data = await response.json().catch(() => null)
+  throw new ApiError(response.status, data?.code ?? 'unknown', data?.detail ?? String(response.status))
+}
 
 /** Reads all pages, but not without end. */
 export async function getAll<T>(path: string, max = 1000): Promise<T[]> {

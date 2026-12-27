@@ -79,7 +79,7 @@ final readonly class DoctrineRuleRepository implements RuleRepository
     {
         $query = $this->em->createQueryBuilder()
             ->select('a')->from(Approval::class, 'a')
-            ->join(Membership::class, 'm', 'WITH', 'm.projectId = a.projectId AND m.actorId = :me')
+            ->join(Membership::class, 'm', 'WITH', 'm.projectId = a.projectId AND m.actorId = :me AND m.suspended = false')
             ->setParameter('me', $filter->visibleTo, UuidType::NAME)
             ->orderBy('a.id')->setMaxResults($limit);
         foreach (['projectId' => $filter->project, 'taskId' => $filter->task, 'requestedBy' => $filter->requestedBy] as $field => $value) {

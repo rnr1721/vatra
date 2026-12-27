@@ -72,7 +72,7 @@ final readonly class DoctrineInboxRepository implements InboxRepository
     private function of(Uuid $actor, ?Uuid $project): QueryBuilder
     {
         $query = $this->em->createQueryBuilder()->from(Notice::class, 'n')
-            ->join(Membership::class, 'm', 'WITH', 'm.projectId = n.projectId AND m.actorId = n.actorId')
+            ->join(Membership::class, 'm', 'WITH', 'm.projectId = n.projectId AND m.actorId = n.actorId AND m.suspended = false')
             ->where('n.actorId = :actor')->setParameter('actor', $actor, UuidType::NAME);
         if (null !== $project) {
             $query->andWhere('n.projectId = :project')->setParameter('project', $project, UuidType::NAME);
