@@ -55,12 +55,12 @@ $status = static fn (string $task): string => $api('GET', '/tasks/'.$task)['stat
 $clock = 0;
 $world = ['octo/shop' => [], 'octo/api' => []];
 $pull = static function (int $number, array $more, string $repository = 'octo/shop') use (&$world, &$clock): void {
-    $old = $world[$repository][$number] ?? ['number' => $number, 'state' => 'open', 'draft' => false, 'merged_at' => null, 'title' => 'Nothing', 'body' => null, 'html_url' => "https://github.com/$repository/pull/$number", 'user' => ['login' => 'rita'], 'head' => ['ref' => 'patch', 'repo' => ['id' => 1]], 'base' => ['repo' => ['id' => 1]]];
+    $old = $world[$repository][$number] ?? ['number' => $number, 'state' => 'open', 'draft' => false, 'merged_at' => null, 'title' => 'Nothing', 'body' => null, 'html_url' => 'octo/api' === $repository ? "https://bitbucket.org/$repository/pull-requests/$number" : "https://github.com/$repository/pull/$number", 'user' => ['login' => 'rita'], 'head' => ['ref' => 'patch', 'repo' => ['id' => 1]], 'base' => ['repo' => ['id' => 1]]];
     $world[$repository][$number] = $more + ['updated_at' => sprintf('2026-12-27T10:%02d:%02dZ', intdiv(++$clock, 60), $clock % 60)] + $old;
 };
-$configure = static fn (array $first = [], array $more = []) => file_put_contents($dir.'/config.json', json_encode($more + ['vatra' => "http://127.0.0.1:$port", 'repositories' => [
+$configure = static fn (array $first = [], array $more = [], array $second = []) => file_put_contents($dir.'/config.json', json_encode($more + ['vatra' => "http://127.0.0.1:$port", 'repositories' => [
     $first + ['provider' => 'github', 'repository' => 'octo/shop', 'api' => "http://127.0.0.1:$port", 'token' => 'secret-of-github', 'move' => ['open' => 'in progress', 'merged' => 'Done']],
-    ['provider' => 'github', 'repository' => 'octo/api', 'api' => "http://127.0.0.1:$port", 'token' => 'secret-of-github', 'move' => ['merged' => 'Done']],
+    $second + ['provider' => 'bitbucket', 'repository' => 'octo/api', 'api' => "http://127.0.0.1:$port/2.0", 'token' => 'secret-of-bitbucket', 'move' => ['merged' => 'Done']],
 ]]));
 $run = static function (string $more = '') use ($dir, &$world): string {
     file_put_contents($dir.'/world.json', json_encode($world));
@@ -82,7 +82,7 @@ $pull(1, ['title' => "$K-1 Before the module came"]);
 $same('', $run('--join '.$invitation), 'it joins');
 $same('600', substr(sprintf('%o', fileperms($dir.'/config.json.state')), -3), 'nobody else reads its token');
 $same([], $said($card), 'the past is left alone');
-$same(['Bearer secret-of-github', 'Vatra-Repositories'], [$asked()[0]['auth'], $asked()[0]['agent']], 'GitHub wants both');
+$same(['Bearer secret-of-github', 'Vatra-Repositories', 'Bearer secret-of-bitbucket'], [$asked()[0]['auth'], $asked()[0]['agent'], $asked()[1]['auth']], 'everyone gets their own token');
 
 // The way of one task
 $pull(2, ['draft' => true, 'title' => "$K-1: *new* [card] form"]);
@@ -106,7 +106,7 @@ $run();
 $same(['was closed without merging', 'is open again', 'is merged'], array_map(static fn (string $s): string => preg_match('/was closed without merging|is open again|is merged/', $s, $m) ? $m[0] : $s, array_slice($said($card), 2)), 'the rest of the way');
 $same('Done', $status($card), 'merged means done here');
 $event = array_values(array_filter($api('GET', "/tasks/$card/events?limit=200")['items'], static fn (array $e): bool => 'task.changed' === $e['action']));
-$same(['GitHub', 'Pull request octo/shop#2'], [end($event)['actor']['name'], end($event)['note']], 'the journal shows who and because of what');
+$same(['Repositories', 'Pull request octo/shop#2'], [end($event)['actor']['name'], end($event)['note']], 'the journal shows who and because of what');
 $pull(3, ['title' => "$K-1 one more thing"]);
 $run();
 $same('Done', $status($card), 'what is finished is not taken back');
@@ -150,11 +150,12 @@ $pull(7, ['title' => "$K-6 x", 'state' => 'closed', 'merged_at' => 'x']);
 $run();
 $same(['To do', 1], [$status($ruled), count($api('GET', "/approvals?task=$ruled&state=pending")['items'])], 'a rule asks for a word, and it waits');
 $api('DELETE', $P.'/rules/'.$review);
-$api('POST', $P.'/rules', ['name' => 'Only people', 'effect' => 'deny', 'becomes' => ['status_class' => 'done']]);
+$deny = $api('POST', $P.'/rules', ['name' => 'Only people', 'effect' => 'deny', 'becomes' => ['status_class' => 'done']])['id'];
 $denied = $new('Not allowed');
 $pull(8, ['title' => "$K-7 x", 'state' => 'closed', 'merged_at' => 'x']);
 $run();
 $same(['To do', 'I could not move this task to "Done". The rule "Only people" does not allow this change.'], [$status($denied), $said($denied)[1]], 'a refusal is not silent');
+$api('DELETE', $P.'/rules/'.$deny);
 
 // Things go wrong
 $broken = $new('Bad connection');
@@ -176,7 +177,7 @@ foreach (range(100, 349) as $number) {
 $run();
 $same(1, count($said($crowd)), 'all pages are read');
 
-$module = array_values(array_filter($api('GET', $workspace.'/members')['items'], static fn (array $m): bool => 'GitHub' === $m['actor']['name']))[0]['actor']['id'];
+$module = array_values(array_filter($api('GET', $workspace.'/members')['items'], static fn (array $m): bool => 'Repositories' === $m['actor']['name']))[0]['actor']['id'];
 $paused = $new('While suspended');
 $api('PATCH', "$workspace/members/$module", ['suspended' => true]);
 $pull(10, ['title' => "$K-10 x"]);
@@ -189,19 +190,44 @@ $whole = $world;
 $world = ['limit' => 100, 'octo/shop' => []];
 $log = $run();
 $same(1, preg_match('/rate limit exceeded \(403\)\. Next try in (9\d|100) s/', $log), 'it waits as long as GitHub asks');
-$world = ['octo/api' => $whole['octo/api']];
+$world = [];
 $log = $run();
 $has('github:octo/shop: There is no such repository, or the token may not see it', $log, 'a wrong name is explained');
-$same(false, str_contains($log.file_get_contents($dir.'/config.json.state'), 'secret-of-github'), 'the token of GitHub is nowhere to be seen');
+$has('bitbucket:octo/api: There is no such repository', $log, 'on Bitbucket too');
+$same(false, str_contains($log.file_get_contents($dir.'/config.json.state'), 'secret-of-'), 'the tokens are nowhere to be seen');
+
+// Bitbucket says the same in its own words
+$world = $whole;
+$cloud = $new('On Bitbucket');
+$pull(3, ['title' => "$K-11 x", 'draft' => true], 'octo/api');
+$configure([], [], ['email' => 'rita@example.com']);
+$run();
+$same('Basic '.base64_encode('rita@example.com:secret-of-bitbucket'), $asked()[1]['auth'], 'a token of a person goes with their email');
+$configure();
+foreach ([['draft' => false], ['state' => 'closed'], ['state' => 'open'], ['state' => 'closed', 'merged_at' => 'x']] as $step) {
+    $pull(3, $step, 'octo/api');
+    $run();
+}
+$same(['in the draft', 'ready for review', 'closed without merging', 'open again', 'is merged'], array_map(static fn (string $s): string => preg_match('/in the draft|ready for review|closed without merging|open again|is merged/', $s, $m) ? $m[0] : $s, $said($cloud)), 'the whole way');
+$same('Done', $status($cloud), 'to the end');
+$many = $new('Many on Bitbucket');
+foreach (range(100, 219) as $number) {
+    $pull($number, ['title' => 100 === $number ? "$K-12 the oldest of many" : 'x'], 'octo/api');
+}
+$outside = $new('From a fork');
+$pull(4, ['title' => "$K-13 x", 'head' => ['ref' => 'x', 'repo' => null]], 'octo/api');
+$run();
+$same([1, 0], [count($said($many)), count($said($outside))], 'pages are read, and forks are not heard');
+$whole = $world;
 
 // Another language, and only the projects it was told about
 $world = $whole;
 $configure(['projects' => ['OTHER']], ['language' => 'uk']);
 $quiet = $new('Not listed');
-$pull(11, ['title' => "$K-11 x"]);
-$pull(2, ['title' => "$K-11 з іншого боку"], 'octo/api');
+$pull(11, ['title' => "$K-14 x"]);
+$pull(2, ['title' => "$K-14 з іншого боку"], 'octo/api');
 $run();
-$same(["rita відкриває пул-реквест [octo/api#2](https://github.com/octo/api/pull/2): $K-11 з іншого боку"], $said($quiet), 'it speaks the language of the team');
+$same(["rita відкриває пул-реквест [octo/api#2](https://bitbucket.org/octo/api/pull-requests/2): $K-14 з іншого боку"], $said($quiet), 'it speaks the language of the team');
 
 // While it runs, a quiet repository costs nothing
 $process = proc_open([PHP_BINARY, dirname(__DIR__).'/repositories.php', $dir.'/config.json'], [['pipe', 'r'], ['file', $dir.'/server.log', 'a'], ['file', $dir.'/server.log', 'a']], $pipes);

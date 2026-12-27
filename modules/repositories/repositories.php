@@ -9,7 +9,8 @@ declare(strict_types=1);
  *     php repositories.php config.json                            works until stopped
  *     php repositories.php config.json --once                     one round, for cron
  *
- * It asks GitHub itself, so nothing has to be opened to the outside. A token can also come from the environment: GITHUB_TOKEN.
+ * It asks GitHub and Bitbucket itself, so nothing has to be opened to the outside.
+ * Tokens can also come from the environment: GITHUB_TOKEN, BITBUCKET_TOKEN.
  */
 
 namespace Vatra\Repositories;
@@ -17,7 +18,7 @@ namespace Vatra\Repositories;
 if (\PHP_SAPI !== 'cli') {
     exit(1);
 }
-foreach (['Http', 'Vatra', 'State', 'Words', 'Provider', 'GitHub', 'Follower'] as $class) {
+foreach (['Http', 'Vatra', 'State', 'Words', 'Provider', 'GitHub', 'Bitbucket', 'Follower'] as $class) {
     require __DIR__.'/src/'.$class.'.php';
 }
 
@@ -75,7 +76,7 @@ if (null === $state->token() && null === $code) {
 }
 if (null !== $code) {
     try {
-        $joined = (new Vatra($address, $state->token()))->call('POST', '/invitations/accept', ['code' => $code] + (null === $state->token() ? ['name' => $config['name'] ?? 'GitHub', 'label' => 'module'] : []));
+        $joined = (new Vatra($address, $state->token()))->call('POST', '/invitations/accept', ['code' => $code] + (null === $state->token() ? ['name' => $config['name'] ?? 'Repositories', 'label' => 'module'] : []));
     } catch (Refusal $refusal) {
         stop('Vatra: '.$refusal->getMessage());
     }

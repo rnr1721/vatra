@@ -220,7 +220,7 @@ final class Follower
 
     private function short(PullRequest $pull): string
     {
-        return explode(':', $this->provider->name(), 2)[1].'#'.$pull->number;
+        return $this->provider->repository().'#'.$pull->number;
     }
 
     /**
