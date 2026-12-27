@@ -51,6 +51,16 @@ final readonly class DoctrineEventRepository implements EventRepository
             ->getQuery()->getResult();
     }
 
+    public function timeOfRecent(Uuid $task, Uuid $actor, int $back): ?\DateTimeImmutable
+    {
+        return $this->em->createQueryBuilder()
+            ->select('e.createdAt')->from(Event::class, 'e')
+            ->where('e.taskId = :task AND e.actorId = :actor')
+            ->setParameter('task', $task, UuidType::NAME)->setParameter('actor', $actor, UuidType::NAME)
+            ->orderBy('e.number', 'DESC')->setFirstResult($back - 1)->setMaxResults(1)
+            ->getQuery()->getOneOrNullResult()['createdAt'] ?? null;
+    }
+
     /** @return list<Event> */
     private function read(string $field, Uuid $id, int $after, int $limit): array
     {

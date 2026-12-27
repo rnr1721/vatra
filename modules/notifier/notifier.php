@@ -177,6 +177,7 @@ final class Subscriber
             'mentioned' => $who.' mentioned you',
             'approval_needed' => $who.' needs your approval',
             'approval_answered' => $who.('approval.rejected' === $event['action'] ? ' rejected your request' : ' approved your request'),
+            'approval_lapsed' => 'Your request is no longer valid, '.$who.' changed the task or the rules. Ask again if you still need it',
             'decision_needed' => $who.' proposes a decision and waits for your word',
             'decision_answered' => $who.('decision.rejected' === $event['action'] ? ' rejected your decision' : ' accepted your decision'),
             'decision_made' => $who.' made a decision',

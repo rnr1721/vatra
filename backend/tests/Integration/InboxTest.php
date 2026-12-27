@@ -113,20 +113,4 @@ final class InboxTest extends ProjectApiTestCase
         $this->call(422, 'POST', '/inbox/read', $this->bob, ['ids' => []]);
         $this->call(422, 'POST', '/inbox/read', $this->bob, ['ids' => ['x']]);
     }
-
-    /** @return list<string> */
-    private function reasons(string $token): array
-    {
-        return array_column($this->call(200, 'GET', '/inbox?limit=200', $token)['items'], 'reason');
-    }
-
-    private function clear(string ...$tokens): void
-    {
-        foreach ($tokens as $token) {
-            $ids = array_column($this->call(200, 'GET', '/inbox?limit=200', $token)['items'], 'id');
-            if ([] !== $ids) {
-                $this->call(200, 'POST', '/inbox/read', $token, ['ids' => $ids]);
-            }
-        }
-    }
 }

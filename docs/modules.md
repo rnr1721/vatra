@@ -37,7 +37,7 @@ If the module was down for a week, it simply goes on from its number. Nobody has
 
 **Work first, then remember.** If the program stops between the two, it will see the event again. That is why a change carries an `Idempotency-Key` made from the number of the event: a repeated one does nothing.
 
-**Do not answer yourself.** A module sees its own changes in the journal too. Skip the events where `actor.id` is yours, otherwise it can talk to itself forever.
+**Do not answer yourself.** A module sees its own changes in the journal too. Skip the events where `actor.id` is yours, otherwise it can talk to itself forever. Two modules can do the same together, so in one task everyone may do 60 things within an hour. After that the answer is 429 `going_in_circles`.
 
 **Ask for little.** Give it the smallest role that is enough. A module that only reads needs a role without permissions.
 
@@ -85,7 +85,7 @@ A page of events is `{"items": […], "next": 42}`. Send `next` as `after`. When
 | `member.added`, `member.changed`, `member.removed` | |
 | `project.created`, `project.changed` | |
 
-An item of the inbox is `{"id": "…", "reason": "mentioned", "project": {…}, "task": {…} or null, "event": {…}}`. The `reason` is one of `mentioned`, `assigned`, `unassigned`, `commented`, `task_changed`, `approval_needed`, `approval_answered`, `decision_needed`, `decision_answered`, `decision_made`, `membership`.
+An item of the inbox is `{"id": "…", "reason": "mentioned", "project": {…}, "task": {…} or null, "event": {…}}`. The `reason` is one of `mentioned`, `assigned`, `unassigned`, `commented`, `task_changed`, `approval_needed`, `approval_answered`, `approval_lapsed`, `decision_needed`, `decision_answered`, `decision_made`, `membership`.
 
 New actions and reasons may appear later, so ignore what you do not know. Those in this list are never renamed.
 

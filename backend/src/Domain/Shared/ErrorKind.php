@@ -10,4 +10,5 @@ enum ErrorKind
     case Forbidden;
     case NotFound;
     case Conflict;
+    case TooMany;
 }

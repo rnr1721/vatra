@@ -75,4 +75,20 @@ abstract class ProjectApiTestCase extends ApiTestCase
     {
         return $this->call(200, 'GET', $path.'/events?limit=200', $this->owner)['items'];
     }
+
+    /** @return list<string> */
+    protected function reasons(string $token): array
+    {
+        return array_column($this->call(200, 'GET', '/inbox?limit=200', $token)['items'], 'reason');
+    }
+
+    protected function clear(string ...$tokens): void
+    {
+        foreach ($tokens as $token) {
+            $ids = array_column($this->call(200, 'GET', '/inbox?limit=200', $token)['items'], 'id');
+            if ([] !== $ids) {
+                $this->call(200, 'POST', '/inbox/read', $token, ['ids' => $ids]);
+            }
+        }
+    }
 }

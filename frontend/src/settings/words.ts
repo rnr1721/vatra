@@ -145,6 +145,8 @@ export const en = {
   'error.invalid_field_key': 'The key needs small Latin letters, digits and underscores, and a letter first.',
   'error.invalid_options': 'The options must be different, and there must be at least one.',
   'error.used_in_rule': 'The rule "{name}" needs it. Change or delete the rule first.',
+  'error.approval_needed': 'The rule "{name}" asks for approval here, and this way nobody can be asked. Choose another place for the tasks or change the rule.',
+  'error.going_in_circles': 'You have done very much in this task within an hour. Take a break and let someone else look.',
   'error.already_a_member': 'You are already here.',
   'error.invitation_closed': 'This invitation has been used or has expired. Ask for a new one.',
 }
@@ -298,6 +300,8 @@ export const uk: Words = {
   'error.invalid_field_key': 'У ключі малі латинські літери, цифри й підкреслення, першою йде літера.',
   'error.invalid_options': 'Варіанти мають бути різними, потрібен хоча б один.',
   'error.used_in_rule': 'Це потрібно правилу «{name}». Спершу зміни або видали правило.',
+  'error.approval_needed': 'Тут правило «{name}» вимагає погодження, а таким шляхом спитати нікого. Обери для задач інше місце або зміни правило.',
+  'error.going_in_circles': 'За годину в цій задачі від тебе дуже багато дій. Зроби перерву, хай погляне хтось інший.',
   'error.already_a_member': 'Ти вже тут.',
   'error.invitation_closed': 'Це запрошення вже використали або його строк минув. Попроси нове.',
 }
@@ -448,6 +452,8 @@ export const ru: Words = {
   'error.invalid_field_key': 'В ключе маленькие латинские буквы, цифры и подчёркивания, первой идёт буква.',
   'error.invalid_options': 'Варианты должны отличаться, нужен хотя бы один.',
   'error.used_in_rule': 'Это нужно правилу «{name}». Сначала измени или удали правило.',
+  'error.approval_needed': 'Здесь правило «{name}» требует согласования, а таким путём спросить некого. Выбери для задач другое место или измени правило.',
+  'error.going_in_circles': 'За час в этой задаче от тебя очень много действий. Сделай перерыв, пусть посмотрит кто-то другой.',
   'error.already_a_member': 'Ты уже здесь.',
   'error.invitation_closed': 'Это приглашение уже использовали или его срок прошёл. Попроси новое.',
 }
