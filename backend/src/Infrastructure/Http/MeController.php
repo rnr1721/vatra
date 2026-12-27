@@ -32,7 +32,7 @@ final readonly class MeController
         ]);
     }
 
-    #[Route('/tokens', methods: ['GET'], options: [IndexController::SUMMARY => 'My tokens that work. The tokens themselves cannot be seen again.'])]
+    #[Route('/tokens', methods: ['GET'], options: [IndexController::SUMMARY => 'My tokens that work, until when, and when each was last used, give or take an hour. The tokens themselves cannot be seen again.'])]
     public function tokens(Actor $actor): ApiResponse
     {
         // Tools of MCP come here by an inner request, and the token is on the outer one.
@@ -44,10 +44,12 @@ final readonly class MeController
         )));
     }
 
-    #[Route('/tokens', defaults: [IdempotencyListener::SECRET => 'token'], methods: ['POST'], options: [IndexController::SUMMARY => 'One more token for me, with a title. It is shown only in this answer.'])]
+    #[Route('/tokens', defaults: [IdempotencyListener::SECRET => 'token'], methods: ['POST'], options: [IndexController::SUMMARY => 'One more token for me, with a title. With expires_in_days it stops working by itself. It is shown only in this answer.'])]
     public function issue(Request $request, Actor $actor): ApiResponse
     {
-        return new ApiResponse(['token' => $this->tokens->issue($actor->id(), Input::of($request, ['title'])->string('title'))->plain], 201);
+        $input = Input::of($request, ['title', 'expires_in_days']);
+
+        return new ApiResponse(['token' => $this->tokens->issue($actor->id(), $input->string('title'), $input->optionalInt('expires_in_days'))->plain], 201);
     }
 
     #[Route('/tokens/{token}', methods: ['DELETE'], options: [IndexController::SUMMARY => 'Revoke one of my tokens.'])]

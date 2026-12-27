@@ -169,7 +169,9 @@ final readonly class Projects
         return $this->transaction->run(function () use ($by, $id, $target, $roles, $workspace): Membership {
             // The workspace first, like everywhere: the target must not leave it meanwhile.
             $this->workspaces->lock($workspace);
-            $this->workspaces->team($workspace)->find($target);
+            if ($this->workspaces->team($workspace)->find($target)->isSuspended() && null === $this->projects->team($id)->find($target)) {
+                throw DomainError::conflict('member_suspended', 'They are suspended in the workspace now. Let them back first.');
+            }
 
             return $this->appointment->make($by, $id, $target, $roles);
         });

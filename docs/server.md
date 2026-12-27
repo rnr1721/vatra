@@ -99,6 +99,8 @@ The database is updated at the start. There are no releases yet, so look at what
 
 - To let someone in, send an invitation from the board. It works once and for a limited time.
 - When someone leaves, remove them from Vatra on the page "People". Their tokens stop opening anything of yours, their unfinished tasks lose the assignee, and what they wrote stays in the journal.
+- Something is wrong and there is no time to find out what, a token has leaked or an agent goes wild? Press "Suspend" on the page "People". Everything closes at once, roles and tasks stay, and one button lets them back.
+- "History" in the settings shows who let whom in and who changed roles and rules.
 - A lost token cannot be shown again. Issue a new one on the server:
 
   ```sh

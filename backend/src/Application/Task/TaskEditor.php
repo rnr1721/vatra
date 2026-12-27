@@ -47,7 +47,9 @@ final readonly class TaskEditor
         }
         if (\array_key_exists('assignee', $change)) {
             $assignee = null === $change['assignee'] ? null : Uuid::fromString($change['assignee']);
-            $this->assertAssignable($team, $assignee);
+            if ($assignee?->value !== $task->assigneeId()?->value) {
+                $this->assertAssignable($team, $assignee);
+            }
             $draft->assignTo($assignee);
         }
         if (\array_key_exists('parent', $change)) {
@@ -125,8 +127,12 @@ final readonly class TaskEditor
 
     public function assertAssignable(ProjectTeam $team, ?Uuid $assignee): void
     {
-        if (null !== $assignee && null === $team->find($assignee)) {
-            throw new DomainError('assignee_not_a_member', 'A task can be assigned only to a member of the project.');
+        if (null === $assignee) {
+            return;
+        }
+        $member = $team->find($assignee) ?? throw new DomainError('assignee_not_a_member', 'A task can be assigned only to a member of the project.');
+        if ($member->isSuspended()) {
+            throw DomainError::conflict('assignee_suspended', 'They are suspended now and would not see the task. Choose someone else.');
         }
     }
 

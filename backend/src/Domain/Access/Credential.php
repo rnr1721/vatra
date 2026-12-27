@@ -13,6 +13,7 @@ class Credential
     private string $tokenHash;
     private string $title;
     private ?\DateTimeImmutable $revokedAt = null;
+    private ?\DateTimeImmutable $lastUsedAt = null;
 
     public function __construct(
         private Uuid $id,
@@ -20,6 +21,7 @@ class Credential
         AccessToken $token,
         string $title,
         private \DateTimeImmutable $createdAt,
+        private ?\DateTimeImmutable $expiresAt = null,
     ) {
         $this->tokenHash = AccessToken::hash($token->plain);
         $this->title = Text::required($title, 120, 'invalid_token_title', 'The title');
@@ -48,6 +50,23 @@ class Credential
     public function has(string $tokenHash): bool
     {
         return hash_equals($this->tokenHash, $tokenHash);
+    }
+
+    /** Null means until it is revoked. */
+    public function expiresAt(): ?\DateTimeImmutable
+    {
+        return $this->expiresAt;
+    }
+
+    /** Not to the second: see Authenticate. */
+    public function lastUsedAt(): ?\DateTimeImmutable
+    {
+        return $this->lastUsedAt;
+    }
+
+    public function works(\DateTimeImmutable $now): bool
+    {
+        return !$this->isRevoked() && (null === $this->expiresAt || $now < $this->expiresAt);
     }
 
     public function isRevoked(): bool

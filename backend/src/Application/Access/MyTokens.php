@@ -16,6 +16,7 @@ use App\Domain\Shared\Uuid;
 final readonly class MyTokens
 {
     private const int MAX = 50;
+    private const int MAX_DAYS = 366;
 
     public function __construct(
         private CredentialRepository $credentials,
@@ -28,18 +29,25 @@ final readonly class MyTokens
     /** @return list<Credential> those that work, in the order of issue */
     public function list(Uuid $actor): array
     {
-        return array_values(array_filter($this->credentials->ofActor($actor), static fn (Credential $c): bool => !$c->isRevoked()));
+        $now = $this->clock->now();
+
+        return array_values(array_filter($this->credentials->ofActor($actor), static fn (Credential $c): bool => $c->works($now)));
     }
 
-    public function issue(Uuid $actor, string $title): AccessToken
+    /** @param int|null $days null means until it is revoked */
+    public function issue(Uuid $actor, string $title, ?int $days = null): AccessToken
     {
-        return $this->transaction->run(function () use ($actor, $title): AccessToken {
+        if (null !== $days && ($days < 1 || $days > self::MAX_DAYS)) {
+            throw new DomainError('invalid_expiry', \sprintf('A token may be valid from 1 to %d days, or until it is revoked.', self::MAX_DAYS));
+        }
+
+        return $this->transaction->run(function () use ($actor, $title, $days): AccessToken {
             $this->credentials->lockOwner($actor);
             if (\count($this->list($actor)) >= self::MAX) {
                 throw DomainError::conflict('too_many_tokens', \sprintf('You already have %d tokens. Revoke those you do not use.', self::MAX));
             }
 
-            return ($this->issueToken)($actor, $title);
+            return ($this->issueToken)($actor, $title, $days);
         });
     }
 

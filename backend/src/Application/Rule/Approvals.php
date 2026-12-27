@@ -121,8 +121,8 @@ final readonly class Approvals
         return $this->transaction->run(function () use ($by, $id, $project, $note): ApprovalDetails {
             [$approval, $team, $task] = $this->open($by, $id, $project);
             $requester = $approval->requestedBy();
-            if (null === $team->find($requester) || !$team->permissionsOf($requester)->has(Permission::ChangeTasks)) {
-                throw DomainError::conflict('requester_may_not', 'Whoever asked for this may no longer change tasks here. Reject the request.');
+            if ($team->find($requester)?->isSuspended() ?? true || !$team->permissionsOf($requester)->has(Permission::ChangeTasks)) {
+                throw DomainError::conflict('requester_may_not', 'Whoever asked for this may not change tasks here now. Reject the request, or leave it until they may again.');
             }
             $edit = $this->editor->prepare($team, $task, $approval->change());
             $this->rules->ofProject($approval->projectId())->assertNotDenied($edit->changes, $team, $requester);
@@ -192,7 +192,9 @@ final readonly class Approvals
     {
         $team = $this->projects->team($this->projectOf($id));
 
-        return null === $team->find($by) ? throw DomainError::notFound('Approval') : $team;
+        $team->permissionsOf($by, 'Approval');
+
+        return $team;
     }
 
     private function projectOf(Uuid $id): Uuid

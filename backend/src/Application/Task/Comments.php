@@ -76,9 +76,7 @@ final readonly class Comments
         return $this->transaction->run(function () use ($by, $id, $project, $body): Comment {
             $this->projects->lock($project);
             $team = $this->projects->team($project);
-            if (null === $team->find($by)) {
-                throw DomainError::notFound('Comment');
-            }
+            $team->permissionsOf($by, 'Comment');
             $team->require($by, Permission::CommentTasks);
             $comment = $this->tasks->findComment($id) ?? throw DomainError::notFound('Comment');
             $before = $comment->body();

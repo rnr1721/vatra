@@ -46,7 +46,7 @@ final readonly class DoctrineDecisionRepository implements DecisionRepository
         }
         $query = $this->em->createQueryBuilder()
             ->select('d')->from(Decision::class, 'd')
-            ->join(Membership::class, 'm', 'WITH', 'm.projectId = d.projectId AND m.actorId = :me')
+            ->join(Membership::class, 'm', 'WITH', 'm.projectId = d.projectId AND m.actorId = :me AND m.suspended = false')
             ->setParameter('me', $filter->visibleTo, UuidType::NAME)
             ->orderBy('d.id')->setMaxResults($limit);
         if (null !== $filter->projects) {

@@ -8,7 +8,9 @@ use App\Domain\Journal\Action;
 use App\Domain\Journal\Event;
 use App\Domain\Journal\EventRepository;
 use App\Domain\Shared\Uuid;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\QueryBuilder;
 
 final readonly class DoctrineEventRepository implements EventRepository
 {
@@ -31,14 +33,20 @@ final readonly class DoctrineEventRepository implements EventRepository
         return $events;
     }
 
-    public function ofProject(Uuid $project, int $after, int $limit): array
+    public function ofProject(Uuid $project, ?int $after, int $limit, bool $newestFirst = false, array $about = []): array
     {
-        return $this->read('projectId', $project, $after, $limit);
+        $query = $this->read('projectId', $project, $after, $limit, $newestFirst);
+        if ([] !== $about) {
+            $kinds = array_filter(Action::cases(), static fn (Action $a): bool => \in_array(strstr($a->value, '.', true), $about, true));
+            $query->andWhere('e.action IN (:actions)')->setParameter('actions', array_column($kinds, 'value'), ArrayParameterType::STRING);
+        }
+
+        return $query->getQuery()->getResult();
     }
 
     public function ofTask(Uuid $task, int $after, int $limit): array
     {
-        return $this->read('taskId', $task, $after, $limit);
+        return $this->read('taskId', $task, $after, $limit, false)->getQuery()->getResult();
     }
 
     public function lastOfTask(Uuid $task, int $limit): array
@@ -61,14 +69,13 @@ final readonly class DoctrineEventRepository implements EventRepository
             ->getQuery()->getOneOrNullResult()['createdAt'] ?? null;
     }
 
-    /** @return list<Event> */
-    private function read(string $field, Uuid $id, int $after, int $limit): array
+    private function read(string $field, Uuid $id, ?int $after, int $limit, bool $newestFirst): QueryBuilder
     {
-        return $this->em->createQueryBuilder()
+        $query = $this->em->createQueryBuilder()
             ->select('e')->from(Event::class, 'e')
-            ->where("e.$field = :id AND e.number > :after")
-            ->setParameter('id', $id, UuidType::NAME)->setParameter('after', $after)
-            ->orderBy('e.number')->setMaxResults($limit)
-            ->getQuery()->getResult();
+            ->where("e.$field = :id")->setParameter('id', $id, UuidType::NAME)
+            ->orderBy('e.number', $newestFirst ? 'DESC' : 'ASC')->setMaxResults($limit);
+
+        return null === $after ? $query : $query->andWhere('e.number '.($newestFirst ? '<' : '>').' :after')->setParameter('after', $after);
     }
 }

@@ -35,6 +35,10 @@ function manage(event: Event, id: string): void {
   const manager = (event.target as HTMLInputElement).checked
   void settle(event, apply('PATCH', inWorkspace('/members/' + id), () => ({ manager })), () => isManager(id))
 }
+const why = reactive<Record<string, string>>({})
+async function suspend(id: string, suspended: boolean): Promise<void> {
+  if (await apply('PATCH', inWorkspace('/members/' + id), () => ({ suspended, note: (suspended && why[id]?.trim()) || null }))) why[id] = ''
+}
 async function invite(): Promise<void> {
   const answer = await apply<{ code: string }>('POST', inWorkspace('/invitations'), () => ({ note: note.value.trim() || null, manager: asManager.value, ...(place.value ? { project_id: state.project!.id, role_ids: [place.value] } : {}) }))
   if (!answer) return
@@ -54,7 +58,7 @@ onUnmounted(() => clearInterval(timer))
     <h2>{{ t('inProject') }}</h2>
     <ul class="rows">
       <li v-for="member in state.members" :key="member.actor.id">
-        <p class="name">{{ member.actor.name }} <span v-if="member.actor.label" class="hint">{{ member.actor.label }}</span></p>
+        <p class="name">{{ member.actor.name }} <span v-if="member.actor.label" class="hint">{{ member.actor.label }}</span> <span v-if="member.suspended" class="hint">{{ t('isSuspended') }}</span></p>
         <fieldset class="checks" :disabled="!may" :aria-label="member.actor.name">
           <label v-for="role in settings.roles" :key="role.id" class="check"><input type="checkbox" :checked="member.role_ids.includes(role.id)" @change="toggle($event, member, role.id)"> {{ role.name }}</label>
         </fieldset>
@@ -96,13 +100,17 @@ onUnmounted(() => clearInterval(timer))
     <h2>{{ t('everybodyIn', { workspace: workspace?.name ?? '' }) }}</h2>
     <ul class="rows">
       <li v-for="person in settings.colleagues" :key="person.actor.id">
-        <p class="name">{{ person.actor.name }} <span v-if="!isIn(person)" class="hint">{{ t('notInProject') }}</span></p>
-        <form v-if="may && !isIn(person)" class="inline" @submit.prevent="add(person)">
+        <p class="name">{{ person.actor.name }} <span v-if="!isIn(person)" class="hint">{{ t('notInProject') }}</span> <span v-if="person.suspended_at" class="hint">{{ t('suspendedSince', { date: day(new Date(person.suspended_at).toLocaleDateString('sv')) }) }}</span></p>
+        <form v-if="may && !isIn(person) && !person.suspended_at" class="inline" @submit.prevent="add(person)">
           <select :value="wished[person.actor.id] ?? usual" :aria-label="t('asRole')" @change="wished[person.actor.id] = ($event.target as HTMLSelectElement).value"><option v-for="role in settings.roles" :key="role.id" :value="role.id">{{ role.name }}</option></select>
           <button class="main">{{ t('addToProject') }}</button>
         </form>
         <template v-if="settings.mayInvite">
           <label class="check"><input type="checkbox" :checked="person.manager" @change="manage($event, person.actor.id)"> {{ t('isManager') }}</label>
+          <button v-if="person.suspended_at" class="quiet" @click="suspend(person.actor.id, false)">{{ t('resume') }}</button>
+          <Sure v-else-if="person.actor.id !== state.me!.id" :label="t('suspend')" :question="t('suspendSure', { who: person.actor.name, workspace: workspace?.name ?? '' })" @yes="suspend(person.actor.id, true)">
+            <label>{{ t('suspendWhy') }}<input v-model="why[person.actor.id]" maxlength="500"></label>
+          </Sure>
           <Sure v-if="person.actor.id !== state.me!.id" :label="t('removeFromAll')" :question="t('removeFromAllSure', { who: person.actor.name, workspace: workspace?.name ?? '' })" @yes="apply('DELETE', inWorkspace('/members/' + person.actor.id))" />
         </template>
       </li>

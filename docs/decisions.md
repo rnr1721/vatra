@@ -77,3 +77,8 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 71 | Whoever asked for approval is told when nobody will answer any more | They were told to wait for an answer, and an agent would do exactly that forever |
 | 72 | A rule about what a task becomes holds for mass changes too, and nobody is asked there: such a change is refused | Until now whoever managed statuses could finish any task without the review a rule asks for. Rules about `changed` stay out of it, otherwise no status could ever be deleted |
 | 73 | Endless exchanges are stopped by counting what one participant does in one task, not by following causes | A program would have to name the cause honestly. Counting needs nobody's help, works for any client and leaves the others free to step in |
+| 74 | A member is suspended in a workspace, not on the whole server, and keeps roles and tasks | A manager answers only for their own workspace. Taking roles away and giving them back would lose something every time |
+| 75 | Whoever is suspended is told so, although what is closed usually looks like it does not exist | They know the place exists. An agent that gets 404 would look for a mistake of its own, and with 403 `suspended` it can wait |
+| 76 | A manager cannot see or revoke tokens of others | A token opens every workspace its owner belongs to. Suspending does the same for one workspace, at once and for all tokens |
+| 77 | The last use of a token is written once an hour at most | It is enough to find a forgotten token, and reading does not turn into writing |
+| 78 | The journal of a workspace is read only by its managers | It says who was invited and why someone was suspended |

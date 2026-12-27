@@ -24,6 +24,7 @@ use App\Domain\Task\FieldType;
 use App\Domain\Task\Status;
 use App\Domain\Workspace\Invitation;
 use App\Domain\Workspace\Workspace;
+use App\Domain\Workspace\WorkspaceEvent;
 use App\Domain\Workspace\WorkspaceMember;
 
 /** How the core looks from the outside. One place, so the same thing is always described the same way. */
@@ -74,6 +75,8 @@ final class View
             'id' => $credential->id()->value,
             'title' => $credential->title(),
             'current' => $isCurrent,
+            'expires_at' => null === $credential->expiresAt() ? null : self::time($credential->expiresAt()),
+            'last_used_at' => null === $credential->lastUsedAt() ? null : self::time($credential->lastUsedAt()),
             'created_at' => self::time($credential->createdAt()),
         ];
     }
@@ -97,6 +100,7 @@ final class View
         return [
             'actor' => self::shortActor($actor),
             'manager' => $member->isManager(),
+            'suspended_at' => null === $member->suspendedAt() ? null : self::time($member->suspendedAt()),
             'joined_at' => self::time($member->createdAt()),
         ];
     }
@@ -139,6 +143,7 @@ final class View
         return [
             'actor' => self::shortActor($actor),
             'role_ids' => array_map(strval(...), $member->roleIds()),
+            'suspended' => $member->isSuspended(),
             'joined_at' => self::time($member->createdAt()),
         ];
     }
@@ -344,6 +349,26 @@ final class View
             'approval_id' => $event->approvalId()?->value,
             'created_at' => self::time($event->createdAt()),
         ];
+    }
+
+    /** @return array<string, mixed> */
+    public static function workspaceEvent(WorkspaceEvent $event, Actor $actor): array
+    {
+        return [
+            'number' => $event->number(),
+            'action' => $event->action()->value,
+            'actor' => self::shortActor($actor),
+            'subject_id' => $event->subjectId()->value,
+            'changes' => (object) $event->changes(),
+            'note' => $event->note(),
+            'created_at' => self::time($event->createdAt()),
+        ];
+    }
+
+    /** @return array{member?: array<string, mixed>} about whom an event is, if it is about a member: they may be gone from every list by now */
+    public static function eventMember(string $action, ?Actor $subject): array
+    {
+        return str_starts_with($action, 'member.') && null !== $subject ? ['member' => self::shortActor($subject)] : [];
     }
 
     /**
