@@ -57,6 +57,8 @@ Answers are JSON, and [exit codes](docs/agents.md#only-for-yourself-on-this-mach
 
 And if you would rather say it than click it, there is an [assistant](modules/assistant): "let contributors finish tasks only after a review". It shows the list of changes and makes them after your yes.
 
+Your code lives on GitHub? With [one more module](modules/repositories) a pull request that names `WEB-12` shows up in the task and can move it when it is merged.
+
 ## Run it for a team
 
 [PostgreSQL and Docker, HTTPS, backups, updates, access](docs/server.md). On every change CI builds this setup, restarts it and restores it from a backup.

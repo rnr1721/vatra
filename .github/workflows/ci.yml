@@ -126,6 +126,9 @@ jobs:
       - name: The assistant asks for a yes and goes around nothing
         run: php modules/assistant/tests/run.php modules.json
 
+      - name: Tasks learn what happens to pull requests
+        run: php modules/repositories/tests/run.php modules.json
+
   # Every promise of docs/server.md: start, restart, backup, restore on a clean machine.
   server:
     runs-on: ubuntu-latest
