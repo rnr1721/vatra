@@ -76,7 +76,7 @@ $world = ['project' => $K, 'fields' => [
     ]),
     $issue(3, 'Old bug', ['status' => $closed, 'issuetype' => ['name' => 'Bug'], 'assignee' => ['displayName' => 'Rita Lee'], 'resolution' => ['name' => "Won't Do"], 'parent' => ['key' => "$K-2"]]),
     $issue(5, 'Talk', ['assignee' => ['displayName' => 'Bob_Old'], 'comment' => ['comments' => array_map(static fn (int $i): array => $said(100 + $i, 'Bob_Old', "Word $i"), range(1, 95))]]),
-    $issue(6, 'Salaries', ['security' => ['name' => 'Managers only'], 'assignee' => ['displayName' => 'The boss']]),
+    $issue(6, 'Salaries', ['issuetype' => ['name' => 'story'], 'security' => ['name' => 'Managers only'], 'assignee' => ['displayName' => 'The boss']]),
     $issue(9, 'Payments', ['issuetype' => ['name' => 'Epic'], 'parent' => ['key' => 'OTHER-1']]),
 ]];
 $write = static function () use (&$world, $dir): void {
@@ -109,7 +109,7 @@ foreach ([
 }
 $same([false, false, false], [str_contains($report, 'Rank'), str_contains($report, 'The boss'), str_contains($report, 'Salaries')], 'and nothing that is noise or a secret');
 $same([[], 5], [$tasks(), count($api('GET', $P.'/fields')['items'])], 'looking changes nothing');
-$has("project = \"$K\" ORDER BY key ASC | *all", file_get_contents($dir.'/jql'), 'all fields are asked for, by default there are none');
+$has("project = \"$K\" ORDER BY key ASC | *all,comment,attachment", file_get_contents($dir.'/jql'), 'all fields are asked for, by default there are none');
 
 // It is stopped in the middle, answers get lost, and it goes on
 $break('stop', "\"title\":\"Talk\"");
@@ -149,7 +149,7 @@ $here = $api('POST', $P.'/tasks', ['title' => 'Born here'])['key'];
 $same("$K-10", $here, 'new tasks go on after the old ones');
 $world['issues'][0]['fields']['summary'] = 'Renamed there';
 $world['issues'][0]['fields']['comment']['comments'][] = $said(4, 'Rita Lee', 'One more');
-$world['issues'][] = $issue(10, 'Late');
+$world['issues'][] = $issue(10, 'Late', ['issuetype' => ['name' => 'STORY']]);
 $world['issues'][] = $issue(12, 'Later', ['issuetype' => ['name' => 'Chore']]);
 $has("1 of the new ones cannot keep their numbers: numbers up to $K-10 are taken here", $run(), 'it warns');
 $has('New tasks: 2. New comments: 1. Numbers that had to change: 1.', $run('--go'), 'only what is new comes');

@@ -146,3 +146,13 @@ A discussion ends with an agreement, and a month later nobody remembers it. So a
 ```
 
 Whoever has `decisions.propose` proposes, and whoever has `decisions.accept` has the last word. With `"accept": true` they write down at once what is already agreed. A decision is never edited: to change it, propose a new one with `replaces_id`, and the old one stays as `replaced` with a link to the new.
+
+## Changes
+
+From 0.1.0 on programs may rely on this:
+
+- Paths, fields in answers, permissions, actions of the journal, reasons in the inbox, error codes and MCP tools are not renamed and do not disappear within 0.1.x. A test compares everything but the error codes with [the list](../backend/tests/promise.json) on every change.
+- New ones may appear at any time, so ignore what you do not know. A new field in a request is never required.
+- If something has to go, [CHANGELOG.md](../CHANGELOG.md) says so at least one minor version before, 0.2 for what goes in 0.3, together with what to use instead.
+- Texts of messages in `detail` are for people and may change. Rely on `code`.
+- The tables of the database are not an API. For everything at once there is `app:export`.

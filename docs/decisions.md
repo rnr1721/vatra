@@ -88,3 +88,4 @@ Accepted decisions are not rewritten. If we change our mind, we add a new row th
 | 82 | An import is an ordinary participant, and comments of others come under its own name with theirs in the text | The journal says who did what here. A record that someone wrote something in Vatra which they did not would be a lie, and the first one is the end of trust |
 | 83 | A task can be created with a number of one's own, only greater than all before, by whoever manages the project | Branches, commits and people know the old keys. Going only forward keeps numbers unique without a search |
 | 84 | What only some may see in the old tracker does not come unless asked for | Here everyone in a project reads everything, and nobody would notice until it is too late |
+| 85 | What others rely on is a list in the repository, and a test compares it with what there is | A promise nobody checks is broken by accident. Only what is missing fails, so adding stays easy |

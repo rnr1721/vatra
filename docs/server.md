@@ -93,7 +93,7 @@ git pull
 docker compose up -d --build
 ```
 
-The database is updated at the start. There are no releases yet, so look at what has changed before you pull.
+The database is updated at the start. What is new and whether something needs your attention is in [CHANGELOG.md](../CHANGELOG.md). `GET /api/v1/health` says which version runs.
 
 ## Access
 

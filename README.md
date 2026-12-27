@@ -69,7 +69,7 @@ Began alone and grew into a team? [Move everything](docs/server.md#move-here-fro
 
 ## What is not there yet
 
-Vatra is young. There is no release, so the API may still change. Passwords and single sign-on, attachments and import from Jira do not exist yet. [The plan](docs/architecture.md#order-of-work).
+Vatra is young, and the first release is being prepared. [What programs may rely on](docs/api.md#changes) is already checked on every change. Passwords and single sign-on and attachments do not exist yet. [The plan](docs/architecture.md#order-of-work), [changes](CHANGELOG.md).
 
 ## Read more
 

@@ -130,7 +130,9 @@ jobs:
         run: php modules/repositories/tests/run.php modules.json
 
       - name: A project moves in from Jira
-        run: php modules/importer/tests/adf.php && php modules/importer/tests/run.php modules.json
+        run: |
+          php modules/importer/tests/adf.php
+          docker run --rm --network host -v "$PWD":/app -w /app php:8.4-cli php modules/importer/tests/run.php modules.json
 
   # Every promise of docs/server.md: start, restart, backup, restore on a clean machine.
   server:
